@@ -411,6 +411,20 @@ html[data-nav='back']::view-transition-new(root) { animation-name: vt-in-back; }
 @keyframes vt-out-ahead { to { transform: translateX(var(--vt-shift)); opacity: 0; } }
 .tabbar { view-transition-name: tabbar; }
 
+/* A vote opened from a shared link */
+.linked-poll { outline: 3px solid #f59e0b; outline-offset: 6px; border-radius: 1.5rem; }
+
+/* Installed app: no zooming or sideways dragging, like a native app */
+html.standalone { touch-action: pan-x pan-y; }
+html.standalone body { overflow-x: clip; overscroll-behavior: none; }
+
+/* Arrow pointing at Safari's bar in the iPhone install guide */
+.install-arrow {
+  position: fixed; bottom: calc(env(safe-area-inset-bottom) + 0.25rem); left: 50%; z-index: 60;
+  transform: translateX(-50%); font-size: 30px; color: #fff; pointer-events: none; animation: nudge 1s ease-in-out infinite;
+}
+@keyframes nudge { 50% { transform: translate(-50%, 8px); } }
+
 /* Pull to refresh */
 .ptr {
   position: fixed; top: calc(env(safe-area-inset-top) - 44px); left: 50%; z-index: 45;

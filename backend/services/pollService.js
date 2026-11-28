@@ -20,11 +20,11 @@ export const picksFor = (type) => POLL_CONFIG[type]?.picks || 1;
 export const isValidPollType = (type) => Object.prototype.hasOwnProperty.call(POLL_CONFIG, type);
 
 /**
- * Performance in one match, out of 10: starts at 6, plus goals, assists,
+ * Performance in one match, out of 10: starts at 6, plus goals,
  * winning, and being voted MVP.
  */
-export const matchPerformance = ({ goals = 0, assists = 0, won = false, mvp = false }) =>
-    Math.min(10, Math.round((6 + goals * 0.8 + assists * 0.5 + (won ? 0.5 : 0) + (mvp ? 1.5 : 0)) * 10) / 10);
+export const matchPerformance = ({ goals = 0, won = false, mvp = false }) =>
+    Math.min(10, Math.round((6 + goals * 0.8 + (won ? 0.5 : 0) + (mvp ? 1.5 : 0)) * 10) / 10);
 
 /** Completed matches not yet used by a poll of this type. */
 const pendingMatchFilter = async (type) => {
@@ -40,7 +40,7 @@ export const getPendingMatches = async (type) =>
 
 /**
  * Averages each player's match performance and returns the top candidates
- * (highest average first; goal contributions, then matches, break ties).
+ * (highest average first; goals, then matches, break ties).
  */
 export const rankCandidates = (matches, limit) => {
     const totals = new Map();
@@ -52,13 +52,12 @@ export const rankCandidates = (matches, limit) => {
         for (const [id, won] of sides) {
             const pid = String(id);
             const s = (m.stats || []).find(x => String(x.player) === pid) || {};
-            const entry = totals.get(pid) || { playerId: pid, ratingSum: 0, goals: 0, assists: 0, matches: 0 };
+            const entry = totals.get(pid) || { playerId: pid, ratingSum: 0, goals: 0, matches: 0 };
             entry.ratingSum += matchPerformance({
-                goals: s.goals, assists: s.assists, won,
+                goals: s.goals, won,
                 mvp: m.ratingsFinalized && m.mvp && String(m.mvp) === pid
             });
             entry.goals += s.goals || 0;
-            entry.assists += s.assists || 0;
             entry.matches += 1;
             totals.set(pid, entry);
         }
@@ -69,12 +68,11 @@ export const rankCandidates = (matches, limit) => {
             playerId: e.playerId,
             avgRating: Math.round((e.ratingSum / e.matches) * 10) / 10,
             goals: e.goals,
-            assists: e.assists,
             matches: e.matches
         }))
         .sort((x, y) =>
             y.avgRating - x.avgRating ||
-            (y.goals + y.assists) - (x.goals + x.assists) ||
+            y.goals - x.goals ||
             y.matches - x.matches)
         .slice(0, limit);
 };
@@ -131,7 +129,6 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
             overall: player.overall,
             avgRating: snap.avgRating || 0,
             goals: snap.goals || 0,
-            assists: snap.assists || 0,
             matches: snap.matches || 0,
             votes,
             percent: totalVotes ? Math.round((votes / totalVotes) * 100) : 0

@@ -34,7 +34,6 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
               <span class="text-sm font-bold num">
                 @if (r.mvp) { 👑 }
                 @if (r.goals) { ⚽{{ r.goals }} }
-                @if (r.assists) { 👟{{ r.assists }} }
               </span>
               <span class="w-12 text-end font-black num" dir="ltr">{{ r.score }}</span>
             </a>

@@ -6,9 +6,9 @@ const match = ({ teamA, teamB, a, b, stats = [], mvp = null }) => ({
 });
 
 describe('pollService: matchPerformance', () => {
-    it('starts at 6 and adds goals, assists, the win and MVP', () => {
+    it('starts at 6 and adds goals, the win and MVP', () => {
         expect(matchPerformance({})).toBe(6);
-        expect(matchPerformance({ goals: 2, assists: 1, won: true, mvp: true })).toBe(10);
+        expect(matchPerformance({ goals: 2, won: true, mvp: true })).toBe(9.6);
         expect(matchPerformance({ goals: 1, won: true })).toBe(7.3);
     });
 
@@ -20,8 +20,8 @@ describe('pollService: matchPerformance', () => {
 describe('pollService: rankCandidates', () => {
     it('averages performance across matches and sorts best first', () => {
         const matches = [
-            match({ teamA: ['a', 'b'], teamB: ['c'], a: 2, b: 0, stats: [{ player: 'a', goals: 2, assists: 0 }] }),
-            match({ teamA: ['a'], teamB: ['b', 'c'], a: 0, b: 1, stats: [{ player: 'c', goals: 1, assists: 0 }] })
+            match({ teamA: ['a', 'b'], teamB: ['c'], a: 2, b: 0, stats: [{ player: 'a', goals: 2 }] }),
+            match({ teamA: ['a'], teamB: ['b', 'c'], a: 0, b: 1, stats: [{ player: 'c', goals: 1 }] })
         ];
         const ranked = rankCandidates(matches, 5);
         expect(ranked[0]).toMatchObject({ playerId: 'a', goals: 2, matches: 2 });
@@ -52,8 +52,8 @@ const buildPoll = (votes) => ({
         { _id: 'b', name: 'Bob', position: 'DEF', overall: 70 }
     ],
     candidateStats: [
-        { playerId: 'a', avgRating: 7.5, goals: 3, assists: 1, matches: 3 },
-        { playerId: 'b', avgRating: 8.0, goals: 0, assists: 2, matches: 3 }
+        { playerId: 'a', avgRating: 7.5, goals: 3, matches: 3 },
+        { playerId: 'b', avgRating: 8.0, goals: 0, matches: 3 }
     ],
     votes
 });

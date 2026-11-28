@@ -43,7 +43,6 @@ const matchSchema = new mongoose.Schema({
     stats: [{
         player: { type: ObjectId, ref: 'Player', required: true },
         goals: { type: Number, min: 0, max: 50, default: 0 },
-        assists: { type: Number, min: 0, max: 50, default: 0 },
         _id: false
     }],
     completedAt: { type: Date, default: null },

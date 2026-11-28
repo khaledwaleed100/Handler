@@ -5,6 +5,7 @@ import { NgClass } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { errorMessage } from '../../core/http';
+import { safeReturnUrl } from '../../core/util';
 import { Attributes, POSITIONS, Position } from '../../core/models';
 import { AuthShellComponent } from './auth-shell.component';
 import { SelfRatingComponent } from '../../shared/ui/self-rating.component';
@@ -26,7 +27,7 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
         @case ('checking') { <p class="text-center muted">{{ 'auth.checkingInvite' | t }}</p> }
         @case ('invalid') {
           <p class="card card-pad text-center">{{ 'auth.invalidInvite' | t }}</p>
-          <a routerLink="/login" class="btn btn-ghost btn-block mt-4">{{ 'auth.haveAccount' | t }}</a>
+          <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" class="btn btn-ghost btn-block mt-4">{{ 'auth.haveAccount' | t }}</a>
         }
         @default {
           <!-- Step indicator -->
@@ -101,7 +102,7 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
               </button>
             </div>
           </form>
-          <a routerLink="/login" class="mt-6 block text-center text-sm font-semibold muted">{{ 'auth.haveAccount' | t }}</a>
+          <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" class="mt-6 block text-center text-sm font-semibold muted">{{ 'auth.haveAccount' | t }}</a>
         }
       }
     </app-auth-shell>`
@@ -111,6 +112,8 @@ export class JoinPage implements OnInit {
   private router = inject(Router);
   private i18n = inject(I18n);
   code = input.required<string>();
+  /** Where a shared link wants to go after sign-up. */
+  returnUrl = input<string>();
 
   readonly positions = POSITIONS;
   inviteState = signal<'checking' | 'valid' | 'invalid' | 'organizer'>('checking');
@@ -154,13 +157,17 @@ export class JoinPage implements OnInit {
     this.busy.set(true);
     try {
       const pending = await this.auth.google(credential, this.inviteState() === 'organizer' ? undefined : this.code());
-      if (!pending) { await this.router.navigate(['/home']); return; } // already had an account
+      if (!pending) { await this.finish(); return; } // already had an account
       this.useGoogle(pending.name || '', pending.email || '');
     } catch (err) {
       this.error.set(errorMessage(err, this.i18n.t('app.error')));
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private finish() {
+    return this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 
   canContinue() {
@@ -181,7 +188,7 @@ export class JoinPage implements OnInit {
           name: this.name().trim(), phone: this.phone().trim(), position: this.position(),
           selfRating: this.selfRating(), consent: this.consent(), lang: this.i18n.lang()
         });
-        await this.router.navigate(['/home']);
+        await this.finish();
         return;
       }
       await this.auth.register({
@@ -196,7 +203,7 @@ export class JoinPage implements OnInit {
         setupCode: this.inviteState() === 'organizer' ? this.setupCode().trim() : undefined,
         lang: this.i18n.lang()
       });
-      await this.router.navigate(['/home']);
+      await this.finish();
     } catch (err) {
       this.error.set(errorMessage(err, this.i18n.t('app.error')));
       // Account details are usually the problem (email taken, weak password).

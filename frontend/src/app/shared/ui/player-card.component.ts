@@ -31,7 +31,7 @@ import { CountUpDirective } from './count-up.directive';
           </div>
           <div class="mt-0.5 flex items-center gap-2 text-xs muted">
             <span class="font-bold">{{ ('pos.short_' + player().position) | t }}</span>
-            <span class="num">{{ player().stats.goals }} ⚽ · {{ player().stats.assists }} 👟 · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
+            <span class="num">{{ player().stats.goals }} ⚽ · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
           </div>
         </div>
         <div class="flex gap-0.5">
@@ -67,10 +67,9 @@ import { CountUpDirective } from './count-up.directive';
           }
         </div>
 
-        <div class="divider grid grid-cols-4 gap-2 p-4 text-center">
+        <div class="divider grid grid-cols-3 gap-2 p-4 text-center">
           <div><div class="text-xl font-black num">{{ player().stats.matches }}</div><div class="text-[11px] muted">{{ 'card.matches' | t }}</div></div>
           <div><div class="text-xl font-black num text-emerald-500">{{ player().stats.goals }}</div><div class="text-[11px] muted">{{ 'card.goals' | t }}</div></div>
-          <div><div class="text-xl font-black num text-sky-500">{{ player().stats.assists }}</div><div class="text-[11px] muted">{{ 'card.assists' | t }}</div></div>
           <div><div class="text-xl font-black num text-amber-500">{{ player().stats.mvp }}</div><div class="text-[11px] muted">{{ 'card.mvps' | t }}</div></div>
         </div>
 
@@ -103,5 +102,5 @@ export class PlayerCardComponent {
     return keys.map(key => ({ key, value: p.attrs?.[key] ?? 60 }));
   });
 
-  readonly badgeIcon: Record<string, string> = { reliable: '⏱', mvp: '🏆', scorer: '⚽', playmaker: '🎯', veteran: '🎖️', hot: '🔥' };
+  readonly badgeIcon: Record<string, string> = { reliable: '⏱', mvp: '🏆', scorer: '⚽', veteran: '🎖️', hot: '🔥' };
 }

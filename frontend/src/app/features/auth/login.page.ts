@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { errorMessage } from '../../core/http';
+import { safeReturnUrl } from '../../core/util';
 import { AuthShellComponent } from './auth-shell.component';
 import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
 
@@ -13,6 +14,12 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
   imports: [FormsModule, RouterLink, TPipe, AuthShellComponent, GoogleButtonComponent],
   template: `
     <app-auth-shell [title]="'auth.welcome' | t">
+      @if (invite(); as code) {
+        <div class="card card-pad mb-5 text-center">
+          <p class="text-sm font-semibold">{{ 'auth.newHere' | t }}</p>
+          <a class="btn btn-primary btn-block mt-3" [routerLink]="['/join', code]" [queryParams]="{ returnUrl: returnUrl() }">{{ 'auth.createPlayer' | t }}</a>
+        </div>
+      }
       <app-google-button (credential)="onGoogle($event)" />
       <form (ngSubmit)="submit()" class="rise">
         <label class="field">
@@ -28,7 +35,7 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
           {{ (busy() ? 'auth.signingIn' : 'auth.signIn') | t }}
         </button>
         <a routerLink="/forgot" class="mt-4 block text-center text-sm font-semibold" style="color: var(--primary-strong)">{{ 'auth.forgot' | t }}</a>
-        <p class="mt-6 text-center text-sm muted">{{ 'auth.noAccount' | t }}</p>
+        @if (!invite()) { <p class="mt-6 text-center text-sm muted">{{ 'auth.noAccount' | t }}</p> }
       </form>
     </app-auth-shell>`
 })
@@ -37,6 +44,8 @@ export class LoginPage {
   private router = inject(Router);
   private i18n = inject(I18n);
   returnUrl = input<string>();
+  /** Invite code from a shared link. */
+  invite = input<string>();
 
   email = signal('');
   password = signal('');
@@ -47,9 +56,9 @@ export class LoginPage {
     this.busy.set(true);
     this.error.set('');
     try {
-      const pending = await this.auth.google(credential);
-      // Only the organizer's email can reach here without an account (no invite needed).
-      if (pending) { await this.router.navigate(['/join', 'organizer']); return; }
+      const pending = await this.auth.google(credential, this.invite());
+      // A new person from a shared link, or the organizer's own email (no invite needed).
+      if (pending) { await this.router.navigate(['/join', this.invite() ?? 'organizer'], { queryParams: { returnUrl: this.returnUrl() } }); return; }
       await this.goHome();
     } catch (err) {
       this.error.set(errorMessage(err, this.i18n.t('app.error')));
@@ -59,8 +68,7 @@ export class LoginPage {
   }
 
   private async goHome() {
-    const target = this.returnUrl();
-    await this.router.navigateByUrl(target && target.startsWith('/') && !target.startsWith('//') ? target : '/home');
+    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 
   async submit() {

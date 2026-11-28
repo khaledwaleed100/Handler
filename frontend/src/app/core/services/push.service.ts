@@ -5,12 +5,12 @@ import { Api } from '../api.service';
 import { AuthService } from '../auth.service';
 
 /** 'install': on iPhone/iPad in Safari, notifications only work after "Add to Home Screen". */
-export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
+export type PushState = 'unsupported' | 'unconfigured' | 'install' | 'blocked' | 'off' | 'on';
 
 /** Remembers that this person switched notifications off, so they aren't turned back on by themselves. */
 const OPTED_OUT = 'push:off';
 
-const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 /** Phone notifications: match reminders, messages, rating requests. */
@@ -26,8 +26,13 @@ export class PushService {
       this.state.set('install');
       return;
     }
-    if (!this.swPush.isEnabled || !('Notification' in window) || !this.auth.pushKey()) {
+    if (!this.swPush.isEnabled || !('Notification' in window)) {
       this.state.set('unsupported');
+      return;
+    }
+    if (!this.auth.pushKey()) await this.auth.reloadMe().catch(() => {});
+    if (!this.auth.pushKey()) {
+      this.state.set('unconfigured');
       return;
     }
     if (Notification.permission === 'denied') {
@@ -63,6 +68,15 @@ export class PushService {
       await sub.unsubscribe();
     }
     this.state.set('off');
+  }
+
+  /** Signing out: this phone stops receiving this person's notifications. */
+  async detach() {
+    try {
+      if (!this.swPush.isEnabled) return;
+      const sub = await firstValueFrom(this.swPush.subscription);
+      if (sub) await this.api.removePush(sub.endpoint);
+    } catch { /* signing out matters more */ }
   }
 
   /**

@@ -294,7 +294,7 @@ export const checkInPlayer = async (req, res) => {
     res.json(await matchView(match, viewer(req)));
 };
 
-// @route POST /api/matches/:id/result  (organizer)  { score: {a,b}, stats: [{player, goals, assists}] }
+// @route POST /api/matches/:id/result  (organizer)  { score: {a,b}, stats: [{player, goals}] }
 export const saveResult = async (req, res) => {
     const match = await loadMatch(req.params.id);
     if (match.status === 'cancelled') throw httpError(400, 'Match was cancelled');
@@ -312,10 +312,9 @@ export const saveResult = async (req, res) => {
         if (!inTeams.has(player)) throw httpError(400, 'Stats can only be entered for players in the teams');
         return {
             player,
-            goals: v.int(s.goals ?? 0, { min: 0, max: 50, field: 'Goals' }),
-            assists: v.int(s.assists ?? 0, { min: 0, max: 50, field: 'Assists' })
+            goals: v.int(s.goals ?? 0, { min: 0, max: 50, field: 'Goals' })
         };
-    }).filter(s => s.goals || s.assists);
+    }).filter(s => s.goals);
 
     await completeMatch(match, { score, stats });
     res.json(await matchView(match, viewer(req)));

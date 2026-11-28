@@ -18,6 +18,9 @@ export const googleCalendarLink = (match: Pick<Match, '_id' | 'place' | 'kickoff
   return `https://calendar.google.com/calendar/render?${params}`;
 };
 
+/** Only paths inside this app are followed after signing in. */
+export const safeReturnUrl = (url: string | undefined | null) => (url && url.startsWith('/') && !url.startsWith('//') ? url : '/home');
+
 /** Google Maps search link when the organizer didn't paste one. */
 export const mapLink = (match: Pick<Match, 'place' | 'mapUrl'>) =>
   match.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(match.place)}`;

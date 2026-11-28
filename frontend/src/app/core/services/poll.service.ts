@@ -13,7 +13,6 @@ export interface PollCandidate {
   overall?: number;
   avgRating: number;
   goals: number;
-  assists: number;
   matches: number;
   votes: number;
   percent: number;

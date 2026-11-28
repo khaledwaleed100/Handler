@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Poll, PollCandidate, PollService, PollStatus, PollType } from '../../core/services/poll.service';
 import { AuthService } from '../../core/auth.service';
@@ -11,6 +11,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { CountUpDirective } from '../../shared/ui/count-up.directive';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 import { celebrate } from '../../core/celebrate';
+import { shareCard } from '../../core/share-card';
+import { ShareLinks } from '../../core/share-links.service';
 import { LiveService } from '../../core/services/live.service';
 
 /**
@@ -65,7 +67,7 @@ import { LiveService } from '../../core/services/live.service';
       }
 
       @for (poll of polls.polls(); track poll._id) {
-        <article class="mb-8 rise">
+        <article class="mb-8 rise scroll-mt-4" [id]="'poll-' + poll._id" [class.linked-poll]="poll._id === pollParam()">
           <div class="relative mb-3 overflow-hidden rounded-3xl p-5 text-white shadow-xl"
                [ngClass]="poll.isActive ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500' : 'bg-gradient-to-br from-slate-600 to-slate-800'">
             <div class="pointer-events-none absolute -end-4 -top-6 text-[110px] leading-none opacity-15">🏆</div>
@@ -80,10 +82,11 @@ import { LiveService } from '../../core/services/live.service';
           @if (!poll.isActive && winners.length) {
             <div class="mb-3 pop">
               <!-- The congratulations card: this box is what gets shared as a picture. -->
+              @let look = lookOf(poll.type);
               <div [id]="'card-' + poll._id" class="relative overflow-hidden rounded-3xl p-6 text-center text-white"
-                   style="background: linear-gradient(145deg, #f59e0b, #ea580c 55%, #be123c)">
+                   [style.background]="look.background" [style.border]="look.border">
                 <div class="text-[11px] font-black uppercase tracking-[0.2em] opacity-90">{{ groupName() }}</div>
-                <div class="mt-1 text-2xl font-black">🏆 {{ titleOf(poll) }}</div>
+                <div class="mt-1 text-2xl font-black" [style.color]="look.accent">{{ look.emblem }} {{ titleOf(poll) }}</div>
                 @if (poll.picks === 1) {
                   @let w = winners[0];
                   <div class="mx-auto mt-4 w-fit rounded-full p-1.5" style="background: rgba(255,255,255,.3)">
@@ -93,7 +96,6 @@ import { LiveService } from '../../core/services/live.service';
                   <div class="mt-1 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
                   <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm font-black num">
                     <span class="rounded-full bg-black/20 px-3 py-1">⚽ {{ w.goals }}</span>
-                    <span class="rounded-full bg-black/20 px-3 py-1">👟 {{ w.assists }}</span>
                     <span class="rounded-full bg-black/20 px-3 py-1">⭐ {{ w.avgRating.toFixed(1) }}</span>
                     <span class="rounded-full bg-black/20 px-3 py-1">🗳️ {{ w.votes }}</span>
                   </div>
@@ -112,7 +114,7 @@ import { LiveService } from '../../core/services/live.service';
                   <div class="mt-4 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
                 }
               </div>
-              <button class="btn btn-soft btn-block mt-2" [disabled]="sharing()" (click)="shareCard(poll)">
+              <button class="btn btn-soft btn-block mt-2" [disabled]="sharing()" (click)="shareWinners(poll)">
                 <app-icon name="share" [size]="18" /> {{ 'poll.shareCard' | t }}
               </button>
             </div>
@@ -142,7 +144,7 @@ import { LiveService } from '../../core/services/live.service';
                     @if (poll.winnerIds.includes(c._id)) { 👑 }
                     @if (poll.myVotes.includes(c._id)) { <span class="chip chip-primary !px-1.5 !py-0 text-[10px]">{{ 'poll.you' | t }}</span> }
                   </span>
-                  <span class="text-xs font-semibold muted">{{ ('pos.short_' + c.position) | t }} · ⚽ {{ c.goals }} · 👟 {{ c.assists }}</span>
+                  <span class="text-xs font-semibold muted">{{ ('pos.short_' + c.position) | t }} · ⚽ {{ c.goals }}</span>
                 </span>
                 <span class="relative text-end">
                   @if (showResults(poll)) {
@@ -162,6 +164,7 @@ import { LiveService } from '../../core/services/live.service';
           }
 
           @if (poll.canManage && poll.isActive) {
+            <button class="btn btn-soft btn-block mt-4" (click)="shareVote(poll)"><app-icon name="share" [size]="18" /> {{ 'poll.shareVote' | t }}</button>
             @if (closingId() !== poll._id) {
               <button class="btn btn-ghost btn-block mt-4 border-2 border-dashed" style="border-color: var(--border)" (click)="closingId.set(poll._id)">🏁 {{ 'poll.endPoll' | t }}</button>
             } @else {
@@ -212,8 +215,25 @@ export class PollsComponent implements OnInit, OnDestroy {
   private slowTimer?: ReturnType<typeof setTimeout>;
 
   readonly reload = () => this.polls.refresh();
+  private links = inject(ShareLinks);
+  /** ?poll=… from a shared link: scroll to that vote. */
+  pollParam = input<string | undefined>(undefined, { alias: 'poll' });
+  private scrolled = false;
+
+  /** Each award has its own card: Week = fire, Month = black and gold, Team = the pitch. */
+  lookOf = (type: PollType) => LOOKS[type];
+
+  shareVote(poll: Poll) {
+    this.ui.share(`🗳️ ${this.i18n.t('poll.voteText', { title: this.titleOf(poll) })}\n${this.links.url(`/vote?poll=${poll._id}`)}`);
+  }
 
   constructor() {
+    effect(() => {
+      const id = this.pollParam();
+      if (!id || this.scrolled || !this.polls.polls().some(p => p._id === id)) return;
+      this.scrolled = true;
+      setTimeout(() => document.getElementById('poll-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    });
     inject(LiveService).on(['polls'], () => this.polls.refresh().catch(() => {}));
     // Confetti the first time this phone sees a poll's winners (bigger if you're one of them).
     effect(() => {
@@ -230,6 +250,7 @@ export class PollsComponent implements OnInit, OnDestroy {
     this.slowTimer = setTimeout(() => this.slow.set(true), 4000);
     this.polls.refresh().catch(err => this.ui.error(err));
     this.polls.startLive();
+    this.links.load();
     if (this.auth.isOrganizer()) this.loadStatus();
     this.api.settings().then(s => this.groupName.set(s.groupName)).catch(() => {});
   }
@@ -263,7 +284,7 @@ export class PollsComponent implements OnInit, OnDestroy {
   }
 
   /** Turns the congratulations card into a picture and opens the phone's share sheet (WhatsApp, email, …). */
-  async shareCard(poll: Poll) {
+  async shareWinners(poll: Poll) {
     const winners = this.winnersOf(poll);
     if (!winners.length) return;
     const title = this.titleOf(poll);
@@ -273,26 +294,7 @@ export class PollsComponent implements OnInit, OnDestroy {
 
     this.sharing.set(true);
     try {
-      let files: File[] | undefined;
-      const el = document.getElementById('card-' + poll._id);
-      if (el) {
-        try {
-          const { toBlob } = await import('html-to-image');
-          const blob = await toBlob(el, { pixelRatio: 2, cacheBust: true });
-          if (blob) files = [new File([blob], 'congrats.png', { type: 'image/png' })];
-        } catch { /* share the text only */ }
-      }
-      // Browsers that can't share a picture (most desktops): save it, so it can be attached by hand.
-      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-      if (files && !nav.canShare?.({ files })) {
-        const url = URL.createObjectURL(files[0]);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = files[0].name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-      await this.ui.share(text, files);
+      await shareCard(document.getElementById('card-' + poll._id), `${poll.type}.png`, text, this.ui, this.i18n);
     } finally {
       this.sharing.set(false);
     }
@@ -340,6 +342,12 @@ export class PollsComponent implements OnInit, OnDestroy {
 
   readonly pendingLabel = computed(() => this.i18n.t('poll.title'));
 }
+
+const LOOKS: Record<PollType, { background: string; border: string; accent: string; emblem: string }> = {
+  weekly: { background: 'linear-gradient(145deg, #f59e0b, #ea580c 55%, #be123c)', border: 'none', accent: '#fff', emblem: '🔥' },
+  monthly: { background: 'radial-gradient(130% 90% at 50% 0%, #8a6a17 0%, #231a06 45%, #060503 100%)', border: '3px double #e9c35a', accent: '#f6d77c', emblem: '👑' },
+  team: { background: 'repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 28px, transparent 28px 56px), linear-gradient(180deg, #17803f, #0f4a27)', border: '2px solid rgba(255,255,255,.7)', accent: '#fff', emblem: '⭐' }
+};
 
 /** Poll ids this phone already celebrated (so confetti plays once, not on every visit). */
 const CELEBRATED = 'celebrated:v1';

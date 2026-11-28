@@ -112,7 +112,7 @@ export class Api {
   checkIn(id: string, playerId: string, state: 'arrived' | 'no_show' | 'clear', minutesLate?: number) {
     return this.post<MatchWithPlayers>(`/matches/${id}/checkin`, { playerId, state, minutesLate });
   }
-  saveResult(id: string, score: { a: number; b: number }, stats: { player: string; goals: number; assists: number }[]) {
+  saveResult(id: string, score: { a: number; b: number }, stats: { player: string; goals: number }[]) {
     return this.post<MatchWithPlayers>(`/matches/${id}/result`, { score, stats });
   }
   notify(id: string, kind: NotifyKind, note?: string) {
@@ -128,6 +128,8 @@ export class Api {
   overview() { return this.get<OrganizerOverview>('/organizer/overview'); }
   updateSettings(body: Partial<GroupSettings>) { return this.put<GroupSettings>('/organizer/settings', body); }
   testEmail() { return this.post<{ ok: boolean; method: string; to: string }>('/organizer/test-email'); }
+  invite() { return this.get<{ inviteCode: string }>('/organizer/invite'); }
+  testPush() { return this.post<{ ok: boolean }>('/organizer/test-push'); }
   resetInvite() { return this.post<GroupSettings>('/organizer/invite/reset'); }
   setAdjustment(playerId: string, value: number, reason: AdjustmentReason | null) {
     return this.put<MemberView>(`/organizer/players/${playerId}/adjustment`, { value, reason });

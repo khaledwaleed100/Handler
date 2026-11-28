@@ -43,6 +43,8 @@ export class AuthService {
   readonly pushKey = signal<string | null>(null);
   /** Showing last time's account while the server confirms the session. */
   readonly provisional = signal(false);
+  /** That confirmation failed for lack of a connection: carry on with saved data. */
+  readonly offline = signal(false);
 
   readonly isLoggedIn = computed(() => !!this.token() || this.provisional());
   readonly isOrganizer = computed(() => this.user()?.role === 'organizer');
@@ -75,7 +77,7 @@ export class AuthService {
         .catch((err: unknown) => {
           const ended = err instanceof HttpErrorResponse && (err.status === 401 || err.status === 403);
           // Offline or the server is still waking up: keep the saved session and try again later.
-          if (!ended && this.provisional()) return false;
+          if (!ended && this.provisional()) { this.offline.set(true); return false; }
           const wasShowingApp = this.provisional();
           this.clear();
           if (wasShowingApp) this.toLogin();
@@ -182,6 +184,7 @@ export class AuthService {
     this.cache.useAccount(me.user._id);
     this.token.set(accessToken);
     this.provisional.set(false);
+    this.offline.set(false);
     this.applyMe(me);
   }
 }

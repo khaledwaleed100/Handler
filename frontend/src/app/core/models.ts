@@ -7,7 +7,7 @@ export const OUTFIELD_ATTRIBUTES: Attribute[] = ['pace', 'attack', 'passing', 'd
 export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 
 export type Attributes = Record<Attribute, number>;
-export type Badge = 'reliable' | 'mvp' | 'scorer' | 'playmaker' | 'veteran' | 'hot';
+export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'hot';
 export type Result = 'W' | 'D' | 'L';
 
 export interface PlayerStats {
@@ -16,7 +16,6 @@ export interface PlayerStats {
   draws: number;
   losses: number;
   goals: number;
-  assists: number;
   mvp: number;
 }
 
@@ -109,7 +108,7 @@ export interface Match {
   teamA: string[];
   teamB: string[];
   score: { a: number; b: number } | null;
-  stats: { player: string; goals: number; assists: number }[];
+  stats: { player: string; goals: number }[];
   mvp: string | null;
   ratings: { closesAt: string; finalized: boolean; myTaskPending: boolean; done: number; total: number } | null;
   myAttendance: Attendance | null;
@@ -197,7 +196,7 @@ export interface OrganizerOverview {
 
 export interface PlayerProfile {
   player: PublicPlayer;
-  recent: { matchId: string; place: string; kickoff: string; result: Result; score: string; goals: number; assists: number; mvp: boolean }[];
+  recent: { matchId: string; place: string; kickoff: string; result: Result; score: string; goals: number; mvp: boolean }[];
 }
 
 export interface UsageStats {
@@ -205,6 +204,9 @@ export interface UsageStats {
   active7: number;
   active30: number;
   pushOn: number;
+  emailOn: number;
+  pushSetup: boolean;
+  emailSetup: boolean;
   google: number;
   replyRate: number | null;
   seenRate: number | null;

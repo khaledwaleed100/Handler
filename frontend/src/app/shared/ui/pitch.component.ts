@@ -131,7 +131,7 @@ interface Slot { id: string; side: Side }
           <div class="pcard-name">{{ p ? firstName(p.name) : ('card.formerPlayer' | t) }}</div>
         }
         @if (badgesFor(id); as b) {
-          <!-- Only the MVP crown: goal/assist icons were too cramped on the small cards. -->
+          <!-- Only the MVP crown: goal icons were too cramped on the small cards. -->
           @if (b.mvp) {
             <span class="pcard-badges"><span>👑</span></span>
           }
@@ -151,7 +151,7 @@ export class PitchComponent {
   editable = input(false);
   landscape = input(true);
   showStrength = input(false);
-  stats = input<{ player: string; goals: number; assists: number }[]>([]);
+  stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
 
   changed = output<{ teamA: string[]; teamB: string[] }>();
@@ -249,7 +249,7 @@ export class PitchComponent {
 
   badgesFor(id: string) {
     const s = this.stats().find(x => x.player === id);
-    return { goals: s?.goals ?? 0, assists: s?.assists ?? 0, mvp: this.mvp() === id };
+    return { goals: s?.goals ?? 0, mvp: this.mvp() === id };
   }
 
   backAttrs(p: PublicPlayer) {

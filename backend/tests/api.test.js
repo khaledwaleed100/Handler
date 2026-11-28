@@ -36,6 +36,8 @@ beforeAll(async () => {
     process.env.ORGANIZER_EMAIL = 'boss@test.dev';
     process.env.ORGANIZER_SETUP_CODE = 'setup-code-1234';
     process.env.PORT = '0';
+    // Never touch real services from tests (empty values aren't overwritten by .env).
+    for (const k of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'BREVO_API_KEY', 'EMAIL_FROM', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'GOOGLE_CLIENT_ID']) process.env[k] = '';
     app = (await import('../server.js')).default;
     await mongoose.connection.asPromise();
 }, 120000);
@@ -297,7 +299,7 @@ describe('Match week', () => {
         const match = (await request(app).get(`/api/matches/${matchId}`).set(auth('boss'))).body;
         const scorer = match.teamA[0];
         const res = await request(app).post(`/api/matches/${matchId}/result`).set(auth('boss'))
-            .send({ score: { a: 3, b: 1 }, stats: [{ player: scorer, goals: 2, assists: 0 }] });
+            .send({ score: { a: 3, b: 1 }, stats: [{ player: scorer, goals: 2 }] });
         expect(res.status).toBe(200);
         expect(res.body.status).toBe('completed');
 
@@ -437,6 +439,40 @@ describe('Organizer favourites and match details', () => {
         expect(sent.status).toBe(200);
         expect(sent.body.recipients).toBe(1);
         await request(app).delete(`/api/matches/${match._id}`).set(auth('boss'));
+    });
+});
+
+describe('Notifications on the dashboard and share links', () => {
+    it('counts phones with notifications and moves a shared phone to whoever signed in last', async () => {
+        const subscription = { endpoint: 'https://push.example.com/abc123', keys: { p256dh: 'p'.repeat(40), auth: 'a'.repeat(20) } };
+        const stats = async () => (await request(app).get('/api/organizer/overview').set(auth('boss'))).body;
+        expect((await request(app).post('/api/me/push').set(auth('p1')).send({ subscription })).status).toBe(200);
+        let overview = await stats();
+        expect(overview.stats.pushOn).toBe(1);
+        expect(overview.stats.emailOn).toBe(overview.stats.members);
+        expect(overview.members.find(m => m._id === people.p1.playerId).usage.push).toBe(true);
+
+        await request(app).post('/api/me/push').set(auth('p2')).send({ subscription });
+        overview = await stats();
+        expect(overview.stats.pushOn).toBe(1);
+        expect(overview.members.find(m => m._id === people.p1.playerId).usage.push).toBe(false);
+
+        await request(app).put('/api/me').set(auth('p1')).send({ emailNotifications: false });
+        expect((await stats()).stats.emailOn).toBe(overview.stats.members - 1);
+        await request(app).delete('/api/me/push').set(auth('p2')).send({ endpoint: subscription.endpoint });
+    });
+
+    it('gives the invite code for share links to the organizer only', async () => {
+        expect((await request(app).get('/api/organizer/invite').set(auth('p1'))).status).toBe(403);
+        expect((await request(app).get('/api/organizer/invite').set(auth('boss'))).body.inviteCode).toBeTruthy();
+    });
+
+    it('announces the changes the dashboard cares about', async () => {
+        const { topicFor } = await import('../services/eventsService.js');
+        expect(topicFor('POST', '/me/push')).toEqual({ topic: 'group' });
+        expect(topicFor('POST', '/auth/register')).toEqual({ topic: 'players' });
+        expect(topicFor('POST', '/auth/login')).toBeNull();
+        expect(topicFor('PUT', '/me/preferences')).toBeNull();
     });
 });
 

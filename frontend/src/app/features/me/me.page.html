@@ -108,7 +108,7 @@
         <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="4" />
         <label class="btn btn-sm btn-ghost cursor-pointer">
           {{ (uploading() ? 'me.uploading' : 'me.photo') | t }}
-          <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="onPhoto($event)" [disabled]="uploading()" />
+          <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" [disabled]="uploading()" />
         </label>
       </div>
       <label class="field"><span>{{ 'auth.name' | t }}</span><input class="input" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="40" /></label>
@@ -151,6 +151,7 @@
         <span class="flex-1 font-semibold">{{ 'me.notifications' | t }}</span>
         @switch (push.state()) {
           @case ('unsupported') { <span class="text-xs muted">{{ 'me.notifUnsupported' | t }}</span> }
+          @case ('unconfigured') { <span class="text-xs muted">{{ 'me.notifUnconfigured' | t }}</span> }
           @case ('install') { <span class="max-w-[60%] text-end text-xs muted">{{ 'me.notifIos' | t }}</span> }
           @case ('blocked') { <span class="text-xs muted">{{ 'me.notifBlocked' | t }}</span> }
           @default {
@@ -191,7 +192,7 @@
           <button class="btn btn-sm btn-ghost self-end" [disabled]="feedbackText.trim().length < minText" (click)="sendFeedback()">{{ 'app.share' | t }}</button>
         </div>
       }
-      <button class="row-link w-full text-start" (click)="auth.logout()"><app-icon name="back" /><span class="flex-1 font-semibold">{{ 'me.logout' | t }}</span></button>
+      <button class="row-link w-full text-start" (click)="logout()"><app-icon name="back" /><span class="flex-1 font-semibold">{{ 'me.logout' | t }}</span></button>
       @if (!auth.isOrganizer()) {
         <button class="row-link w-full text-start" style="color: var(--danger)" (click)="deleteAccount()"><app-icon name="trash" /><span class="flex-1 font-semibold">{{ 'me.deleteAccount' | t }}</span></button>
       }
@@ -217,3 +218,5 @@
     </div>
   </div>
 }
+
+@if (showInstallGuide()) { <app-install-guide (closed)="showInstallGuide.set(false)" /> }

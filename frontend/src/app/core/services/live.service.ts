@@ -28,6 +28,10 @@ export class LiveService {
   private abort: AbortController | null = null;
   private retry?: ReturnType<typeof setTimeout>;
   private connectedOnce = false;
+  /** True once the current connection has delivered something (some networks hold streams back). */
+  private healthy = false;
+  private lastData = 0;
+  private lastFallback = Date.now();
 
   constructor() {
     effect(() => {
@@ -36,8 +40,26 @@ export class LiveService {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.disconnect();
-      else if (this.auth.token()) this.connect();
+      else if (this.auth.token()) { this.lastFallback = Date.now(); this.connect(); }
     });
+    this.zone.runOutsideAngular(() => setInterval(() => this.watch(), 5000));
+  }
+
+  /**
+   * A safety net: reconnect a silent connection, and while the stream isn't getting through,
+   * refresh the open screen every 20 seconds so nobody has to do it by hand.
+   */
+  private watch() {
+    if (!this.auth.token() || document.hidden) return;
+    const now = Date.now();
+    if (this.abort && now - this.lastData > 45_000) { // the server pings every 20 s
+      this.disconnect();
+      this.connect();
+    }
+    if (!this.healthy && now - this.lastFallback >= 20_000) {
+      this.lastFallback = now;
+      this.emit('all');
+    }
   }
 
   /**
@@ -62,6 +84,7 @@ export class LiveService {
 
   private disconnect() {
     clearTimeout(this.retry);
+    this.healthy = false;
     this.abort?.abort();
     this.abort = null;
   }
@@ -70,16 +93,18 @@ export class LiveService {
     if (this.abort || document.hidden) return;
     const abort = new AbortController();
     this.abort = abort;
+    this.lastData = Date.now();
     this.zone.runOutsideAngular(() => this.read(abort).finally(() => {
       if (this.abort !== abort) return; // replaced or stopped on purpose
       this.abort = null;
+      this.healthy = false;
       if (this.auth.token() && !document.hidden) this.retry = setTimeout(() => this.connect(), 5000);
     }));
   }
 
   private async read(abort: AbortController) {
     try {
-      const res = await fetch(`${environment.apiUrl}/events`, {
+      const res = await fetch(`${environment.apiUrl}/events?ngsw-bypass=true`, {
         headers: { Authorization: `Bearer ${this.auth.token()}`, Accept: 'text/event-stream' },
         signal: abort.signal,
         cache: 'no-store'
@@ -95,6 +120,8 @@ export class LiveService {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) return;
+        this.healthy = true;
+        this.lastData = Date.now();
         buffer += value;
         let end: number;
         while ((end = buffer.indexOf('\n\n')) >= 0) {
@@ -104,7 +131,7 @@ export class LiveService {
           if (!data) continue;
           try {
             const msg = JSON.parse(data) as { topic: string; id?: string };
-            this.emit(msg.topic, msg.id);
+            if (msg.topic !== 'hello') this.emit(msg.topic, msg.id);
           } catch { /* ignore a malformed line */ }
         }
       }

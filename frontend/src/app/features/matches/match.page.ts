@@ -14,18 +14,22 @@ import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { CountUpDirective } from '../../shared/ui/count-up.directive';
 import { LiveService } from '../../core/services/live.service';
+import { ShareLinks } from '../../core/share-links.service';
+import { MvpCardComponent } from '../../shared/ui/mvp-card.component';
 
 type Tab = 'players' | 'teams' | 'checkin' | 'result';
 
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective],
+  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
   private api = inject(Api);
   private router = inject(Router);
+  private links = inject(ShareLinks);
+  groupName = signal('');
   ui = inject(Ui);
   auth = inject(AuthService);
   i18n = inject(I18n);
@@ -56,7 +60,6 @@ export class MatchPage implements OnInit {
   scoreB = signal(0);
   scoreTouched = signal(false);
   goals = signal<Record<string, number>>({});
-  assists = signal<Record<string, number>>({});
 
   // Organizer: everyone in the squad, for "add a player"
   squad = signal<PublicPlayer[]>([]);
@@ -117,6 +120,8 @@ export class MatchPage implements OnInit {
   }
 
   async ngOnInit() {
+    this.links.load();
+    this.api.settings().then(s => this.groupName.set(s.groupName)).catch(() => {});
     await this.load();
   }
 
@@ -171,10 +176,8 @@ export class MatchPage implements OnInit {
     }
     if (live) return;
     const g: Record<string, number> = {};
-    const a: Record<string, number> = {};
-    for (const s of m.stats) { g[s.player] = s.goals; a[s.player] = s.assists; }
+    for (const s of m.stats) g[s.player] = s.goals;
     this.goals.set(g);
-    this.assists.set(a);
     this.scoreA.set(m.score?.a ?? 0);
     this.scoreB.set(m.score?.b ?? 0);
     this.scoreTouched.set(!!m.score);
@@ -212,7 +215,11 @@ export class MatchPage implements OnInit {
     const m = this.match()!;
     const when = this.i18n.date(m.kickoff, { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const left = m.capacity - m.rsvp.confirmed.length;
-    this.ui.share(`⚽ ${m.place} · ${when}\n${this.i18n.t('home.spots', { n: m.rsvp.confirmed.length, cap: m.capacity })}${left > 0 ? ` · ${this.i18n.t('home.spotsLeft', { n: left })}` : ''}\n${location.origin}/matches/${m._id}`);
+    this.ui.share(`⚽ ${m.place} · ${when}\n${this.i18n.t('home.spots', { n: m.rsvp.confirmed.length, cap: m.capacity })}${left > 0 ? ` · ${this.i18n.t('home.spotsLeft', { n: left })}` : ''}\n\n${this.i18n.t('match.replyText')}\n${this.links.url(`/matches/${m._id}`)}`);
+  }
+  shareRating() {
+    const m = this.match()!;
+    this.ui.share(`⭐ ${m.place}\n${this.i18n.t('match.rateText')}\n${this.links.url(`/matches/${m._id}/rate`)}`);
   }
 
   // ── Teams tab ────────────────────────────────────────
@@ -278,10 +285,9 @@ export class MatchPage implements OnInit {
   }
 
   // ── Result tab ───────────────────────────────────────
-  bump(map: 'goals' | 'assists', id: string, delta: number) {
-    const sig = map === 'goals' ? this.goals : this.assists;
-    sig.update(v => ({ ...v, [id]: Math.max(0, (v[id] || 0) + delta) }));
-    if (map === 'goals' && !this.scoreTouched()) {
+  bumpGoals(id: string, delta: number) {
+    this.goals.update(v => ({ ...v, [id]: Math.max(0, (v[id] || 0) + delta) }));
+    if (!this.scoreTouched()) {
       this.scoreA.set(this.goalSum().a);
       this.scoreB.set(this.goalSum().b);
     }
@@ -298,8 +304,8 @@ export class MatchPage implements OnInit {
   readonly decB = () => this.setScore('b', -1);
 
   saveResult() {
-    const stats = this.played().map(id => ({ player: id, goals: this.goals()[id] || 0, assists: this.assists()[id] || 0 }))
-      .filter(s => s.goals || s.assists);
+    const stats = this.played().map(id => ({ player: id, goals: this.goals()[id] || 0 }))
+      .filter(s => s.goals);
     this.run(() => this.api.saveResult(this.id(), { a: this.scoreA(), b: this.scoreB() }, stats), this.i18n.t('match.resultSaved'));
   }
   closeRatings() {

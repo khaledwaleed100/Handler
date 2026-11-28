@@ -12,7 +12,6 @@ const candidateStatSchema = new mongoose.Schema({
     playerId: { type: ObjectId, ref: 'Player', required: true },
     avgRating: { type: Number, default: 0 },
     goals: { type: Number, default: 0 },
-    assists: { type: Number, default: 0 },
     matches: { type: Number, default: 0 }
 }, { _id: false });
 

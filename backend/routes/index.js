@@ -17,6 +17,17 @@ import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
  */
 const router = Router();
 
+// After every successful change, tell the open apps which screens to reload.
+router.use((req, res, next) => {
+    const change = topicFor(req.method, req.path);
+    if (change) {
+        res.on('finish', () => {
+            if (res.statusCode < 400) broadcast(change.topic, change.id ? { id: change.id } : {});
+        });
+    }
+    next();
+});
+
 // ── Public ──────────────────────────────────────────────
 router.get('/auth/invite/:code', strictLimiter, auth.checkInvite);
 router.post('/auth/register', authLimiter, auth.register);
@@ -31,17 +42,6 @@ router.post('/auth/reset', strictLimiter, auth.resetPassword);
 
 // ── Members ─────────────────────────────────────────────
 router.use(protect);
-
-// After every successful change, tell the open apps which screens to reload.
-router.use((req, res, next) => {
-    const change = topicFor(req.method, req.path);
-    if (change) {
-        res.on('finish', () => {
-            if (res.statusCode < 400) broadcast(change.topic, change.id ? { id: change.id } : {});
-        });
-    }
-    next();
-});
 
 router.get('/events', subscribe);
 
@@ -93,6 +93,8 @@ router.get('/organizer/overview', organizerOnly, org.overview);
 router.put('/organizer/settings', organizerOnly, org.updateSettings);
 router.post('/organizer/test-email', organizerOnly, strictLimiter, org.testEmail);
 router.post('/organizer/invite/reset', organizerOnly, org.resetInvite);
+router.get('/organizer/invite', organizerOnly, org.getInvite);
+router.post('/organizer/test-push', organizerOnly, org.testPush);
 router.put('/organizer/players/:id/adjustment', organizerOnly, org.setAdjustment);
 router.get('/organizer/favorites', organizerOnly, org.getFavorites);
 router.put('/organizer/players/:id/favorite', organizerOnly, org.setFavorite);

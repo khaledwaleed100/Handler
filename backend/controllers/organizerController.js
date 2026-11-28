@@ -13,8 +13,8 @@ import { recomputeStandings } from '../services/standingsService.js';
 import { finalizeDueMatches } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
 import { markSeen } from './matchController.js';
-import { notifyPlayers } from '../services/pushService.js';
-import { emailMethod, sendTestEmail } from '../services/emailService.js';
+import { notifyPlayers, notifyUsers, publicKey } from '../services/pushService.js';
+import { emailConfigured, emailMethod, sendTestEmail } from '../services/emailService.js';
 
 const settingsView = (s) => ({
     groupName: s.groupName,
@@ -58,6 +58,10 @@ const usageStats = async (players, users) => {
             active7: userList.filter(u => u.lastActiveAt && now - u.lastActiveAt < 7 * DAY).length,
             active30: userList.filter(u => u.lastActiveAt && now - u.lastActiveAt < 30 * DAY).length,
             pushOn: userList.filter(u => u.pushSubscriptions?.length).length,
+            emailOn: userList.filter(u => u.preferences?.emailNotifications !== false).length,
+            // Whether the server can send at all (missing settings explain a zero).
+            pushSetup: publicKey() !== null,
+            emailSetup: emailConfigured(),
             google: userList.filter(u => u.googleId).length,
             replyRate: avg(recent.map(m => pct(m.rsvps.length, members))),
             seenRate: avg(recent.map(m => pct((m.seenBy || []).length, members))),
@@ -150,6 +154,19 @@ export const testEmail = async (req, res) => {
             : `Sending failed: ${err.message}`);
     }
     res.json({ ok: true, method, to: req.user.email });
+};
+
+// @route GET /api/organizer/invite  — for building share links
+export const getInvite = async (req, res) => {
+    res.json({ inviteCode: (await getSettings()).inviteCode });
+};
+
+// @route POST /api/organizer/test-push  — sends the organizer's own phones a notification
+export const testPush = async (req, res) => {
+    if (!publicKey()) throw httpError(400, 'Phone notifications are not set up on the server (VAPID keys are missing)');
+    const reached = await notifyUsers([req.user._id], { title: 'Test notification ✅', body: 'Notifications from the app are working.', url: '/organizer' });
+    if (!reached) throw httpError(400, 'No phone to send to: turn Notifications on in Me on this phone first');
+    res.json({ ok: true });
 };
 
 // @route POST /api/organizer/invite/reset  — old link stops working

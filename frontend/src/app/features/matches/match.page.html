@@ -77,6 +77,19 @@
       </div>
     }
 
+    <!-- ── Player of the Match card (after the rating round) ── -->
+    @if (m.status === 'completed' && m.mvp) {
+      <div class="mt-4"><app-mvp-card [match]="m" [groupName]="groupName()" /></div>
+    }
+
+    <!-- ── Organizer: links for the group chat ── -->
+    @if (isOrg() && m.status === 'upcoming' && !m.kickedOff) {
+      <button class="btn btn-soft btn-block mt-3" (click)="shareInvite()"><app-icon name="share" [size]="18" /> {{ 'match.shareReply' | t }}</button>
+    }
+    @if (isOrg() && m.status === 'completed' && m.ratings && !m.ratings.finalized) {
+      <button class="btn btn-soft btn-block mt-3" (click)="shareRating()"><app-icon name="share" [size]="18" /> {{ 'match.shareRating' | t }}</button>
+    }
+
     <!-- ── Messages from the organizer (everyone sees them, the organizer too) ── -->
     @if (m.messages?.length) {
       <h2 class="section-title">📣 {{ 'match.messages' | t }}</h2>
@@ -311,14 +324,9 @@
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-4 py-2.5 first-of-type:border-t-0" style="border-color: var(--border)">
                       <span class="w-full truncate font-semibold sm:w-auto sm:flex-1">{{ name(id) }}</span>
                       <div class="flex flex-1 items-center justify-between gap-1 sm:flex-none" dir="ltr">
-                        <button class="icon-btn !h-10 !w-10" (click)="bump('goals', id, -1)" [disabled]="!goals()[id]" aria-label="−">−</button>
+                        <button class="icon-btn !h-10 !w-10" (click)="bumpGoals(id, -1)" [disabled]="!goals()[id]" aria-label="−">−</button>
                         <span class="min-w-[3.25rem] text-center font-black num">⚽ {{ goals()[id] || 0 }}</span>
-                        <button class="icon-btn !h-10 !w-10" (click)="bump('goals', id, 1)" aria-label="+">+</button>
-                      </div>
-                      <div class="flex flex-1 items-center justify-between gap-1 sm:flex-none" dir="ltr">
-                        <button class="icon-btn !h-10 !w-10" (click)="bump('assists', id, -1)" [disabled]="!assists()[id]" aria-label="−">−</button>
-                        <span class="min-w-[3.25rem] text-center font-black num">👟 {{ assists()[id] || 0 }}</span>
-                        <button class="icon-btn !h-10 !w-10" (click)="bump('assists', id, 1)" aria-label="+">+</button>
+                        <button class="icon-btn !h-10 !w-10" (click)="bumpGoals(id, 1)" aria-label="+">+</button>
                       </div>
                     </div>
                   }

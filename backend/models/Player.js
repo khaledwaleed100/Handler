@@ -64,7 +64,6 @@ const playerSchema = new mongoose.Schema({
         draws: { type: Number, default: 0 },
         losses: { type: Number, default: 0 },
         goals: { type: Number, default: 0 },
-        assists: { type: Number, default: 0 },
         mvp: { type: Number, default: 0 }
     },
     form: [{ type: String, enum: ['W', 'D', 'L'] }],

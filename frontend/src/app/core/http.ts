@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, from, switchMap, throwError } from 'rxjs';
+import { catchError, finalize, from, switchMap, throwError } from 'rxjs';
+import { WakeService } from './wake.service';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 
@@ -16,6 +17,7 @@ const isAuthCall = (req: HttpRequest<unknown>) => req.url.startsWith(`${environm
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!isApi(req)) return next(req);
   const auth = inject(AuthService);
+  const wake = inject(WakeService);
 
   const withToken = (r: HttpRequest<unknown>) => {
     const token = auth.token();
@@ -39,7 +41,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   );
 
   const pending = isAuthCall(req) ? null : auth.pending();
-  return pending ? from(pending).pipe(switchMap(() => send())) : send();
+  const result = pending ? from(pending).pipe(switchMap(() => send())) : send();
+  // Slow reads and sign-ins mean the server is waking up (uploads and sends may be slow anyway).
+  if (req.method !== 'GET' && !isAuthCall(req)) return result;
+  const done = wake.track();
+  return result.pipe(finalize(done));
 };
 
 /** Turns any HTTP error into a human message. */

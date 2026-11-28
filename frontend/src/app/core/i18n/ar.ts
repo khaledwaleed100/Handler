@@ -2,12 +2,12 @@ import { Dict } from './en';
 
 /** Arabic strings. Must have exactly the same keys as en.ts (TypeScript checks this). */
 export const ar: Dict = {
-  app: { name: 'The Handler', waking: 'جارٍ تشغيل السيرفر…', offline: 'أنت غير متصل بالإنترنت', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل…', save: 'حفظ', saved: 'تم الحفظ', cancel: 'إلغاء', close: 'إغلاق', back: 'رجوع', next: 'التالي', done: 'تم', delete: 'حذف', edit: 'تعديل', yes: 'نعم', no: 'لا', or: 'أو', optional: 'اختياري', copy: 'نسخ', copied: 'تم النسخ', share: 'مشاركة', error: 'حدث خطأ ما', confirm: 'هل أنت متأكد؟', minChars: '{min} أحرف على الأقل ({n}/{min})', savedCopy: 'غير متصل · تعرض ما شاهدته منذ {t}', savedCopyRecent: 'غير متصل · تعرض آخر نسخة محفوظة' },
+  app: { name: 'The Handler', waking: 'جارٍ تشغيل السيرفر…', offline: 'أنت غير متصل بالإنترنت', retry: 'حاول مرة أخرى', loading: 'جارٍ التحميل…', save: 'حفظ', saved: 'تم الحفظ', cancel: 'إلغاء', close: 'إغلاق', back: 'رجوع', next: 'التالي', done: 'تم', delete: 'حذف', edit: 'تعديل', yes: 'نعم', no: 'لا', or: 'أو', optional: 'اختياري', copy: 'نسخ', copied: 'تم النسخ', share: 'مشاركة', error: 'حدث خطأ ما', confirm: 'هل أنت متأكد؟', welcome: 'أهلاً بعودتك يا {name} 👋', minChars: '{min} أحرف على الأقل ({n}/{min})', savedCopy: 'غير متصل · تعرض ما شاهدته منذ {t}', savedCopyRecent: 'غير متصل · تعرض آخر نسخة محفوظة' },
   nav: { home: 'الرئيسية', matches: 'الماتشات', squad: 'اللاعبين', vote: 'التصويت', me: 'حسابي', organizer: 'المنظم' },
   pos: { GK: 'حارس مرمى', DEF: 'مدافع', MID: 'وسط', FWD: 'مهاجم', short_GK: 'حارس', short_DEF: 'دفاع', short_MID: 'وسط', short_FWD: 'هجوم' },
   attr: { pace: 'السرعة', attack: 'الهجوم', passing: 'التمرير', defence: 'الدفاع', physical: 'القوة البدنية', goalkeeping: 'حراسة المرمى', short_pace: 'سرعة', short_attack: 'هجوم', short_passing: 'تمرير', short_defence: 'دفاع', short_physical: 'قوة', short_goalkeeping: 'حراسة' },
-  badge: { reliable: 'ملتزم', mvp: 'أفضل لاعب ×{n}', scorer: 'هدّاف', playmaker: 'صانع لعب', veteran: 'مخضرم', hot: 'في الفورمة' },
-  card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', assists: 'صناعة', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق' },
+  badge: { reliable: 'ملتزم', mvp: 'أفضل لاعب ×{n}', scorer: 'هدّاف', veteran: 'مخضرم', hot: 'في الفورمة' },
+  card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', ready: 'البطاقة جاهزة' },
 
   auth: {
     googleAs: 'تم الدخول بجوجل: {email}', setupCode: 'رمز إعداد المنظم', setupCodeHint: 'الرمز ORGANIZER_SETUP_CODE المضبوط على السيرفر. غير مطلوب مع جوجل.',
@@ -17,7 +17,7 @@ export const ar: Dict = {
     name: 'الاسم', phone: 'رقم الهاتف (واتساب)', position: 'مركزك', newPassword: 'كلمة المرور', passwordHint: '8 أحرف على الأقل، بها حرف ورقم',
     selfTitle: 'قيّم نفسك بصدق', selfHint: 'هذا مجرد بداية. يقل تأثيره بسرعة بمجرد أن يقيّمك زملاؤك، فلا فائدة من المبالغة.',
     consent: 'أوافق على مشاركة رقمي وبريدي مع المنظم فقط. باقي اللاعبين لن يروهما أبداً.',
-    create: 'إنشاء الحساب', creating: 'جارٍ الإنشاء…', haveAccount: 'لديك حساب؟ سجّل الدخول',
+    create: 'إنشاء الحساب', creating: 'جارٍ الإنشاء…', haveAccount: 'لديك حساب؟ سجّل الدخول', newHere: 'جديد هنا؟ أنشئ لاعبك أولاً وهتوصل مباشرة لمكان الرابط.', createPlayer: 'أنشئ لاعبي',
     step1: 'الحساب', step2: 'اللاعب', step3: 'التقييم الذاتي',
     forgotTitle: 'إعادة تعيين كلمة المرور', forgotHint: 'سنرسل لك رمزاً من 6 أرقام على بريدك.', sendCode: 'أرسل الرمز', codeSent: 'إذا كان لهذا البريد حساب، فالرمز في الطريق.',
     code: 'الرمز (6 أرقام)', setPassword: 'تعيين كلمة مرور جديدة', resetDone: 'تم تغيير كلمة المرور. سجّل الدخول بها.', backToLogin: 'العودة لتسجيل الدخول'
@@ -36,7 +36,7 @@ export const ar: Dict = {
     notifyTitle: 'أرسل تنبيهاً للمجموعة', notifyAsk: 'اسأل مين جاي', notifyAskHint: 'كل من لم يرد بعد', notifySoon: 'الماتش قرب', notifySoonHint: 'اللاعبين المؤكدين', notifyMessage: 'أرسل رسالة', notifyMessageHint: 'كل من في الماتش', notifyDetails: 'أرسل التفاصيل بالبريد', notifyDetailsHint: 'كل من في الماتش يصله المكان والموعد والخريطة والفرق', quickAdd: 'المفضلون · اضغط للإضافة كـ "جاي"', notifyPlaceholder: 'رسالتك…', notifySend: 'إرسال', notifySent: 'تم الإرسال إلى {n} أشخاص', notifyLast: 'آخر إرسال منذ {t}', notifyHow: 'يصل كإشعار على الهاتف وكبريد إلكتروني.', notifyWhatsapp: 'انشر في جروب الواتساب', seen: 'شاف', notSeen: 'لم يشاهد', noReplyTitle: 'لم يرد بعد',
     upcoming: 'القادمة', past: 'السابقة', newMatch: 'ماتش جديد', place: 'المكان', mapLink: 'رابط الخريطة', date: 'التاريخ', time: 'موعد البداية', capacity: 'عدد اللاعبين', price: 'السعر للفرد',
     create: 'إنشاء الماتش', creating: 'جارٍ الإنشاء…', created: 'تم إنشاء الماتش وإبلاغ الجميع.', none: 'لا توجد ماتشات هنا بعد', cancelled: 'ملغي', completed: 'انتهى',
-    repeatWeekly: 'كرّر كل أسبوع', repeatHint: 'ماتش الأسبوع القادم يُنشأ تلقائياً عند بداية الماتش: نفس المكان واليوم والموعد.', repeats: 'أسبوعي', kickedOff: 'بدأ الماتش · الردود مغلقة', resultMissing: 'النتيجة ناقصة', resultMissingHint: 'حدّد الفرق إن لزم، ثم أدخل النتيجة من تبويب النتيجة.', resultPending: 'النتيجة لم تُسجّل بعد.', setTeamsFirst: 'حدّد الفرق أولاً (تبويب الفرق)، ثم أدخل النتيجة هنا.', messages: 'من المنظم', msg_message: 'رسالة', msg_details: 'تم إرسال تفاصيل الماتش', msg_ask: 'تذكير «أنت جاي؟»', msg_soon: 'تذكير بموعد البداية', onTimeBtn: 'في الموعد', lateBtn: 'متأخر…', lateTitle: 'كم دقيقة تأخر {name}؟', lateLabel: 'دقائق التأخير (1–180)', lateInvalid: 'أدخل عدد دقائق من 1 إلى 180', checkinAfterHint: 'الماتش انتهى: حدّد لكل لاعب إن كان في الموعد أو متأخراً.', addToCalendar: 'أضف للتقويم', directions: 'الاتجاهات', shareInvite: 'شارك على واتساب', confirmed: 'مؤكد', waitlist: 'الانتظار', maybe: 'يمكن', out: 'معتذر', noReply: 'لم يرد بعد',
+    repeatWeekly: 'كرّر كل أسبوع', repeatHint: 'ماتش الأسبوع القادم يُنشأ تلقائياً عند بداية الماتش: نفس المكان واليوم والموعد.', repeats: 'أسبوعي', kickedOff: 'بدأ الماتش · الردود مغلقة', resultMissing: 'النتيجة ناقصة', resultMissingHint: 'حدّد الفرق إن لزم، ثم أدخل النتيجة من تبويب النتيجة.', resultPending: 'النتيجة لم تُسجّل بعد.', setTeamsFirst: 'حدّد الفرق أولاً (تبويب الفرق)، ثم أدخل النتيجة هنا.', messages: 'من المنظم', msg_message: 'رسالة', msg_details: 'تم إرسال تفاصيل الماتش', msg_ask: 'تذكير «أنت جاي؟»', msg_soon: 'تذكير بموعد البداية', onTimeBtn: 'في الموعد', lateBtn: 'متأخر…', lateTitle: 'كم دقيقة تأخر {name}؟', lateLabel: 'دقائق التأخير (1–180)', lateInvalid: 'أدخل عدد دقائق من 1 إلى 180', checkinAfterHint: 'الماتش انتهى: حدّد لكل لاعب إن كان في الموعد أو متأخراً.', potm: 'رجل الماتش', potmText: '🏅 {name} رجل الماتش في {place}! ألف مبروك 👏', nGoals: 'أهداف: {n}', wonMatch: 'مع الفريق الفائز', shareReply: 'شارك رابط الرد', shareRating: 'شارك رابط التقييم', replyText: 'أنت جاي؟ اضغط للرد:', rateText: 'قيّم زملاءك وصوّت لرجل الماتش:', addToCalendar: 'أضف للتقويم', directions: 'الاتجاهات', shareInvite: 'شارك على واتساب', confirmed: 'مؤكد', waitlist: 'الانتظار', maybe: 'يمكن', out: 'معتذر', noReply: 'لم يرد بعد',
     tabPlayers: 'اللاعبين', tabTeams: 'الفرق', tabCheckin: 'الحضور', tabResult: 'النتيجة', tabMoney: 'الفلوس',
     setStatus: 'حدد رد لاعب', addPlayer: 'أضف لاعباً', remove: 'إزالة',
     makeTeams: 'قسّم الفرق', remake: 'اقترح من جديد', option: 'اقتراح {n}', balance: 'التوازن {n}%', prefs: 'تحقق {met} من {total} رغبات', noPrefs: 'لا توجد رغبات',
@@ -44,7 +44,7 @@ export const ar: Dict = {
     tapToSwap: 'اضغط على لاعب ثم على آخر لتبديلهما', bench: 'خارج الفرق', needConfirmed: 'يلزم لاعبان مؤكدان على الأقل',
     teamA: 'الفريق أ', teamB: 'الفريق ب', strength: 'متوسط {n}',
     arrived: 'وصل', noShow: 'لم يحضر', late: 'متأخر {n} دقيقة', onTime: 'في الموعد', undo: 'تراجع', checkinHint: 'اضغط "وصل" عند وصول كل لاعب. الوقت يُسجّل تلقائياً.',
-    score: 'النتيجة', scorers: 'الأهداف والصناعة', saveResult: 'احفظ النتيجة', resultSaved: 'تم حفظ النتيجة وبدأت جولة التقييم.', editResult: 'عدّل النتيجة',
+    score: 'النتيجة', scorers: 'الأهداف', saveResult: 'احفظ النتيجة', resultSaved: 'تم حفظ النتيجة وبدأت جولة التقييم.', editResult: 'عدّل النتيجة',
     paid: 'دفع', unpaid: 'لم يدفع', totalPaid: 'دفع {paid} من {total}',
     rateNow: 'قيّم زملاءك', ratedThanks: 'شكراً على التقييم!', ratingProgress: 'قيّم {done} من {total}', closeRatings: 'أغلق التقييم الآن', ratingsClosed: 'التقييم مغلق',
     mvp: 'أفضل لاعب', youWereLate: 'تم تسجيلك متأخراً {n} دقيقة', youNoShow: 'تم تسجيلك غائباً', disputeSent: 'تم إرسال الطلب للمنظم',
@@ -69,14 +69,14 @@ export const ar: Dict = {
     prefsTitle: 'مع من تلعب', prefsPrivate: 'سري تماماً. يستخدمه مقسّم الفرق فقط؛ لا أحد يرى اختياراتك، ولا حتى المنظم.',
     playWith: 'أحب اللعب معهم (حتى {n})', avoid: 'أفضّل ألا أكون معهم (حتى {n})', pick: 'اختر', prefsSaved: 'تم الحفظ بسرية',
     profile: 'الملف الشخصي', photo: 'غيّر الصورة', uploading: 'جارٍ الرفع…', selfRating: 'التقييم الذاتي',
-    app: 'التطبيق', language: 'اللغة', theme: 'المظهر', dark: 'داكن', light: 'فاتح', notifications: 'الإشعارات', notifOn: 'مفعّلة', notifOff: 'متوقفة', notifBlocked: 'محظورة من إعدادات المتصفح', notifUnsupported: 'ثبّت التطبيق لتصلك الإشعارات', notifIos: 'على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح التطبيق من الشاشة الرئيسية لتفعيلها', install: 'ثبّت التطبيق',
-    installHint: 'على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية. على أندرويد: القائمة ← تثبيت التطبيق.',
+    app: 'التطبيق', language: 'اللغة', theme: 'المظهر', dark: 'داكن', light: 'فاتح', notifications: 'الإشعارات', notifOn: 'مفعّلة', notifOff: 'متوقفة', notifBlocked: 'محظورة من إعدادات المتصفح', notifUnsupported: 'ثبّت التطبيق لتصلك الإشعارات', notifUnconfigured: 'غير مفعّلة على السيرفر بعد', notifIos: 'على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية، ثم افتح التطبيق من الشاشة الرئيسية لتفعيلها', install: 'ثبّت التطبيق',
+    iosTitle: 'ثبّت التطبيق على الآيفون', iosOpenSafari: 'افتح الصفحة في Safari أولاً: الآيفون يثبّت التطبيقات منه فقط.', iosStep1: 'اضغط زر المشاركة في شريط Safari (لو مش ظاهر اضغط ••• الأول)', iosStep2: 'انزل لتحت واختر «إضافة إلى الشاشة الرئيسية»', iosStep3: 'اضغط «إضافة» ثم افتح التطبيق من الشاشة الرئيسية', installHint: 'على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية. على أندرويد: القائمة ← تثبيت التطبيق.',
     account: 'الحساب', changePassword: 'غيّر كلمة المرور', currentPassword: 'كلمة المرور الحالية', feedback: 'أرسل ملاحظة للمنظم', feedbackSent: 'شكراً! تم الإرسال.', logout: 'تسجيل الخروج',
     deleteAccount: 'احذف حسابي', deleteHint: 'يحذف حسابك وصورتك وتقييماتك واختياراتك. نتائج الماتشات السابقة تبقى باسم "لاعب سابق". لا يمكن التراجع.', deleteConfirm: 'اكتب كلمة المرور لحذف حسابك'
   },
 
   org: {
-    usage: 'استخدام التطبيق', usageHint: 'آخر {n} ماتشات. أرقام فقط، بدون إجابات أي شخص.', active7: 'نشط هذا الأسبوع', active30: 'نشط هذا الشهر', pushOn: 'الإشعارات مفعّلة', replyRate: 'الرد على الماتشات', seenRate: 'فتح صفحة الماتش', ratingRate: 'إكمال التقييم', pollTurnout: 'التصويت', lastSeen: 'نشط منذ {t}', neverSeen: 'لم يدخل بعد', repliedOf: 'رد على {a} من آخر {b} ماتشات', google: 'جوجل',
+    usage: 'استخدام التطبيق', usageHint: 'آخر {n} ماتشات. أرقام فقط، بدون إجابات أي شخص.', active7: 'نشط هذا الأسبوع', active30: 'نشط هذا الشهر', pushOn: 'الإشعارات مفعّلة', emailOn: 'البريد مفعّل', pushSetupMissing: 'إشعارات الهاتف غير مضبوطة على السيرفر (أضف مفاتيح VAPID على Render).', emailSetupMissing: 'البريد غير مضبوط على السيرفر (أضف BREVO_API_KEY و EMAIL_FROM على Render).', testPush: 'أرسل لي إشعاراً تجريبياً', testPushSent: 'تم إرسال إشعار تجريبي لهاتفك', replyRate: 'الرد على الماتشات', seenRate: 'فتح صفحة الماتش', ratingRate: 'إكمال التقييم', pollTurnout: 'التصويت', lastSeen: 'نشط منذ {t}', neverSeen: 'لم يدخل بعد', repliedOf: 'رد على {a} من آخر {b} ماتشات', google: 'جوجل',
     title: 'المنظم', invite: 'رابط الدعوة', inviteHint: 'أي شخص معه هذا الرابط يمكنه الانضمام. غيّره لو انتشر.', resetInvite: 'غيّر الرابط', resetConfirm: 'الرابط القديم سيتوقف عن العمل. متابعة؟',
     inviteMessage: 'انضم لمجموعة الخماسي: {link}',
     settings: 'إعدادات المجموعة', groupName: 'اسم المجموعة', grace: 'دقائق السماح قبل اعتبار اللاعب متأخراً', defaultCapacity: 'عدد اللاعبين الافتراضي', defaultPrice: 'السعر الافتراضي للفرد', currency: 'العملة', ratingWindow: 'مدة جولة التقييم (ساعات)',
@@ -92,7 +92,7 @@ export const ar: Dict = {
     title: 'التصويت', subtitle: 'صوّت لأفضل اللاعبين. مرة واحدة في كل تصويت.', live: 'مباشر', closed: 'مغلق', weekly: 'لاعب الأسبوع', monthly: 'لاعب الشهر', team: 'فريق الأسبوع',
     votes: '{n} أصوات', tapThenConfirm: 'اضغط على لاعب ثم أكّد', yourPick: 'اختيارك', confirmVote: 'أكّد صوتك', voted: 'تم تسجيل صوتك. النتائج تتحدث مباشرة.',
     you: 'أنت', winner: 'الفائز', rating: 'تقييم', none: 'لا يوجد تصويت مفتوح الآن', noneHint: 'سيصلك إشعار عند فتح تصويت.',
-    start: 'ابدأ {type}', startEarly: 'ابدأ مبكراً', progress: '{done}/{need} ماتشات', pickUpTo: 'اختر حتى {n} لاعبين ثم أكّد', pickedCount: 'اخترت {n} من {max}', congrats: 'مبروك يا {name}!', congratsSub: 'اختارك زملاؤك {title}', shareCard: 'شارك البطاقة', congratsText: '🏆 {name} هو {title}! ألف مبروك 👏', teamText: '⭐ {title}: {names}. ألف مبروك 👏', endPoll: 'أنهِ التصويت وتوّج الفائز', keepOpen: 'اتركه مفتوحاً', yesEnd: 'نعم، أنهِه', waking: 'جارٍ تشغيل السيرفر… قد يستغرق دقيقة.'
+    start: 'ابدأ {type}', startEarly: 'ابدأ مبكراً', progress: '{done}/{need} ماتشات', pickUpTo: 'اختر حتى {n} لاعبين ثم أكّد', pickedCount: 'اخترت {n} من {max}', congrats: 'مبروك يا {name}!', congratsSub: 'اختارك زملاؤك {title}', shareCard: 'شارك البطاقة', shareVote: 'شارك رابط التصويت', voteText: 'صوّت لـ {title}:', congratsText: '🏆 {name} هو {title}! ألف مبروك 👏', teamText: '⭐ {title}: {names}. ألف مبروك 👏', endPoll: 'أنهِ التصويت وتوّج الفائز', keepOpen: 'اتركه مفتوحاً', yesEnd: 'نعم، أنهِه', waking: 'جارٍ تشغيل السيرفر… قد يستغرق دقيقة.'
   },
 
   time: { now: 'الآن', min: '{n} د', hour: '{n} س', day: '{n} يوم' },

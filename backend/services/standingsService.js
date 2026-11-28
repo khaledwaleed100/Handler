@@ -14,7 +14,7 @@ import {
 
 const emptyState = () => ({
     elo: ELO_START,
-    stats: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, assists: 0, mvp: 0 },
+    stats: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, mvp: 0 },
     form: [],
     reliability: { onTime: 0, late: 0, noShow: 0, lateDrop: 0 },
     playedMatches: []
@@ -67,7 +67,6 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
             const s = get(st.player);
             if (!s) continue;
             s.stats.goals += st.goals || 0;
-            s.stats.assists += st.assists || 0;
         }
         if (m.mvp && get(m.mvp)) get(m.mvp).stats.mvp += 1;
 

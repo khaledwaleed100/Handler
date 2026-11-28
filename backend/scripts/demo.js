@@ -22,7 +22,9 @@ process.env.JWT_SECRET ||= 'demo-only-secret-demo-only-secret-12345';
 process.env.REFRESH_TOKEN_SECRET ||= 'demo-only-refresh-demo-only-refresh-123';
 process.env.ORGANIZER_EMAIL = 'organizer@demo.test';
 process.env.PORT ||= '3000';
-for (const k of ['CLOUDINARY_CLOUD_NAME', 'GMAIL_USER', 'VAPID_PUBLIC_KEY']) delete process.env[k];
+// Cut off from your real services. Set to empty (not deleted): the server reads .env, which
+// would otherwise fill them in again.
+for (const k of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'BREVO_API_KEY', 'EMAIL_FROM', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'GOOGLE_CLIENT_ID']) process.env[k] = '';
 
 await import('../server.js');
 const mongoose = (await import('mongoose')).default;
@@ -74,7 +76,7 @@ for (let w = 3; w >= 1; w--) {
         createdBy: players[0].doc.user, place: 'El Shams Club', kickoff, capacity: 10, status: 'completed',
         rsvps: ids.map(id => ({ player: id, status: 'in', at: new Date(kickoff - 3 * day) })),
         teamA: teamA.map(p => p.doc._id), teamB: teamB.map(p => p.doc._id), teamsPublished: true,
-        score: { a, b }, stats: [...goals].map(([player, g]) => ({ player, goals: g, assists: Math.random() < 0.5 ? 1 : 0 })),
+        score: { a, b }, stats: [...goals].map(([player, g]) => ({ player, goals: g })),
         attendance: [{ player: ids[1], state: 'late', arrivedAt: new Date(+kickoff + 12 * 60000), minutesLate: 12 }],
         completedAt: kickoff, ratingsClosesAt: new Date(+kickoff + 3 * day), ratingsFinalized: true,
         mvp: [...goals].sort((x, y) => y[1] - x[1])[0]?.[0] || ids[0]

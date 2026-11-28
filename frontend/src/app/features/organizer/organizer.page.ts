@@ -53,6 +53,7 @@ export class OrganizerPage implements OnInit {
       { label: 'org.active7', value: of(s.active7) },
       { label: 'org.active30', value: of(s.active30) },
       { label: 'org.pushOn', value: of(s.pushOn) },
+      { label: 'org.emailOn', value: of(s.emailOn) },
       { label: 'org.replyRate', value: pc(s.replyRate) },
       { label: 'org.seenRate', value: pc(s.seenRate) },
       { label: 'org.ratingRate', value: pc(s.ratingRate) },
@@ -108,6 +109,14 @@ export class OrganizerPage implements OnInit {
       });
       this.data.update(d => (d ? { ...d, settings: s } : d));
       this.ui.toast(this.i18n.t('app.saved'));
+    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
+  }
+
+  async testPush() {
+    this.busy.set(true);
+    try {
+      await this.api.testPush();
+      this.ui.toast(this.i18n.t('org.testPushSent'));
     } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
 

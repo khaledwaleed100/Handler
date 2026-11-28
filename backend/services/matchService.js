@@ -132,7 +132,7 @@ export const finalizeRatings = async (match, { recompute = true } = {}) => {
     if (votes.size) {
         const contribution = (id) => {
             const s = match.stats.find(x => String(x.player) === id);
-            return s ? s.goals + s.assists : 0;
+            return s ? s.goals : 0;
         };
         const [winner] = [...votes.entries()].sort((a, b) => b[1] - a[1] || contribution(b[0]) - contribution(a[0]));
         match.mvp = winner[0];
@@ -140,6 +140,13 @@ export const finalizeRatings = async (match, { recompute = true } = {}) => {
     match.ratingsFinalized = true;
     await match.save();
     if (recompute) await recomputeStandings();
+    if (match.mvp) {
+        notifyPlayers([String(match.mvp)], {
+            title: "You're Player of the Match 🏅",
+            body: `Your teammates voted you the best at ${match.place}. Tap to see your card.`,
+            url: `/matches/${match._id}`
+        }, { email: true }).catch(() => {});
+    }
     return match;
 };
 

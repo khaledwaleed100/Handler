@@ -1,13 +1,22 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { safeReturnUrl } from './core/util';
 
-const signedIn: CanActivateFn = (_route, state) => {
+const signedIn: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
-  return auth.isLoggedIn() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  if (auth.isLoggedIn()) return true;
+  const router = inject(Router);
+  // Shared links carry the invite code, so someone new can sign up and come back here.
+  const back = router.parseUrl(state.url);
+  delete back.queryParams['invite'];
+  const invite = route.queryParamMap.get('invite') ?? undefined;
+  return router.createUrlTree(['/login'], { queryParams: { returnUrl: router.serializeUrl(back), invite } });
 };
 
-const signedOut: CanActivateFn = () => (inject(AuthService).isLoggedIn() ? inject(Router).createUrlTree(['/home']) : true);
+const signedOut: CanActivateFn = route => (inject(AuthService).isLoggedIn()
+  ? inject(Router).parseUrl(safeReturnUrl(route.queryParamMap.get('returnUrl')))
+  : true);
 
 const organizer: CanActivateFn = () => (inject(AuthService).isOrganizer() ? true : inject(Router).createUrlTree(['/home']));
 

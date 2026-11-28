@@ -8,8 +8,10 @@ import { I18n, Lang, TPipe } from '../../core/i18n/i18n.service';
 import { AttendanceRecord, Attributes, OUTFIELD_ATTRIBUTES, POSITIONS, Position, Preferences, PublicPlayer } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { ThemeService, Theme } from '../../core/theme.service';
-import { PushService } from '../../core/services/push.service';
+import { PushService, isIos } from '../../core/services/push.service';
 import { LiveService } from '../../core/services/live.service';
+import { shrinkPhoto } from '../../core/image';
+import { InstallGuideComponent } from '../../shared/ui/install-guide.component';
 import { PwaService } from '../../core/services/pwa.service';
 import { PlayerCardComponent } from '../../shared/ui/player-card.component';
 import { SelfRatingComponent } from '../../shared/ui/self-rating.component';
@@ -19,7 +21,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, SelfRatingComponent, AvatarComponent, IconComponent],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, SelfRatingComponent, AvatarComponent, IconComponent, InstallGuideComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -154,7 +156,7 @@ export class MePage implements OnInit {
     if (!file) return;
     this.uploading.set(true);
     try {
-      await this.api.uploadAvatar(file);
+      await this.api.uploadAvatar(await shrinkPhoto(file));
       await this.auth.reloadMe();
     } catch (err) {
       this.ui.error(err);
@@ -162,6 +164,11 @@ export class MePage implements OnInit {
       this.uploading.set(false);
       (e.target as HTMLInputElement).value = '';
     }
+  }
+
+  async logout() {
+    await this.push.detach();
+    await this.auth.logout();
   }
 
   // ── App settings ────────────────────────────────────
@@ -192,8 +199,12 @@ export class MePage implements OnInit {
     }
   }
 
+  showInstallGuide = signal(false);
   async install() {
-    if (!(await this.pwa.install())) this.ui.toast(this.i18n.t('me.installHint'), 'info', 7000);
+    if (await this.pwa.install()) return;
+    // iPhone/iPad can't open "Add to Home Screen" for us: show where to tap.
+    if (isIos()) this.showInstallGuide.set(true);
+    else this.ui.toast(this.i18n.t('me.installHint'), 'info', 7000);
   }
 
   // ── Account ─────────────────────────────────────────

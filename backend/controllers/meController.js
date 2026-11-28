@@ -192,7 +192,8 @@ export const addPushSubscription = async (req, res) => {
         p256dh: v.str(sub?.keys?.p256dh, { min: 10, max: 200, field: 'key', required: true }),
         auth: v.str(sub?.keys?.auth, { min: 10, max: 100, field: 'key', required: true })
     };
-    await User.updateOne({ _id: req.user._id }, { $pull: { pushSubscriptions: { endpoint } } });
+    // One phone belongs to whoever is signed in on it now: drop it from anyone else first.
+    await User.updateMany({}, { $pull: { pushSubscriptions: { endpoint } } });
     await User.updateOne({ _id: req.user._id }, { $push: { pushSubscriptions: { $each: [{ endpoint, keys }], $slice: -5 } } });
     res.json({ ok: true });
 };
@@ -270,7 +271,6 @@ export const getPlayer = async (req, res) => {
                 result: us > them ? 'W' : us === them ? 'D' : 'L',
                 score: `${us}-${them}`,
                 goals: mine?.goals || 0,
-                assists: mine?.assists || 0,
                 mvp: m.ratingsFinalized && String(m.mvp) === String(player._id)
             };
         })

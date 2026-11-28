@@ -34,6 +34,8 @@
         }
       </div>
       <p class="hint">{{ 'org.usageHint' | t: { n: d.stats.matchesCounted } }}</p>
+      @if (!d.stats.pushSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">⚠ {{ 'org.pushSetupMissing' | t }}</p> }
+      @if (!d.stats.emailSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">⚠ {{ 'org.emailSetupMissing' | t }}</p> }
     </div>
 
     <!-- Punctuality requests -->
@@ -170,6 +172,7 @@
       <button class="btn btn-primary btn-block" [disabled]="busy()">{{ 'app.save' | t }}</button>
       <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testEmail()">✉️ {{ 'org.testEmail' | t }}</button>
       <p class="hint">{{ 'org.testEmailHint' | t }}</p>
+      <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testPush()">🔔 {{ 'org.testPush' | t }}</button>
     </form>
 
     <!-- Feedback -->

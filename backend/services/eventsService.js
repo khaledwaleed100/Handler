@@ -20,10 +20,12 @@ export const subscribe = (req, res) => {
         res.flush?.(); // compression middleware would otherwise hold it back
     };
     write('retry: 5000\n\n');
+    // Lets the app confirm the stream gets through (some networks hold it back).
+    write('data: {"topic":"hello"}\n\n');
     const client = { write };
     clients.add(client);
     // A comment every 25 s keeps proxies from closing a quiet connection.
-    const ping = setInterval(() => write(': ping\n\n'), 25_000);
+    const ping = setInterval(() => write(': ping\n\n'), 20_000);
     req.on('close', () => {
         clearInterval(ping);
         clients.delete(client);
@@ -42,11 +44,15 @@ export const broadcast = (topic, data = {}) => {
 export const topicFor = (method, path) => {
     if (method === 'GET') return null;
     const [, area, id] = path.split('/'); // '/matches/:id/rsvp' → ['', 'matches', ':id', 'rsvp']
+    // Someone new joined: squad and organizer dashboard change.
+    if (path === '/auth/register' || path === '/auth/google/complete') return { topic: 'players' };
     if (area === 'matches') return { topic: 'matches', ...(id && /^[a-f0-9]{24}$/i.test(id) ? { id } : {}) };
     if (area === 'polls') return { topic: 'polls' };
     if (area === 'organizer') return { topic: 'group' };
     if (area === 'me') {
-        if (/^\/me\/(push|feedback|preferences)/.test(path)) return null; // private
+        if (path.startsWith('/me/preferences')) return null; // private
+        // Notifications switched on/off and feedback show up on the organizer's dashboard.
+        if (/^\/me\/(push|feedback)/.test(path)) return { topic: 'group' };
         if (path.startsWith('/me/attendance')) return { topic: 'group' }; // a punctuality request for the organizer
         return { topic: 'players' }; // name, photo, position…
     }

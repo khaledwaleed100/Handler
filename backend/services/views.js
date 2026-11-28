@@ -14,6 +14,7 @@ import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { MIN_RATERS, eloToSkill } from './ratingService.js';
 import { rsvpLists } from './matchService.js';
+import { publicKey } from './pushService.js';
 
 /** Notifications the organizer sends by hand (automatic reminders aren't shown as messages). */
 const ORGANIZER_SENT = ['ask', 'soon', 'message', 'details'];
@@ -28,12 +29,13 @@ export const badgesFor = (p) => {
     if (counted >= 5 && (r.onTime || 0) / counted >= 0.9 && (r.lateDrop || 0) <= 1) b.push('reliable');
     if ((s.mvp || 0) >= 1) b.push('mvp');
     if ((s.matches || 0) >= 5 && (s.goals || 0) / s.matches >= 1) b.push('scorer');
-    if ((s.assists || 0) >= 5 && (s.assists || 0) >= (s.goals || 0)) b.push('playmaker');
     if ((s.matches || 0) >= 25) b.push('veteran');
     const form = p.form || [];
     if (form.length >= 3 && form.slice(-3).every(x => x === 'W')) b.push('hot');
     return b;
 };
+
+const statsOf = ({ matches = 0, wins = 0, draws = 0, losses = 0, goals = 0, mvp = 0 } = {}) => ({ matches, wins, draws, losses, goals, mvp });
 
 export const publicPlayer = (doc) => {
     const p = plain(doc);
@@ -46,7 +48,7 @@ export const publicPlayer = (doc) => {
         overall: p.overall,
         provisional: p.provisional,
         attrs: p.attrs,
-        stats: p.stats,
+        stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p)
     };
@@ -120,7 +122,7 @@ const matchSummary = (m, viewer) => {
         teamA: showTeams ? m.teamA.map(String) : [],
         teamB: showTeams ? m.teamB.map(String) : [],
         score: m.status === 'completed' ? m.score : null,
-        stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals, assists: s.assists })) : [],
+        stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,
         ratings: m.status === 'completed' ? {
             closesAt: m.ratingsClosesAt,
@@ -163,7 +165,8 @@ export const meView = async (user, player) => ({
         hasPassword: !!user.hasPassword,
         preferences: user.preferences
     },
-    player: player ? selfPlayer(player) : null
+    player: player ? selfPlayer(player) : null,
+    pushKey: publicKey()
 });
 
 export const usersById = async (ids) => {
