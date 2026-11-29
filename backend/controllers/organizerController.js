@@ -12,6 +12,8 @@ import { matchView, organizerPlayer } from '../services/views.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { finalizeDueMatches } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
+import { recentReplies } from '../services/activityService.js';
+import { PERIODS, leaders } from '../services/leadersService.js';
 import { markSeen } from './matchController.js';
 import { notifyPlayers, notifyUsers, publicKey } from '../services/pushService.js';
 import { emailConfigured, emailMethod, sendTestEmail } from '../services/emailService.js';
@@ -104,6 +106,7 @@ export const overview = async (req, res) => {
     res.json({
         settings: settingsView(settings),
         stats,
+        replies: await recentReplies(),
         members: players.map(p => {
             const u = users.get(String(p.user));
             return {
@@ -257,6 +260,13 @@ export const removeMember = async (req, res) => {
     if (user) await user.deleteOne();
     await recomputeStandings({ capChanges: false });
     res.json({ ok: true });
+};
+
+// @route GET /api/leaders?period=month|season|all  — the awards table, for every member
+export const getLeaders = async (req, res) => {
+    const period = req.query.period || 'season';
+    if (!PERIODS.includes(period)) throw httpError(400, 'Invalid period');
+    res.json(await leaders(period));
 };
 
 // @route GET /api/home  — everything the Home tab needs in one request

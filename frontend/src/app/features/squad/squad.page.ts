@@ -17,7 +17,10 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
   imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <h1 class="page-title mb-4">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
+      <header class="mb-4 flex items-center justify-between gap-2">
+        <h1 class="page-title">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
+        <a routerLink="/squad/awards" class="btn btn-sm btn-soft">🏆 {{ 'awards.title' | t }}</a>
+      </header>
 
       <app-saved-note [at]="savedAt()" />
       <input class="input mb-3" type="search" [placeholder]="'squad.search' | t" [ngModel]="query()" (ngModelChange)="query.set($event)" />

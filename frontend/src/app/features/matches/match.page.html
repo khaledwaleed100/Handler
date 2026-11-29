@@ -190,6 +190,10 @@
             <!-- Who hasn't answered, and whether they've even opened it -->
             @if (unanswered().length) {
               <div class="section-title">{{ 'match.noReplyTitle' | t }} · {{ unanswered().length }}</div>
+              @if (remindable()) {
+                <button class="btn btn-primary btn-block mb-2" [disabled]="busy()" (click)="sendNotify('remind')">🔔 {{ 'match.remindBtn' | t: { n: remindable() } }}</button>
+                @if (lastSent('remind'); as when) { <p class="hint !mt-0 mb-2">{{ when }}</p> }
+              }
               <div class="card">
                 @for (p of unanswered(); track p._id) {
                   <div class="row-link !py-2">

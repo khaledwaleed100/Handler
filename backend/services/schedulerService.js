@@ -2,6 +2,7 @@
  * Things the app does by itself, on a timer:
  *   - Weekly repeat: when a repeating match kicks off, next week's match is created.
  *   - Reminders: the day before (everyone) and about 2 hours before (confirmed players).
+ *   - Reply alerts: grouped "who answered" notifications for the organizer.
  *   - Result reminders: the organizer is asked for a missing result 2 hours after kick-off,
  *     and once more about a day later, so the history stays complete.
  *
@@ -16,6 +17,7 @@ import { getSettings } from '../models/Settings.js';
 import { formatKickoff, rsvpLists } from './matchService.js';
 import { notifyEveryone, notifyPlayers, notifyUsers } from './pushService.js';
 import { broadcast } from './eventsService.js';
+import { sendDueReplyAlerts } from './activityService.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -58,7 +60,7 @@ export const spawnRecurringMatches = async (now = new Date()) => {
             title: 'New match ⚽',
             body: `${next.place} · ${formatKickoff(next.kickoff)}. Are you in?`,
             url: `/matches/${next._id}`
-        }).catch(() => {});
+        }, null, { email: true }).catch(() => {});
     }
     return created;
 };
@@ -146,7 +148,8 @@ export const runDueJobs = async ({ force = false } = {}) => {
             if (spawned) broadcast('matches');
             const reminders = await sendDueReminders();
             const results = await sendResultReminders();
-            return { spawned, reminders, results };
+            const replies = await sendDueReplyAlerts();
+            return { spawned, reminders, results, replies };
         } catch (err) {
             console.error('Scheduled jobs failed:', err.message);
             return { spawned: 0, reminders: 0, results: 0 };

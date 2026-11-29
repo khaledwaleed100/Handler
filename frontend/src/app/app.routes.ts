@@ -31,6 +31,7 @@ export const routes: Routes = [
   { path: 'matches/:id', canActivate: [signedIn], loadComponent: () => import('./features/matches/match.page').then(m => m.MatchPage) },
   { path: 'matches/:id/rate', canActivate: [signedIn], loadComponent: () => import('./features/rate/rate.page').then(m => m.RatePage) },
   { path: 'squad', canActivate: [signedIn], loadComponent: () => import('./features/squad/squad.page').then(m => m.SquadPage) },
+  { path: 'squad/awards', canActivate: [signedIn], loadComponent: () => import('./features/squad/awards.page').then(m => m.AwardsPage) },
   { path: 'squad/:id', canActivate: [signedIn], loadComponent: () => import('./features/squad/player.page').then(m => m.PlayerPage) },
   { path: 'vote', canActivate: [signedIn], loadComponent: () => import('./features/polls/polls.component').then(m => m.PollsComponent) },
   { path: 'me', canActivate: [signedIn], loadComponent: () => import('./features/me/me.page').then(m => m.MePage) },

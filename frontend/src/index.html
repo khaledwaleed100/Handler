@@ -30,6 +30,9 @@
               text-align: center; padding: 24px; transition: opacity .28s ease; }
     html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #d7f2e0 0%, #f4fbf6 70%); color: #4d6b5a; }
     #splash.gone { opacity: 0; pointer-events: none; }
+    html.quick #splash { display: none; }
+    html.dark body { background: #0b1220; }
+    html:not(.dark) body { background: #f4fbf6; }
     #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(34,197,94,.25)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     #splash.welcome #splash-logo { transform: scale(1.12); }
     #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .45; }

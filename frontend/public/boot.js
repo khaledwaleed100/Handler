@@ -110,11 +110,72 @@
     setTimeout(function () { if (state === mine && !mine.welcomed) welcome(); }, 900);
   }
 
-  window.handlerSplash = { show: function () { show(true); }, done: done };
+  // ── When to cover and greet ──
+  // After 8 hours or more away: the loading screen at once, then "Welcome back".
+  // A quick refresh or a short break: straight to the app, and the screen only if it's slow.
+  var AWAY_MS = 8 * 3600 * 1000;
+  var QUICK_WAIT_MS = 1000;
+  var SEEN = 'lastSeen';
+  var owed = false; // away long enough: a greeting is due
+  var pending = null; // the app was ready before this page finished loading
+  var slowTimer = 0;
+
+  function lastSeen() {
+    try { return Number(localStorage.getItem(SEEN)) || 0; } catch (e) { return 0; }
+  }
+
+  /** Notes that the app is in use. Never erases a long absence before it has been greeted. */
+  function seen() {
+    var before = lastSeen();
+    if (before && Date.now() - before >= AWAY_MS) owed = true;
+    if (owed) return;
+    try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) { /* storage blocked */ }
+  }
+
+  function settle() {
+    owed = false;
+    seen_now();
+  }
+
+  function seen_now() {
+    try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) { /* storage blocked */ }
+  }
+
+  owed = !lastSeen() || Date.now() - lastSeen() >= AWAY_MS;
+  if (!owed) {
+    document.documentElement.classList.add('quick');
+    seen_now();
+  }
+
+  window.handlerSplash = {
+    show: function () { document.documentElement.classList.remove('quick'); show(true); },
+    done: function (greeting) {
+      clearTimeout(slowTimer);
+      if (!el && !state) { pending = greeting || ''; return; }
+      var greet = owed ? greeting : '';
+      settle();
+      done(greet);
+    },
+    greet: function (greeting) {
+      if (!owed) { seen(); if (!owed) return; }
+      settle();
+      if (!greeting) return;
+      document.documentElement.classList.remove('quick');
+      show(false);
+      done(greeting);
+    }
+  };
+
+  document.addEventListener('visibilitychange', seen);
+  window.addEventListener('pagehide', seen);
+  setInterval(function () { if (!document.hidden) seen(); }, 60000);
 
   document.addEventListener('DOMContentLoaded', function () {
-    show(false);
     var skip = find('splash-skip');
     if (skip) skip.addEventListener('click', hide);
+    el = find('splash');
+    if (owed) show(false);
+    else slowTimer = setTimeout(function () { document.documentElement.classList.remove('quick'); show(false); }, QUICK_WAIT_MS);
+    if (pending !== null) window.handlerSplash.done(pending);
   });
 })();

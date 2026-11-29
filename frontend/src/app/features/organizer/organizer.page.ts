@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,10 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { LiveService } from '../../core/services/live.service';
 
 const REASONS: AdjustmentReason[] = ['injury_return', 'new_player', 'plays_differently'];
+const REPLIES_SEEN = 'repliesSeen';
+const lastSeenReplies = () => {
+  try { return Number(localStorage.getItem(REPLIES_SEEN)) || 0; } catch { return 0; }
+};
 
 @Component({
   selector: 'app-organizer',
@@ -20,7 +24,7 @@ const REASONS: AdjustmentReason[] = ['injury_return', 'new_player', 'plays_diffe
   imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent],
   templateUrl: './organizer.page.html'
 })
-export class OrganizerPage implements OnInit {
+export class OrganizerPage implements OnInit, OnDestroy {
   private api = inject(Api);
   ui = inject(Ui);
   i18n = inject(I18n);
@@ -36,6 +40,14 @@ export class OrganizerPage implements OnInit {
   inviteLink = computed(() => (this.data() ? `${location.origin}/join/${this.data()!.settings.inviteCode}` : ''));
   /** Starred players first; the name order from the server is kept inside each group. */
   members = computed(() => [...(this.data()?.members ?? [])].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)));
+  // Replies: the ones that arrived since this phone last opened the page are marked new.
+  private readonly seenAt = lastSeenReplies();
+  allReplies = signal(false);
+  shownReplies = computed(() => (this.data()?.replies ?? []).slice(0, this.allReplies() ? 30 : 6));
+  newReplies = computed(() => (this.data()?.replies ?? []).filter(r => this.isNewReply(r.at)).length);
+  isNewReply = (at: string) => this.time(at) > this.seenAt;
+  time = (iso: string) => new Date(iso).getTime();
+  get now() { return Date.now(); }
   memberName = (id: string) => this.data()?.members.find(m => m._id === id)?.name ?? this.i18n.t('card.formerPlayer');
   wa = whatsappLink;
 
@@ -68,6 +80,10 @@ export class OrganizerPage implements OnInit {
 
   async ngOnInit() {
     await this.load();
+  }
+
+  ngOnDestroy() {
+    try { localStorage.setItem(REPLIES_SEEN, String(Date.now())); } catch { /* storage blocked */ }
   }
 
   /** keepForm: a live refresh mustn't wipe settings you're typing. */

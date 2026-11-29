@@ -11,6 +11,7 @@ import {
     checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
+import { sendReplyAlert } from '../services/activityService.js';
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
 import { ATTRIBUTES } from '../models/Player.js';
@@ -62,6 +63,8 @@ const NOTIFY_KINDS = {
     ask: (m, lists, all) => all.filter(id => ![...lists.confirmed, ...lists.waitlist, ...lists.out].includes(id)),
     // "Kick-off soon": confirmed players.
     soon: (m, lists) => lists.confirmed,
+    // A nudge to those who haven't answered at all.
+    remind: (m, lists, all) => all.filter(id => ![...lists.confirmed, ...lists.waitlist, ...lists.maybe, ...lists.out].includes(id)),
     // Free message to everyone in the match (confirmed + waitlist).
     message: (m, lists) => [...lists.confirmed, ...lists.waitlist],
     // Full match details (place, time, map, teams) to everyone in the match.
@@ -91,11 +94,12 @@ const notifyText = (kind, match, note) => {
     const extra = note ? `
 ${note}` : '';
     if (kind === 'ask') return { title: `⚽ ${match.place} · ${when}`, body: `Are you in? Tap to answer.${extra}` };
+    if (kind === 'remind') return { title: `⚽ ${match.place} · ${when}`, body: `You haven't answered yet. Are you in?${extra}` };
     if (kind === 'soon') return { title: `⏱ Kick-off soon: ${when}`, body: `${match.place}. Don't be late!${extra}` };
     return { title: `📣 ${match.place} · ${when}`, body: note || 'Message from the organizer.' };
 };
 
-// @route POST /api/matches/:id/notify  (organizer)  { kind: ask|soon|message|details, note? }
+// @route POST /api/matches/:id/notify  (organizer)  { kind: ask|remind|soon|message|details, note? }
 // Sends phone notifications + emails. Each kind can be sent at most once every 30 minutes.
 export const notifyGroup = async (req, res) => {
     const match = await loadMatch(req.params.id);
@@ -151,7 +155,7 @@ export const createMatch = async (req, res) => {
         title: 'New match ⚽',
         body: `${match.place} · ${formatKickoff(match.kickoff)}. Are you in?`,
         url: `/matches/${match._id}`
-    }, req.user._id).catch(() => {});
+    }, req.user._id, { email: true }).catch(() => {}); // email too, for those without phone notifications
     res.status(201).json(await matchView(match, viewer(req)));
 };
 
@@ -196,6 +200,7 @@ export const rsvp = async (req, res) => {
     if (hasKickedOff(match)) throw httpError(400, 'Replies closed at kick-off');
     if (!RSVP_STATES.includes(req.body?.status)) throw httpError(400, 'Invalid reply');
     await setRsvp(match, req.player._id, req.body.status);
+    sendReplyAlert(match._id).catch(err => console.error('Reply alert failed:', err.message)); // in the background
     res.json(await matchView(match, viewer(req)));
 };
 
@@ -215,7 +220,7 @@ export const setRosterStatus = async (req, res) => {
         match.teamB = match.teamB.filter(p => String(p) !== playerId);
         await match.save();
     } else {
-        await setRsvp(match, playerId, status);
+        await setRsvp(match, playerId, status, { byOrganizer: playerId !== String(req.player?._id) });
     }
     res.json(await matchView(match, viewer(req)));
 };

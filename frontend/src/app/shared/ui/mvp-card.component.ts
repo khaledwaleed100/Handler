@@ -17,8 +17,9 @@ import { IconComponent } from './icon.component';
   template: `
     @let m = match();
     @if (player(); as p) {
-      <div class="pop">
-        <div #card class="relative mx-auto max-w-sm overflow-hidden rounded-3xl text-white"
+      <!-- Centring lives out here: margins on the captured box would shift the saved picture. -->
+      <div class="pop mx-auto max-w-sm">
+        <div #card class="relative overflow-hidden rounded-3xl text-white"
              style="background: radial-gradient(120% 70% at 50% 0%, #1f8a5b 0%, #0b3b36 38%, #07141f 75%); border: 1px solid rgba(110,231,183,.35)">
           <!-- floodlight beams -->
           <div class="pointer-events-none absolute inset-0" style="background: conic-gradient(from 150deg at 12% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg), conic-gradient(from 186deg at 88% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg)"></div>
@@ -44,7 +45,7 @@ import { IconComponent } from './icon.component';
             </div>
           </div>
         </div>
-        <button class="btn btn-soft btn-block mx-auto mt-2 max-w-sm" [disabled]="sharing()" (click)="share()">
+        <button class="btn btn-soft btn-block mt-2" [disabled]="sharing()" (click)="share()">
           <app-icon name="share" [size]="18" /> {{ 'poll.shareCard' | t }}
         </button>
       </div>

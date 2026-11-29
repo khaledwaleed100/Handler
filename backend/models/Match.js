@@ -5,7 +5,9 @@ const { ObjectId } = mongoose.Schema.Types;
 const rsvpSchema = new mongoose.Schema({
     player: { type: ObjectId, ref: 'Player', required: true },
     status: { type: String, enum: ['in', 'out', 'maybe'], required: true },
-    at: { type: Date, default: Date.now }
+    at: { type: Date, default: Date.now },
+    // Entered by the organizer for someone (so it isn't reported back to the organizer).
+    byOrganizer: { type: Boolean, default: false }
 }, { _id: false });
 
 const attendanceSchema = new mongoose.Schema({
@@ -50,6 +52,8 @@ const matchSchema = new mongoose.Schema({
     attendance: [attendanceSchema],
     // Who opened the match page (for the organizer's "seen / not seen" list).
     seenBy: [{ player: { type: ObjectId, ref: 'Player' }, at: Date, _id: false }],
+    // When the organizer was last told about new replies.
+    replyAlertAt: { type: Date, default: null },
     // Organizer-sent notifications, newest last (shown so the organizer doesn't double-send).
     notifications: [{ kind: String, at: Date, recipients: Number, note: { type: String, default: '' }, _id: false }],
 

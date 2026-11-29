@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
-  AdjustmentReason, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
+  AwardPeriod, Leaders, AdjustmentReason, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
   MemberView, NotifyKind, OrganizerOverview, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
@@ -96,6 +96,7 @@ export class Api {
   deleteAccount(password: string) { return this.del<{ ok: boolean }>('/me', { password }); }
 
   // Squad
+  leaders(period: AwardPeriod) { return this.get<Leaders>('/leaders', { period }); }
   players() { return this.get<PublicPlayer[]>('/players'); }
   player(id: string) { return this.get<PlayerProfile>(`/players/${id}`); }
 

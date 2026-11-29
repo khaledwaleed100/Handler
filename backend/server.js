@@ -61,7 +61,7 @@ app.use(helmet({
             'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com/gsi/style'],
             'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
             'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com'],
-            'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://res.cloudinary.com', 'https://accounts.google.com/gsi/'],
+            'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com', 'https://accounts.google.com/gsi/'],
             'worker-src': ["'self'"],
             'manifest-src': ["'self'"],
             'frame-ancestors': ["'none'"],

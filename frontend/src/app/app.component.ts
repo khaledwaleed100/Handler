@@ -11,6 +11,7 @@ import { OverlaysComponent } from './shared/ui/overlays.component';
 import { LiveService } from './core/services/live.service';
 import { PushService } from './core/services/push.service';
 import { WakeService } from './core/wake.service';
+import { loadingScreen } from './core/loading-screen';
 
 /**
  * App shell: the screen plus one navigation bar, which sits at the bottom on
@@ -43,13 +44,21 @@ import { WakeService } from './core/wake.service';
 export class AppComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private i18n = inject(I18n);
   polls = inject(PollService);
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
   showNav = computed(() => this.auth.isLoggedIn() && !/^\/(login|join|forgot)|\/rate$/.test(this.url()));
 
+  /** True when coming back to the app is about to reload it for a new version. */
+  private reloadsOnReturn = () => false;
+
   constructor() {
+    // Returning to the app after a long time away (without it having been closed): greet them.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) queueMicrotask(() => { if (!this.reloadsOnReturn()) loadingScreen()?.greet(this.greeting()); });
+    });
     inject(LiveService); // live updates while signed in
     this.runLoadingScreen();
     // Once the session is confirmed, make sure this phone gets this person's notifications.
@@ -72,10 +81,11 @@ export class AppComponent {
       });
       setInterval(() => sw.checkForUpdate().catch(() => {}), 30 * 60 * 1000);
       // Back in the app: switch to a new version straight away, unless someone is typing.
+      this.reloadsOnReturn = () => ready && !(document.activeElement as HTMLInputElement | null)?.value;
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
         const field = document.activeElement as HTMLInputElement | null;
-        if (ready && !field?.value) location.reload();
+        if (ready && !field?.value) location.reload(); // the fresh load greets them
         else sw.checkForUpdate().catch(() => {});
       });
     }
@@ -86,10 +96,9 @@ export class AppComponent {
    * up and the session is confirmed; comes back if the server later takes long to answer.
    */
   private runLoadingScreen() {
-    const splash = (window as unknown as { handlerSplash?: { show(): void; done(greeting?: string): void } }).handlerSplash;
+    const splash = loadingScreen();
     if (!splash) return;
     const wake = inject(WakeService);
-    const i18n = inject(I18n);
     let opened = false;
     let covering = false;
     effect(() => {
@@ -99,8 +108,7 @@ export class AppComponent {
         if (!opened) {
           if (!ready) return;
           opened = true;
-          const name = this.auth.isLoggedIn() ? this.auth.user()?.name.split(' ')[0] : undefined;
-          splash.done(name ? i18n.t('app.welcome', { name }) : '');
+          splash.done(this.greeting()); // shown only after 8+ hours away
         } else if (slow && !covering) {
           covering = true;
           splash.show();
@@ -110,6 +118,12 @@ export class AppComponent {
         }
       });
     });
+  }
+
+  /** "Welcome back, <their first name>" for whoever is signed in on this phone. */
+  private greeting() {
+    const name = this.auth.isLoggedIn() ? this.auth.user()?.name.split(' ')[0] : undefined;
+    return name ? this.i18n.t('app.welcome', { name }) : '';
   }
 
   tabs = computed(() => [

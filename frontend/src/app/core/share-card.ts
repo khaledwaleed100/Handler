@@ -1,6 +1,9 @@
 import { I18n } from './i18n/i18n.service';
 import { Ui } from './ui.service';
 
+/** Stands in for a photo that can't be downloaded, so one bad photo doesn't cost the whole picture. */
+const BLANK_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
 /**
  * Shares a card on screen as a picture (WhatsApp, email…), with a caption.
  * Browsers that can't share files get the picture downloaded to attach by hand.
@@ -10,9 +13,12 @@ export const shareCard = async (el: HTMLElement | null, filename: string, text: 
   if (el) {
     try {
       const { toBlob } = await import('html-to-image');
-      const blob = await toBlob(el, { pixelRatio: 3, cacheBust: true });
+      const blob = await toBlob(el, { pixelRatio: 3, cacheBust: true, imagePlaceholder: BLANK_PHOTO });
       if (blob) file = new File([blob], filename, { type: 'image/png' });
-    } catch { /* share the text only */ }
+    } catch (err) {
+      console.error('Card picture failed:', err);
+    }
+    if (!file) ui.toast(i18n.t('card.noPicture'), 'error', 5000);
   }
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (file && nav.share && nav.canShare?.({ files: [file] })) {

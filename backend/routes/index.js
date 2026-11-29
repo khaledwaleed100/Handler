@@ -46,6 +46,7 @@ router.use(protect);
 router.get('/events', subscribe);
 
 router.get('/home', org.home);
+router.get('/leaders', org.getLeaders);
 router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);

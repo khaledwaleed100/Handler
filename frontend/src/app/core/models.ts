@@ -80,7 +80,7 @@ export interface Me {
 }
 
 export type RsvpStatus = 'in' | 'out' | 'maybe';
-export type NotifyKind = 'ask' | 'soon' | 'message' | 'details';
+export type NotifyKind = 'ask' | 'remind' | 'soon' | 'message' | 'details';
 
 export interface Attendance {
   player: string;
@@ -189,9 +189,29 @@ export interface GroupSettings {
 export interface OrganizerOverview {
   settings: GroupSettings;
   stats: UsageStats;
+  /** Players' own match replies, newest first. */
+  replies: { matchId: string; place: string; kickoff: string; playerId: string; status: RsvpStatus; at: string }[];
   members: (MemberView & { usage: MemberUsage })[];
   disputes: { matchId: string; place: string; kickoff: string; playerId: string; state: string; minutesLate: number; note: string }[];
   feedback: { _id: string; name: string; message: string; at: string }[];
+}
+
+export type AwardPeriod = 'month' | 'season' | 'all';
+
+export interface LeaderRow {
+  playerId: string;
+  value: number;
+  played: number;
+}
+
+/** The season awards table. */
+export interface Leaders {
+  period: AwardPeriod;
+  totalMatches: number;
+  scorers: LeaderRow[];
+  mvps: LeaderRow[];
+  attendance: LeaderRow[];
+  players: Record<string, PublicPlayer>;
 }
 
 export interface PlayerProfile {

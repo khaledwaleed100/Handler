@@ -44,7 +44,7 @@ export const hasKickedOff = (match, now = Date.now()) => new Date(match.kickoff)
  * pulls out within 24 hours of kick-off, and tells whoever moves up from the
  * waitlist that they're in.
  */
-export const setRsvp = async (match, playerId, status) => {
+export const setRsvp = async (match, playerId, status, { byOrganizer = false } = {}) => {
     const id = String(playerId);
     const before = rsvpLists(match);
     const wasConfirmed = before.confirmed.includes(id);
@@ -57,9 +57,10 @@ export const setRsvp = async (match, playerId, status) => {
         if (existing.status !== status) {
             existing.status = status;
             existing.at = new Date(); // changing your mind puts you at the back of the queue
+            existing.byOrganizer = byOrganizer;
         }
     } else {
-        match.rsvps.push({ player: id, status, at: new Date() });
+        match.rsvps.push({ player: id, status, at: new Date(), byOrganizer });
     }
 
     const msToKickoff = new Date(match.kickoff) - Date.now();

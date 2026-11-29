@@ -10,8 +10,29 @@
   }
 
   @if (data(); as d) {
+    <!-- Who replied -->
+    <h2 class="section-title !mt-0">{{ 'org.replies' | t }} @if (newReplies()) { <span class="chip chip-primary ms-1">{{ newReplies() }} {{ 'org.isNew' | t }}</span> }</h2>
+    <div class="card">
+      @for (r of shownReplies(); track r.matchId + r.playerId) {
+        <a class="row-link !py-2.5" [class.divider]="!$first" [routerLink]="['/matches', r.matchId]">
+          <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="isNewReply(r.at) ? 'var(--primary)' : 'transparent'"></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-bold">{{ memberName(r.playerId) }}</span>
+            <span class="block truncate text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }} · {{ i18n.duration(now - time(r.at)) }}</span>
+          </span>
+          <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'maybe' ? 'chip-warn' : 'chip-danger'">{{ ('home.' + r.status) | t }}</span>
+        </a>
+      } @empty {
+        <p class="card-pad text-center text-sm muted">{{ 'org.noReplies' | t }}</p>
+      }
+      @if (d.replies.length > shownReplies().length) {
+        <button class="btn btn-ghost btn-sm btn-block" (click)="allReplies.set(true)">{{ 'org.showAll' | t: { n: d.replies.length } }}</button>
+      }
+    </div>
+    <p class="hint">{{ 'org.repliesHint' | t }}</p>
+
     <!-- Invite link -->
-    <h2 class="section-title !mt-0">{{ 'org.invite' | t }}</h2>
+    <h2 class="section-title">{{ 'org.invite' | t }}</h2>
     <div class="card card-pad">
       <div class="sunk mb-3 truncate px-3 py-2.5 font-mono text-xs" dir="ltr">{{ inviteLink() }}</div>
       <div class="grid grid-cols-3 gap-2">

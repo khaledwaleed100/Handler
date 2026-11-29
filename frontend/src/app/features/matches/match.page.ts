@@ -102,6 +102,8 @@ export class MatchPage implements OnInit {
     return this.squad().filter(p => !answered.has(p._id)).sort((a, b) => Number(fav.has(b._id)) - Number(fav.has(a._id)));
   });
   favoriteUnanswered = computed(() => this.unanswered().filter(p => this.favorites().has(p._id)));
+  /** How many a reminder would reach (not yourself). */
+  remindable = computed(() => this.unanswered().filter(p => p._id !== this.me()).length);
   tabs = computed<Tab[]>(() => {
     const m = this.match();
     if (!m) return [];
@@ -322,7 +324,9 @@ export class MatchPage implements OnInit {
 
   lastSent(kind: NotifyKind) {
     const n = [...(this.match()?.notifications ?? [])].reverse().find(x => x.kind === kind);
-    return n ? this.i18n.t('match.notifyLast', { t: this.i18n.duration(Date.now() - new Date(n.at).getTime()) }) : '';
+    if (!n) return '';
+    const ago = Date.now() - new Date(n.at).getTime();
+    return ago < 60_000 ? this.i18n.t('match.notifyJustSent') : this.i18n.t('match.notifyLast', { t: this.i18n.duration(ago) });
   }
 
   async sendNotify(kind: NotifyKind) {
