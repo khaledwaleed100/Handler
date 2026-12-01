@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { OUTFIELD_ATTRIBUTES, PublicPlayer } from '../../core/models';
+import { ATTRIBUTES, PublicPlayer } from '../../core/models';
+import { CharacterComponent, STYLE_COLOURS } from './character.component';
 import { TPipe } from '../../core/i18n/i18n.service';
 import { ratingTier } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
@@ -15,14 +16,16 @@ import { CountUpDirective } from './count-up.directive';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective],
+  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
         <div class="relative">
           <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="3" />
-          <span class="absolute -bottom-1 -end-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-black text-white ring-2 ring-[var(--bg-elev)] num"
-                [ngClass]="'tier-' + tier()">{{ player().overall }}</span>
+          @if (player().overall !== undefined) {
+            <span class="absolute -bottom-1 -end-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-black text-white ring-2 ring-[var(--bg-elev)] num"
+                  [ngClass]="'tier-' + tier()">{{ player().overall }}</span>
+          }
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
@@ -33,7 +36,9 @@ import { CountUpDirective } from './count-up.directive';
             <span class="font-bold">{{ ('pos.short_' + player().position) | t }}</span>
             <span class="num">{{ player().stats.goals }} ⚽ · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
           </div>
+          <div class="mt-0.5 text-xs font-bold" [style.color]="colour()">{{ ('style.' + player().style) | t }}</div>
         </div>
+        <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" />
         <div class="flex gap-0.5">
           @for (r of player().form.slice(-5); track $index) {
             <span class="h-2 w-2 rounded-full" [ngClass]="r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-400' : 'bg-rose-500'"></span>
@@ -42,22 +47,27 @@ import { CountUpDirective } from './count-up.directive';
       </div>
     } @else {
       <div class="card overflow-hidden">
-        <div class="relative p-5 text-white" [ngClass]="'tier-' + tier()">
+        <div class="relative p-5 text-white" [ngClass]="player().overall !== undefined ? 'tier-' + tier() : ''"
+             [style.background]="player().overall !== undefined ? null : colour()">
           <div class="absolute inset-0 bg-gradient-to-b from-white/10 to-black/20"></div>
           <div class="relative flex items-center gap-4">
-            <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="5" />
+            <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" />
             <div class="min-w-0 flex-1">
-              <div class="text-5xl font-black leading-none num" [countUp]="player().overall"></div>
-              <div class="mt-1 truncate text-xl font-black">{{ player().name }}</div>
+              @if (player().overall !== undefined) { <div class="text-5xl font-black leading-none num" [countUp]="player().overall!"></div> }
+              <div class="mt-1 break-words text-xl font-black leading-tight">{{ player().name }}</div>
+              @if (player().realName) { <div class="truncate text-xs opacity-90">({{ player().realName }})</div> }
               <div class="text-sm font-bold opacity-90">{{ ('pos.' + player().position) | t }}</div>
             </div>
+            <app-character [style]="player().style" [size]="4.75" [level]="shownLevel()" />
           </div>
+          <div class="relative mt-3 text-sm font-bold">{{ ('style.' + player().style) | t }} · <span class="opacity-90">{{ ('styleHint.' + player().style) | t }}</span></div>
           @if (player().provisional) {
             <div class="relative mt-3 inline-flex rounded-full bg-black/25 px-2.5 py-1 text-xs font-bold">{{ 'card.provisionalHint' | t }}</div>
           }
         </div>
 
-        <div class="grid grid-cols-5 gap-2 p-4">
+        @if (player().attrs) {
+        <div class="grid grid-cols-6 gap-2 p-4">
           @for (a of attrs(); track a.key) {
             <div class="text-center">
               <div class="text-lg font-black num">{{ a.value }}</div>
@@ -66,6 +76,8 @@ import { CountUpDirective } from './count-up.directive';
             </div>
           }
         </div>
+
+        }
 
         <div class="divider grid grid-cols-3 gap-2 p-4 text-center">
           <div><div class="text-xl font-black num">{{ player().stats.matches }}</div><div class="text-[11px] muted">{{ 'card.matches' | t }}</div></div>
@@ -95,12 +107,11 @@ export class PlayerCardComponent {
   player = input.required<PublicPlayer>();
   variant = input<'row' | 'full'>('row');
 
-  tier = computed(() => ratingTier(this.player().overall));
-  attrs = computed(() => {
-    const p = this.player();
-    const keys = p.position === 'GK' ? (['goalkeeping', 'defence', 'passing', 'physical', 'pace'] as const) : OUTFIELD_ATTRIBUTES;
-    return keys.map(key => ({ key, value: p.attrs?.[key] ?? 60 }));
-  });
+  tier = computed(() => ratingTier(this.player().overall ?? 60));
+  colour = computed(() => STYLE_COLOURS[this.player().style]);
+  /** Level border: the organizer sees everyone's, a player only their own (best this year). */
+  shownLevel = computed(() => this.player().myLevel ?? this.player().level ?? 0);
+  attrs = computed(() => ATTRIBUTES.map(key => ({ key, value: this.player().attrs?.[key] ?? 60 })));
 
   readonly badgeIcon: Record<string, string> = { reliable: '⏱', mvp: '🏆', scorer: '⚽', veteran: '🎖️', hot: '🔥' };
 }

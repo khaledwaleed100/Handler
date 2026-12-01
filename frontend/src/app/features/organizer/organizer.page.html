@@ -95,7 +95,7 @@
                 @if (m.concernFlag) { <span class="chip chip-danger !py-0 text-[10px]" [title]="'org.concern' | t">⚠</span> }
               </span>
               <span class="text-xs muted">{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}
-                @if (m.adjustment) { · <b>{{ m.adjustment > 0 ? '+' : '' }}{{ m.adjustment }}</b> }
+                @if (m.lockedLevel) { · 🔒 {{ m.level }} }
                 · {{ activeLabel(m.usage.lastActiveAt) }}
               </span>
             </span>
@@ -139,33 +139,20 @@
                 <div class="sunk py-2"><div class="font-black num">{{ m.reliability.lateDrop }}</div><div class="text-[10px] muted">↩</div></div>
               </div>
 
-              <!-- Adjustment -->
+              <!-- Level: locks the player to it (and their hidden rating) until released -->
               <div class="sunk p-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-sm font-bold">{{ 'org.adjust' | t }}</span>
-                  <b class="text-lg num" [ngClass]="adjValue() > 0 ? 'text-emerald-500' : adjValue() < 0 ? 'text-rose-500' : ''">{{ adjValue() > 0 ? '+' : '' }}{{ adjValue() }}</b>
+                  <span class="text-sm font-bold">{{ 'org.level' | t }}</span>
+                  <span class="chip" [ngClass]="m.lockedLevel ? 'chip-warn' : ''">{{ (m.lockedLevel ? 'org.levelLocked' : 'org.levelAuto') | t }}</span>
                 </div>
-                <input type="range" min="-5" max="5" step="1" class="mt-2 w-full accent-emerald-500" dir="ltr"
-                       [ngModel]="adjValue()" (ngModelChange)="adjValue.set(+$event)" />
-                @if (adjValue() !== 0) {
-                  <div class="mt-2 flex flex-col gap-1.5">
-                    @for (r of reasons; track r) {
-                      <label class="flex items-center gap-2 text-sm">
-                        <input type="radio" [name]="'reason-' + m._id" [checked]="adjReason() === r" (change)="adjReason.set(r)" class="h-4 w-4 accent-emerald-500" />
-                        {{ ('org.reasons.' + r) | t }}
-                      </label>
-                    }
-                  </div>
-                }
-                <p class="hint">{{ 'org.adjustHint' | t }}</p>
-                <button class="btn btn-sm btn-primary btn-block mt-2" [disabled]="busy() || (adjValue() !== 0 && !adjReason()) || (adjValue() === m.adjustment && adjReason() === m.adjustmentReason)"
-                        (click)="saveAdjustment(m)">{{ 'app.save' | t }}</button>
-                @if (m.adjustmentLog.length) {
-                  <div class="mt-3 text-xs font-bold muted">{{ 'org.history' | t }}</div>
-                  @for (l of m.adjustmentLog; track $index) {
-                    <div class="text-xs muted">{{ i18n.date(l.at, { day: 'numeric', month: 'short' }) }} · <b>{{ l.value > 0 ? '+' : '' }}{{ l.value }}</b> @if (l.reason) { · {{ ('org.reasons.' + l.reason) | t }} }</div>
+                <div class="taps mt-2" dir="ltr">
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <button [class.on]="m.level === n" [disabled]="busy()" (click)="setLevel(m, n)">{{ n }}</button>
                   }
-                }
+                </div>
+                <p class="hint">{{ 'org.levelHint' | t }}</p>
+                @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">🔓 {{ 'org.release' | t }}</button> }
+                <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]">📄 {{ 'org.report' | t }}</a>
               </div>
 
               @if (m.role !== 'organizer') {

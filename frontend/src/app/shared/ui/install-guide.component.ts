@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 import { TPipe } from '../../core/i18n/i18n.service';
+import { SheetDirective } from '../../core/popup.service';
 
 /** True in Safari itself; false in other iPhone browsers and in-app browsers (WhatsApp, Instagram…). */
 const isSafari = () => /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|Line|WhatsApp/.test(navigator.userAgent);
@@ -11,9 +12,9 @@ const isSafari = () => /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiO
 @Component({
   selector: 'app-install-guide',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe],
+  imports: [TPipe, SheetDirective],
   template: `
-    <div class="sheet-backdrop" (click)="closed.emit()">
+    <div class="sheet-backdrop" appSheet (dismiss)="closed.emit()" (click)="closed.emit()">
       <div class="sheet !mb-12" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <div class="sheet-handle"></div>
         <h2 class="text-lg font-black">{{ 'me.iosTitle' | t }}</h2>

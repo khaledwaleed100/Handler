@@ -3,7 +3,7 @@ import { NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { Attribute, OUTFIELD_ATTRIBUTES, RatingTask } from '../../core/models';
+import { ATTRIBUTES, Attribute, RatingTask } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { errorMessage } from '../../core/http';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
@@ -75,6 +75,7 @@ interface Answer {
                   <span>{{ ('attr.' + a) | t }}</span>
                   <span class="muted">{{ ans.scores[a] ? (('rate.scale.' + ans.scores[a]) | t) : '' }}</span>
                 </div>
+                <div class="-mt-1 mb-1.5 text-xs muted">{{ ('rateHint.' + a) | t }}</div>
                 <div class="taps" dir="ltr">
                   @for (n of [1, 2, 3, 4, 5]; track n) {
                     <button [class.on]="ans.scores[a] === n" (click)="score(id, a, n)" [attr.aria-label]="('attr.' + a | t) + ' ' + n">{{ n }}</button>
@@ -83,16 +84,6 @@ interface Answer {
               </div>
             }
 
-            @if (p?.position === 'GK') {
-              <div class="mb-3">
-                <div class="mb-1.5 text-sm font-bold">{{ 'attr.goalkeeping' | t }} <span class="muted">({{ 'app.optional' | t }})</span></div>
-                <div class="taps" dir="ltr">
-                  @for (n of [1, 2, 3, 4, 5]; track n) {
-                    <button [class.on]="ans.scores.goalkeeping === n" (click)="score(id, 'goalkeeping', n)">{{ n }}</button>
-                  }
-                </div>
-              </div>
-            }
 
             <div class="divider mt-4 pt-4">
               <div class="mb-2 text-sm font-bold">{{ 'rate.playAgain' | t }}</div>
@@ -146,7 +137,7 @@ export class RatePage implements OnInit {
   ui = inject(Ui);
 
   id = input.required<string>();
-  readonly attrs = OUTFIELD_ATTRIBUTES;
+  readonly attrs = ATTRIBUTES;
 
   task = signal<RatingTask | null>(null);
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');

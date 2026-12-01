@@ -425,6 +425,39 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 }
 @keyframes nudge { 50% { transform: translate(-50%, 8px); } }
 
+/* Animated characters */
+/* Crests: the eyes glow slowly; the top two levels get a light sweeping across. */
+.crest { display: block; overflow: visible; }
+.crest .c-glint { animation: c-glint 3.2s ease-in-out infinite; }
+.crest .c-shine { animation: c-shine 5.5s ease-in-out infinite; }
+.crest .c-shine.c-fast { animation-duration: 3.4s; }
+@keyframes c-glint { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes c-shine { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(170px); } }
+@media (prefers-reduced-motion: reduce) { .crest * { animation: none !important; } }
+
+/* Pop-ups keep their own scrolling to themselves */
+.sheet, .sheet-backdrop { overscroll-behavior: contain; }
+
+/* Wide pitch: smaller cards, and a taller pitch, so three or more in a line never overlap */
+@media (min-width: 768px) {
+  .pitch.landscape { aspect-ratio: 4 / 3; }
+  .pitch.landscape .pcard { width: 4.1rem; height: 5.4rem; }
+  .pitch.landscape .pcard-avatar { width: 2rem; height: 2rem; bottom: -1rem; }
+}
+
+/* The MVP crown, above the card's corner */
+.pcard-crown { position: absolute; top: -.8rem; inset-inline-end: -.45rem; z-index: 25; font-size: 1.25rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); pointer-events: none; }
+
+/* "Save as PDF": just the report, in black on white */
+@media print {
+  :root, .dark { --bg: #fff; --bg-elev: #fff; --bg-sunk: #f1f5f9; --text: #0f172a; --text-muted: #475569; --border: #cbd5e1; --shadow: none; }
+  .tabbar, .no-print, app-overlays { display: none !important; }
+  body { background: #fff !important; }
+  .report { max-width: none; padding: 0 !important; }
+  .report article { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+}
+
 /* Pull to refresh */
 .ptr {
   position: fixed; top: calc(env(safe-area-inset-top) - 44px); left: 50%; z-index: 45;

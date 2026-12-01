@@ -126,8 +126,7 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
             name: player.name,
             position: player.position,
             avatarUrl: player.avatarUrl,
-            overall: player.overall,
-            avgRating: snap.avgRating || 0,
+            ...(canManage ? { overall: player.overall, avgRating: snap.avgRating || 0 } : {}),
             goals: snap.goals || 0,
             matches: snap.matches || 0,
             votes,
@@ -150,6 +149,7 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
         totalVotes,
         winnerId: winnerIds[0] ?? null,
         winnerIds,
-        candidates
+        // Members get them by name: the stored order is the performance ranking.
+        candidates: canManage ? candidates : [...candidates].sort((a, b) => a.name.localeCompare(b.name))
     };
 };

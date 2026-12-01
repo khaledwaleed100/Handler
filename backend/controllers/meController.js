@@ -1,3 +1,6 @@
+import RatingHistory from '../models/RatingHistory.js';
+import { AVATAR_UPLOAD } from '../services/photoService.js';
+import { isOrganizer } from '../middlewares/authMiddleware.js';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import User from '../models/User.js';
@@ -56,13 +59,11 @@ export const updateMe = async (req, res) => {
     const name = v.str(b.name, { min: 2, max: 40, field: 'Name' });
     const phone = v.phone(b.phone);
     const position = v.position(b.position);
-    const selfRating = v.selfRating(b.selfRating);
+    if (b.selfRating !== undefined) throw httpError(403, 'Your self-rating was set when you joined and can\'t be changed');
 
-    let ratingsChanged = false;
     if (name) { user.name = name; player.name = name; }
     if (phone !== undefined) user.phone = phone;
-    if (position && position !== player.position) { player.position = position; ratingsChanged = true; }
-    if (selfRating) { player.selfRating = selfRating; ratingsChanged = true; }
+    if (position) player.position = position; // where they like to play: used to balance teams
     if (b.lang !== undefined) {
         if (!['en', 'ar'].includes(b.lang)) throw httpError(400, 'Invalid language');
         user.preferences.lang = b.lang;
@@ -75,7 +76,6 @@ export const updateMe = async (req, res) => {
 
     await user.save();
     await player.save();
-    if (ratingsChanged) await recomputeStandings();
     res.json(await meView(user, await Player.findById(player._id)));
 };
 
@@ -98,9 +98,7 @@ export const uploadAvatar = async (req, res) => {
 
     const result = await new Promise((resolve, reject) => {
         cloudinary.uploader.upload_stream({
-            folder: 'five-a-side/avatars',
-            transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }],
-            format: 'webp'
+            ...AVATAR_UPLOAD
         }, (err, r) => (err ? reject(err) : resolve(r))).end(req.file.buffer);
     });
 
@@ -110,6 +108,17 @@ export const uploadAvatar = async (req, res) => {
     await player.save();
     if (oldId) cloudinary.uploader.destroy(oldId).catch(() => {});
     res.json({ avatarUrl: player.avatarUrl });
+};
+
+// @route PUT /api/me/aliases/:playerId  { alias }  — my private nickname for someone ('' removes it)
+export const setAlias = async (req, res) => {
+    const playerId = v.requireId(req.params.playerId, 'player');
+    if (!(await Player.exists({ _id: playerId }))) throw httpError(404, 'Player not found');
+    const alias = v.str(req.body?.alias, { max: 40, field: 'Nickname' }) || '';
+    if (alias) req.user.set(`aliases.${playerId}`, alias);
+    else req.user.aliases?.delete(playerId);
+    await req.user.save();
+    res.json(Object.fromEntries(req.user.aliases || []));
 };
 
 // @route GET /api/me/preferences  — only the owner can ever read these
@@ -229,6 +238,7 @@ export const deleteMe = async (req, res) => {
         if (player.avatarPublicId) cloudinary.uploader.destroy(player.avatarPublicId).catch(() => {});
         await Promise.all([
             PeerRating.deleteMany({ $or: [{ rater: player._id }, { ratee: player._id }] }),
+            RatingHistory.deleteMany({ player: player._id }),
             Preference.deleteOne({ player: player._id }),
             Preference.updateMany({}, { $pull: { with: player._id, avoid: player._id } }),
             Match.updateMany({ status: 'upcoming' }, { $pull: { rsvps: { player: player._id }, teamA: player._id, teamB: player._id } })
@@ -237,7 +247,7 @@ export const deleteMe = async (req, res) => {
     }
     await Feedback.deleteMany({ userId: user._id });
     await user.deleteOne();
-    await recomputeStandings({ capChanges: false });
+    await recomputeStandings();
 
     res.clearCookie('refreshToken', { path: '/api/auth' });
     res.json({ ok: true });
@@ -245,8 +255,10 @@ export const deleteMe = async (req, res) => {
 
 // @route GET /api/players  — the squad, as public cards
 export const listPlayers = async (req, res) => {
-    const players = await Player.find().sort({ overall: -1, name: 1 });
-    res.json(players.map(publicPlayer));
+    // Members get names in alphabetical order: sorting by rating would give the ratings away.
+    const numbers = isOrganizer(req);
+    const players = await Player.find().collation({ locale: 'en' }).sort(numbers ? { overall: -1, name: 1 } : { name: 1 });
+    res.json(players.map(p => publicPlayer(p, { numbers })));
 };
 
 // @route GET /api/players/:id  — one public card plus recent matches
@@ -259,7 +271,7 @@ export const getPlayer = async (req, res) => {
         .sort({ kickoff: -1 }).limit(8).select('place kickoff teamA teamB score stats mvp ratingsFinalized').lean();
 
     res.json({
-        player: publicPlayer(player),
+        player: publicPlayer(player, { numbers: isOrganizer(req) }),
         recent: recent.map(m => {
             const onA = m.teamA.some(id => String(id) === String(player._id));
             const mine = m.stats.find(s => String(s.player) === String(player._id));

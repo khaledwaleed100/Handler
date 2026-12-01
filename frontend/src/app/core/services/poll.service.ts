@@ -11,7 +11,9 @@ export interface PollCandidate {
   position: 'GK' | 'DEF' | 'MID' | 'FWD';
   avatarUrl: string | null;
   overall?: number;
-  avgRating: number;
+  realName?: string;
+  /** Organizer only. */
+  avgRating?: number;
   goals: number;
   matches: number;
   votes: number;

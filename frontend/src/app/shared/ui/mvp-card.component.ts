@@ -3,6 +3,7 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { MatchWithPlayers } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { shareCard } from '../../core/share-card';
+import { publicName } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
 
@@ -28,10 +29,10 @@ import { IconComponent } from './icon.component';
             <div class="mt-1 text-sm font-black uppercase tracking-[0.3em]">{{ 'match.potm' | t }}</div>
             <div class="mx-auto mt-4 w-fit p-[5px]" style="background: linear-gradient(160deg, #6ee7b7, #0ea5e9); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
               <div class="flex h-32 w-28 items-center justify-center" style="background: #07141f; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
-                <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="5.5" />
+                <app-avatar [url]="p.avatarUrl" [name]="publicName(p)" [size]="5.5" />
               </div>
             </div>
-            <div class="mt-3 text-3xl font-black uppercase leading-tight">{{ p.name }}</div>
+            <div class="mt-3 text-3xl font-black uppercase leading-tight">{{ publicName(p) }}</div>
             <div class="mt-1 text-xs font-bold uppercase tracking-wider" style="color: #6ee7b7">{{ ('pos.' + p.position) | t }}</div>
             <div class="mt-3 flex flex-wrap justify-center gap-2 text-sm font-black">
               @if (stats().goals) { <span class="rounded-full px-3 py-1" style="background: rgba(255,255,255,.12)">{{ 'match.nGoals' | t: { n: stats().goals } }}</span> }
@@ -57,6 +58,7 @@ export class MvpCardComponent {
   match = input.required<MatchWithPlayers>();
   groupName = input('');
   card = viewChild<ElementRef<HTMLElement>>('card');
+  readonly publicName = publicName;
   sharing = signal(false);
 
   player = computed(() => {
@@ -76,7 +78,7 @@ export class MvpCardComponent {
     this.sharing.set(true);
     try {
       await shareCard(this.card()?.nativeElement ?? null, 'player-of-the-match.png',
-        this.i18n.t('match.potmText', { name: p.name, place: this.match().place }), this.ui, this.i18n);
+        this.i18n.t('match.potmText', { name: publicName(p), place: this.match().place }), this.ui, this.i18n);
     } finally {
       this.sharing.set(false);
     }

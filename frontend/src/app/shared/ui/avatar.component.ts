@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 @Component({
   selector: 'app-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="avatar" [style.width.rem]="size()" [style.height.rem]="size()" [style.font-size.rem]="size() * 0.4" [style.background]="url() ? null : color()">
-      @if (url()) {
-        <img [src]="url()" [alt]="name()" loading="lazy" decoding="async" />
+    <div class="avatar" [style.width.rem]="size()" [style.height.rem]="size()" [style.font-size.rem]="size() * 0.4" [style.background]="photo() ? null : color()">
+      @if (photo(); as src) {
+        <img [src]="src" [alt]="name()" loading="lazy" decoding="async" (error)="broken.set(src)" />
       } @else {
         {{ initials() }}
       }
@@ -16,6 +16,9 @@ export class AvatarComponent {
   url = input<string | null | undefined>(null);
   name = input('');
   size = input(2.75);
+  /** The last photo address that failed to load (never leave a broken-image mark). */
+  broken = signal('');
+  photo = computed(() => (this.url() && this.url() !== this.broken() ? this.url()! : null));
   /** Same person, same colour, every time. */
   color = computed(() => {
     let h = 0;

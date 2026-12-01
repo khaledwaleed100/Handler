@@ -36,5 +36,8 @@ export const todayInput = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+/** A player's own name, for anything shared with other people (not your private nickname). */
+export const publicName = (p: { name: string; realName?: string }) => p.realName ?? p.name;
+
 export const ratingTier = (overall: number) =>
   overall >= 80 ? 'elite' : overall >= 70 ? 'gold' : overall >= 60 ? 'silver' : 'bronze';

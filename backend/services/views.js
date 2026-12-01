@@ -3,16 +3,17 @@
  * contains player or match data goes through one of these functions, so the
  * privacy rules live in one place:
  *
- *   - Everyone:        public card (name, position, overall, attributes, stats, form, positive badges)
- *   - The player:      + own self-rating, peer breakdown (once 4+ people rated), punctuality, adjustment value
- *   - The organizer:   + contact details, punctuality, concern flag, adjustment reason and history
+ *   - Everyone:        public card (name, position, character, stats, form, positive badges). No ratings.
+ *   - The player:      + own punctuality, the private "on the up" cheer and their own level
+ *                        (best this year, so it never drops). No numbers.
+ *   - The organizer:   + every rating and level, contact details, punctuality, concern flag
  *
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
  * "play with / prefer not" choices.
  */
 import Player from '../models/Player.js';
 import User from '../models/User.js';
-import { MIN_RATERS, eloToSkill } from './ratingService.js';
+import { MIN_RATERS, eloToSkill, levelOf, styleOf } from './ratingService.js';
 import { rsvpLists } from './matchService.js';
 import { publicKey } from './pushService.js';
 
@@ -37,7 +38,8 @@ export const badgesFor = (p) => {
 
 const statsOf = ({ matches = 0, wins = 0, draws = 0, losses = 0, goals = 0, mvp = 0 } = {}) => ({ matches, wins, draws, losses, goals, mvp });
 
-export const publicPlayer = (doc) => {
+/** What everyone may see. Ratings (numbers) are added only when `numbers` is true: the organizer. */
+export const publicPlayer = (doc, { numbers = false } = {}) => {
     const p = plain(doc);
     if (!p) return null;
     return {
@@ -45,48 +47,56 @@ export const publicPlayer = (doc) => {
         name: p.name,
         position: p.position,
         avatarUrl: p.avatarUrl,
-        overall: p.overall,
-        provisional: p.provisional,
-        attrs: p.attrs,
+        style: styleOf(p.attrs, p.position),
         stats: statsOf(p.stats),
         form: p.form || [],
-        badges: badgesFor(p)
+        badges: badgesFor(p),
+        ...(numbers ? { overall: p.overall, level: levelOf(p.overall), lockedLevel: p.lockedLevel ?? null, provisional: p.provisional, attrs: p.attrs } : {})
     };
 };
 
-export const selfPlayer = (doc) => {
+/** The level a player sees for themselves: their best this year, or today's if that's higher. */
+export const ownLevel = (p) => {
+    const now = levelOf(p.overall ?? 60);
+    return p.bestLevel?.year === new Date().getUTCFullYear() ? Math.max(p.bestLevel.level || 0, now) : now;
+};
+
+/** What a player sees about themselves. */
+export const selfPlayer = (doc, { numbers = false } = {}) => {
     const p = plain(doc);
     const showPeer = (p.peer?.raterCount || 0) >= MIN_RATERS;
     return {
-        ...publicPlayer(p),
-        selfRating: p.selfRating,
-        peer: showPeer ? { attrs: p.peer.attrs, raterCount: p.peer.raterCount } : null,
-        resultsSkill: Math.round(eloToSkill(p.elo ?? 1000)),
-        adjustment: p.adjustment?.value || 0,
-        reliability: p.reliability
+        ...publicPlayer(p, { numbers }),
+        rising: !!p.rising,
+        myLevel: ownLevel(p),
+        reliability: p.reliability,
+        ...(numbers ? {
+            selfRating: p.selfRating,
+            peer: showPeer ? { attrs: p.peer.attrs, raterCount: p.peer.raterCount } : null,
+            resultsSkill: Math.round(eloToSkill(p.elo ?? 1000))
+        } : {})
     };
 };
 
 export const organizerPlayer = (doc, user) => {
     const p = plain(doc);
     const u = plain(user) || {};
+    // The organizer works with today's level (`level`), not the player's never-dropping one.
+    const { myLevel, ...self } = selfPlayer(p, { numbers: true });
     return {
-        ...selfPlayer(p),
+        ...self,
         role: u.role,
         contact: {
             email: u.email,
             // The phone number is only shown if the player agreed to share it.
             phone: u.contactConsentAt ? u.phone : null
         },
-        concernFlag: !!p.concernFlag,
-        adjustment: p.adjustment?.value || 0,
-        adjustmentReason: p.adjustment?.reason || null,
-        adjustmentLog: (p.adjustmentLog || []).slice(-10).reverse()
+        concernFlag: !!p.concernFlag
     };
 };
 
 /** Loads all players referenced by the matches, as public cards keyed by id. */
-const loadPlayerCards = async (matches) => {
+const loadPlayerCards = async (matches, numbers) => {
     const ids = new Set();
     for (const m of matches) {
         for (const r of m.rsvps || []) ids.add(String(r.player));
@@ -95,7 +105,7 @@ const loadPlayerCards = async (matches) => {
         if (m.mvp) ids.add(String(m.mvp));
     }
     const players = await Player.find({ _id: { $in: [...ids] } });
-    return Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p)]));
+    return Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers })]));
 };
 
 const matchSummary = (m, viewer) => {
@@ -146,12 +156,12 @@ const matchSummary = (m, viewer) => {
 
 export const matchView = async (match, viewer) => {
     const m = plain(match);
-    return { ...matchSummary(m, viewer), players: await loadPlayerCards([m]) };
+    return { ...matchSummary(m, viewer), players: await loadPlayerCards([m], viewer.isOrganizer) };
 };
 
 export const matchListView = async (matches, viewer) => {
     const list = matches.map(plain);
-    return { matches: list.map(m => matchSummary(m, viewer)), players: await loadPlayerCards(list) };
+    return { matches: list.map(m => matchSummary(m, viewer)), players: await loadPlayerCards(list, viewer.isOrganizer) };
 };
 
 export const meView = async (user, player) => ({
@@ -165,7 +175,9 @@ export const meView = async (user, player) => ({
         hasPassword: !!user.hasPassword,
         preferences: user.preferences
     },
-    player: player ? selfPlayer(player) : null,
+    player: player ? selfPlayer(player, { numbers: user.role === 'organizer' }) : null,
+    // Private nicknames this person gave to others.
+    aliases: Object.fromEntries(user.aliases || []),
     pushKey: publicKey()
 });
 

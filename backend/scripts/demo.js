@@ -99,7 +99,7 @@ await Match.create({
         .concat([{ player: players[10].doc._id, status: 'maybe', at: new Date() }])
 });
 
-await recomputeStandings({ capChanges: false });
+await recomputeStandings();
 
 console.log('\n  Demo ready → http://localhost:' + process.env.PORT);
 console.log('  Organizer: organizer@demo.test / demo1234');

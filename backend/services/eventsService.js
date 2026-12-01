@@ -50,7 +50,7 @@ export const topicFor = (method, path) => {
     if (area === 'polls') return { topic: 'polls' };
     if (area === 'organizer') return { topic: 'group' };
     if (area === 'me') {
-        if (path.startsWith('/me/preferences')) return null; // private
+        if (path.startsWith('/me/preferences') || path.startsWith('/me/aliases')) return null; // private
         // Notifications switched on/off and feedback show up on the organizer's dashboard.
         if (/^\/me\/(push|feedback)/.test(path)) return { topic: 'group' };
         if (path.startsWith('/me/attendance')) return { topic: 'group' }; // a punctuality request for the organizer

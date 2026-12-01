@@ -71,6 +71,12 @@ const matchSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 matchSchema.index({ status: 1, kickoff: 1 });
+matchSchema.index({ kickoff: -1 });                          // history pages
+matchSchema.index({ teamA: 1, status: 1, kickoff: -1 });     // a player's matches
+matchSchema.index({ teamB: 1, status: 1, kickoff: -1 });
+matchSchema.index({ 'attendance.player': 1, kickoff: -1 });  // punctuality record
+matchSchema.index({ 'attendance.dispute.state': 1 });        // open punctuality requests
+matchSchema.index({ repeatWeekly: 1, repeatSpawned: 1, kickoff: 1 }); // weekly matches (timer)
 
 const Match = mongoose.model('Match', matchSchema);
 

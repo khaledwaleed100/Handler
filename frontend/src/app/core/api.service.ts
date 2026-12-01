@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
-  AwardPeriod, Leaders, AdjustmentReason, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
+  AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
   MemberView, NotifyKind, OrganizerOverview, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
@@ -101,7 +101,12 @@ export class Api {
   player(id: string) { return this.get<PlayerProfile>(`/players/${id}`); }
 
   // Matches
-  matches(scope: 'upcoming' | 'past') { return this.get<MatchList>('/matches', { scope }); }
+  matches(scope: 'upcoming' | 'past', before?: string) {
+    // Later pages aren't saved for offline use: only the first one is.
+    return before
+      ? firstValueFrom(this.http.get<MatchList>(`${this.base}/matches`, { params: { scope, before } }))
+      : this.get<MatchList>('/matches', { scope });
+  }
   match(id: string) { return this.get<MatchWithPlayers>(`/matches/${id}`); }
   createMatch(body: { place: string; mapUrl?: string; kickoff: string; capacity?: number; repeatWeekly?: boolean }) { return this.post<MatchWithPlayers>('/matches', body); }
   updateMatch(id: string, body: Record<string, unknown>) { return this.put<MatchWithPlayers>(`/matches/${id}`, body); }
@@ -129,12 +134,12 @@ export class Api {
   overview() { return this.get<OrganizerOverview>('/organizer/overview'); }
   updateSettings(body: Partial<GroupSettings>) { return this.put<GroupSettings>('/organizer/settings', body); }
   testEmail() { return this.post<{ ok: boolean; method: string; to: string }>('/organizer/test-email'); }
+  report(playerId: string) { return this.get<PlayerReport>(`/organizer/players/${playerId}/report`); }
+  setLevel(playerId: string, level: number | null) { return this.put<MemberView>(`/organizer/players/${playerId}/level`, { level }); }
+  setAlias(playerId: string, alias: string) { return this.put<Record<string, string>>(`/me/aliases/${playerId}`, { alias }); }
   invite() { return this.get<{ inviteCode: string }>('/organizer/invite'); }
   testPush() { return this.post<{ ok: boolean }>('/organizer/test-push'); }
   resetInvite() { return this.post<GroupSettings>('/organizer/invite/reset'); }
-  setAdjustment(playerId: string, value: number, reason: AdjustmentReason | null) {
-    return this.put<MemberView>(`/organizer/players/${playerId}/adjustment`, { value, reason });
-  }
   favorites() { return this.get<string[]>('/organizer/favorites'); }
   setFavorite(playerId: string, favorite: boolean) { return this.put<string[]>(`/organizer/players/${playerId}/favorite`, { favorite }); }
   removeMember(playerId: string) { return this.del<{ ok: boolean }>(`/organizer/players/${playerId}`); }

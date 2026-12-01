@@ -3,7 +3,8 @@ import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { PlayerProfile } from '../../core/models';
+import { PlayerProfile, PublicPlayer } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
 import { Ui } from '../../core/ui.service';
 import { PlayerCardComponent } from '../../shared/ui/player-card.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -21,6 +22,13 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
       </header>
       @if (profile(); as pr) {
         <app-player-card [player]="pr.player" variant="full" class="rise block" />
+        @if (pr.player._id !== auth.player()?._id) {
+          <div class="mt-3 flex gap-2">
+            <button class="btn btn-soft flex-1" (click)="nickname(pr.player)">✏️ {{ (pr.player.realName ? 'squad.editNickname' : 'squad.addNickname') | t }}</button>
+            @if (pr.player.realName) { <button class="btn btn-ghost" (click)="saveNickname(pr.player._id, '')">{{ 'squad.removeNickname' | t }}</button> }
+          </div>
+          <p class="hint">🔒 {{ 'squad.nicknameHint' | t }}</p>
+        }
         <h2 class="section-title">{{ 'squad.recent' | t }}</h2>
         <div class="card">
           @for (r of pr.recent; track r.matchId) {
@@ -52,11 +60,29 @@ export class PlayerPage implements OnInit {
   private api = inject(Api);
   private ui = inject(Ui);
   i18n = inject(I18n);
+  auth = inject(AuthService);
   id = input.required<string>();
   profile = signal<PlayerProfile | null>(null);
 
   constructor() {
     inject(LiveService).on(['players', 'matches', 'group'], () => this.api.player(this.id()).then(p => this.profile.set(p)).catch(() => {}));
+  }
+
+  async nickname(p: PublicPlayer) {
+    const typed = await this.ui.confirm({
+      title: this.i18n.t('squad.addNickname'),
+      confirm: this.i18n.t('app.save'),
+      input: { label: this.i18n.t('squad.nicknameFor', { name: p.realName ?? p.name }), type: 'text' }
+    });
+    if (typeof typed === 'string' && typed.trim()) await this.saveNickname(p._id, typed.trim().slice(0, 40));
+  }
+
+  async saveNickname(playerId: string, alias: string) {
+    try {
+      await this.api.setAlias(playerId, alias);
+      this.profile.set(await this.api.player(playerId));
+      this.ui.toast(this.i18n.t('app.saved'));
+    } catch (err) { this.ui.error(err); }
   }
 
   async ngOnInit() {

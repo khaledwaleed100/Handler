@@ -39,7 +39,9 @@ export class I18n {
   }
 
   date(value: string | Date, opts: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(this.locale(), opts).format(new Date(value));
+    // Times are always on the 12-hour clock (9:00 PM).
+    const clock: Intl.DateTimeFormatOptions = opts.hour ? { ...opts, hour: 'numeric', hour12: true } : opts;
+    return new Intl.DateTimeFormat(this.locale(), clock).format(new Date(value));
   }
 
   number(value: number): string {

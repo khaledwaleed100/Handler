@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
-import { Attribute, Attributes, Position } from '../../core/models';
+import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ATTRIBUTES, Attribute, Attributes, Position } from '../../core/models';
 import { TPipe } from '../../core/i18n/i18n.service';
 
-/** Sliders for the self-rating. Goalkeeping only shows for keepers. */
+/** Sliders for the self-rating at sign-up: the same six skills for everyone. */
 @Component({
   selector: 'app-self-rating',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,10 +22,7 @@ import { TPipe } from '../../core/i18n/i18n.service';
 export class SelfRatingComponent {
   value = model.required<Attributes>();
   position = input<Position>('MID');
-  keys = computed<Attribute[]>(() => {
-    const base: Attribute[] = ['pace', 'attack', 'passing', 'defence', 'physical'];
-    return this.position() === 'GK' ? ['goalkeeping', ...base] : base;
-  });
+  readonly keys = () => ATTRIBUTES;
 
   set(a: Attribute, e: Event) {
     const v = Number((e.target as HTMLInputElement).value);

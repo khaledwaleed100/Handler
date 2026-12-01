@@ -10,13 +10,15 @@ import { toIso, todayInput } from '../../core/util';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SavedNoteComponent } from '../../shared/ui/saved-note.component';
 import { LiveService } from '../../core/services/live.service';
+import { SheetDirective } from '../../core/popup.service';
+import { TimePickerComponent } from '../../shared/ui/time-picker.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 
 @Component({
   selector: 'app-matches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective],
+  imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center justify-between">
@@ -79,11 +81,14 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             </a>
           }
         </div>
+        @if (l.next) {
+          <button class="btn btn-ghost btn-block mt-3" [disabled]="loadingMore()" (click)="loadMore()">{{ (loadingMore() ? 'app.loading' : 'match.loadMore') | t }}</button>
+        }
       }
     </div>
 
     @if (creating()) {
-      <div class="sheet-backdrop" (click)="creating.set(false)">
+      <div class="sheet-backdrop" appSheet (dismiss)="creating.set(false)" (click)="creating.set(false)">
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="create()">
           <div class="sheet-handle"></div>
           <h2 class="mb-4 text-lg font-black">{{ 'match.newMatch' | t }}</h2>
@@ -94,8 +99,8 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           <div class="grid grid-cols-2 gap-3">
             <label class="field"><span>{{ 'match.date' | t }}</span>
               <input class="input" type="date" name="date" [(ngModel)]="form.date" [min]="today" required /></label>
-            <label class="field"><span>{{ 'match.time' | t }}</span>
-              <input class="input" type="time" name="time" [(ngModel)]="form.time" required /></label>
+            <label class="field order-last col-span-2"><span>{{ 'match.time' | t }}</span>
+              <app-time-picker [value]="form.time" (valueChange)="form.time = $event" /></label>
             <label class="field"><span>{{ 'match.capacity' | t }}</span>
               <input class="input num" type="number" name="capacity" [(ngModel)]="form.capacity" min="2" max="22" inputmode="numeric" /></label>
           </div>
@@ -126,6 +131,7 @@ export class MatchesPage implements OnInit {
   scope = signal<'upcoming' | 'past'>('upcoming');
   list = signal<MatchList | null>(null);
   loading = signal(true);
+  loadingMore = signal(false);
   savedAt = signal<number | null>(null);
   creating = signal(false);
   busy = signal(false);
@@ -151,6 +157,22 @@ export class MatchesPage implements OnInit {
     this.load();
   }
 
+  /** The next page of older matches, added under the ones on screen. */
+  async loadMore() {
+    const current = this.list();
+    if (!current?.next) return;
+    this.loadingMore.set(true);
+    try {
+      const page = await this.api.matches('past', current.next);
+      if (this.scope() !== 'past') return;
+      this.list.set({ matches: [...current.matches, ...page.matches], players: { ...current.players, ...page.players }, next: page.next });
+    } catch (err) {
+      this.ui.error(err);
+    } finally {
+      this.loadingMore.set(false);
+    }
+  }
+
   async load() {
     const scope = this.scope();
     const saved = this.api.cached.matches(scope);
@@ -158,7 +180,14 @@ export class MatchesPage implements OnInit {
     this.loading.set(true);
     try {
       const fresh = await this.api.matches(scope);
-      if (scope === this.scope()) { this.list.set(fresh); this.savedAt.set(null); }
+      // Keep the older pages already opened when the first one refreshes.
+      const shown = this.list();
+      const older = scope === 'past' && shown && shown.matches.length > fresh.matches.length
+        ? shown.matches.filter(m => !fresh.matches.some(x => x._id === m._id) && !!fresh.next && m.kickoff < fresh.next) : [];
+      if (scope === this.scope()) {
+        this.list.set(older.length ? { matches: [...fresh.matches, ...older], players: { ...shown!.players, ...fresh.players }, next: shown!.next } : fresh);
+        this.savedAt.set(null);
+      }
     } catch (err) {
       if (saved && scope === this.scope()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) this.ui.error(err);
     } finally {

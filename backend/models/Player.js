@@ -45,7 +45,15 @@ const playerSchema = new mongoose.Schema({
     overall: { type: Number, default: 60 },
     provisional: { type: Boolean, default: true },
 
-    // Organizer's small, recorded correction (-5..+5). Fades over 5 matches.
+    // The organizer can lock a player to a level (1-5); it holds until released.
+    lockedLevel: { type: Number, min: 1, max: 5, default: null },
+    // Where the rating stood when the latest match was first counted (one step per match).
+    ratingAnchor: { key: { type: String, default: null }, base: Number, peer: mongoose.Schema.Types.Mixed },
+    rising: { type: Boolean, default: false },
+    // Best level reached this calendar year. It's what the player sees, so it never goes down.
+    bestLevel: { year: Number, level: Number },
+
+    // Older organizer corrections (-5..+5), fading out over 5 matches.
     adjustment: {
         value: { type: Number, min: -5, max: 5, default: 0 },
         reason: { type: String, enum: [...ADJUSTMENT_REASONS, null], default: null },

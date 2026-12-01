@@ -1,6 +1,7 @@
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import PeerRating from '../models/PeerRating.js';
+import RatingHistory from '../models/RatingHistory.js';
 import Preference from '../models/Preference.js';
 import { getSettings } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
@@ -30,7 +31,9 @@ const requireUpcoming = (match) => {
     if (match.status !== 'upcoming') throw httpError(400, 'This match is not upcoming');
 };
 
-// @route GET /api/matches?scope=upcoming|past
+const PAGE_SIZE = 15;
+
+// @route GET /api/matches?scope=upcoming|past&before=<next>
 export const listMatches = async (req, res) => {
     await finalizeDueMatches();
     runDueJobs(); // in the background: reminders and emails must never slow a screen down
@@ -40,8 +43,14 @@ export const listMatches = async (req, res) => {
     const filter = past
         ? { $or: [{ status: { $in: ['completed', 'cancelled'] } }, { status: 'upcoming', kickoff: { $lte: now } }] }
         : { status: 'upcoming', kickoff: { $gt: now } };
-    const matches = await Match.find(filter).sort({ kickoff: past ? -1 : 1 }).limit(past ? 30 : 20);
-    res.json(await matchListView(matches, viewer(req)));
+    // Past matches come a page at a time: `before` is the `next` value of the previous page.
+    const before = past && req.query.before ? v.date(req.query.before, 'page') : null;
+    const size = past ? PAGE_SIZE : 20;
+    const found = await Match.find(before ? { $and: [filter, { kickoff: { $lt: before } }] } : filter)
+        .sort({ kickoff: past ? -1 : 1 }).limit(size + 1);
+    const matches = found.slice(0, size);
+    const next = past && found.length > size ? matches[matches.length - 1].kickoff.toISOString() : null;
+    res.json({ ...(await matchListView(matches, viewer(req))), next });
 };
 
 // @route GET /api/matches/:id
@@ -184,9 +193,10 @@ export const updateMatch = async (req, res) => {
 export const deleteMatch = async (req, res) => {
     const match = await loadMatch(req.params.id);
     await PeerRating.deleteMany({ match: match._id });
+    await RatingHistory.deleteMany({ match: match._id });
     const wasCompleted = match.status === 'completed';
     await match.deleteOne();
-    if (wasCompleted) await recomputeStandings({ capChanges: false });
+    if (wasCompleted) await recomputeStandings();
     res.json({ ok: true });
 };
 
@@ -241,7 +251,7 @@ export const suggestTeams = async (req, res) => {
         players.map(p => ({ id: String(p._id), overall: p.overall, position: p.position })),
         { preferences, recentTeams: await recentTeams(3), count: 3 }
     );
-    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p)])) });
+    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers: true })])) });
 };
 
 // @route PUT /api/matches/:id/teams  (organizer)  { teamA, teamB, publish }
@@ -342,7 +352,7 @@ export const getRatingTask = async (req, res) => {
         closed: match.ratingsFinalized,
         closesAt: match.ratingsClosesAt,
         ratees: task.ratees.map(String),
-        players: Object.fromEntries(everyone.map(p => [String(p._id), publicPlayer(p)]))
+        players: Object.fromEntries(everyone.map(p => [String(p._id), publicPlayer(p)])) // no ratings while rating
     });
 };
 
@@ -362,10 +372,10 @@ export const submitRatings = async (req, res) => {
     const docs = list.map(r => {
         const ratee = v.requireId(r?.ratee, 'player');
         if (!assigned.has(ratee)) throw httpError(400, 'You can only rate the players you were given');
-        // Goalkeeping is optional: most people never see a teammate in goal.
+        // Five-a-side: everyone attacks, defends and goes in goal, so all six are rated.
         const scores = {};
         for (const a of ATTRIBUTES) {
-            const val = v.int(r.scores?.[a], { min: 1, max: 5, field: a, required: a !== 'goalkeeping' });
+            const val = v.int(r.scores?.[a], { min: 1, max: 5, field: a, required: true });
             if (val !== undefined) scores[a] = val;
         }
         return { match: match._id, rater: me, ratee, scores, playAgain: v.bool(r.playAgain, 'Play again') };

@@ -19,18 +19,28 @@ export interface PlayerStats {
   mvp: number;
 }
 
-/** What everyone can see. */
+/** The crest (animal) shown instead of a rating. */
+export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine' | 'keeper';
+
+/** What everyone can see. The rating fields arrive only for the organizer. */
 export interface PublicPlayer {
   _id: string;
   name: string;
+  /** Set when you gave them a nickname (`name`): their own name, used when sharing. */
+  realName?: string;
   position: Position;
   avatarUrl: string | null;
-  overall: number;
-  provisional: boolean;
-  attrs: Attributes;
+  style: PlayerStyle;
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
+  overall?: number;
+  level?: number;
+  lockedLevel?: number | null;
+  /** Only on yourself: your level as you see it (best this year, never drops). */
+  myLevel?: number;
+  provisional?: boolean;
+  attrs?: Attributes;
 }
 
 export interface Reliability {
@@ -42,22 +52,40 @@ export interface Reliability {
 
 /** What a player sees about themselves. */
 export interface SelfPlayer extends PublicPlayer {
-  selfRating: Attributes;
-  peer: { attrs: Partial<Record<Attribute, number | null>>; raterCount: number } | null;
-  resultsSkill: number;
-  adjustment: number;
+  /** Their rating went up after their latest match (there is no "down"). */
+  rising: boolean;
   reliability: Reliability;
+  selfRating?: Attributes;
+  peer?: { attrs: Partial<Record<Attribute, number | null>>; raterCount: number } | null;
+  resultsSkill?: number;
 }
 
-export type AdjustmentReason = 'injury_return' | 'new_player' | 'plays_differently';
+/** One line of the organizer's rating report. */
+export interface ReportEntry {
+  kind: 'match' | 'level' | 'earlier';
+  at: string;
+  from?: number;
+  to?: number;
+  level?: number;
+  place?: string;
+  result?: Result;
+  score?: string;
+  goals?: number;
+  mvp?: boolean;
+  resultEffect?: number;
+  peer?: { raters: number; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
+}
+
+export interface PlayerReport {
+  player: PublicPlayer & { level: number; overall: number };
+  entries: ReportEntry[];
+}
 
 /** What the organizer sees about a member. */
 export interface MemberView extends SelfPlayer {
   role: 'organizer' | 'member';
   contact: { email: string; phone: string | null };
   concernFlag: boolean;
-  adjustmentReason: AdjustmentReason | null;
-  adjustmentLog: { value: number; reason?: AdjustmentReason; at: string }[];
   /** Starred by the organizer (regulars). Only present in the organizer overview. */
   favorite?: boolean;
 }
@@ -77,6 +105,8 @@ export interface Me {
   user: User;
   player: SelfPlayer | null;
   pushKey?: string | null;
+  /** Your private nicknames: player id → nickname. */
+  aliases?: Record<string, string>;
 }
 
 export type RsvpStatus = 'in' | 'out' | 'maybe';
@@ -126,6 +156,8 @@ export interface MatchWithPlayers extends Match {
 export interface MatchList {
   matches: Match[];
   players: Record<string, PublicPlayer>;
+  /** Past matches only: pass it back to get the next page. */
+  next?: string | null;
 }
 
 export interface TeamOption {

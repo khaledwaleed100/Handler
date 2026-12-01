@@ -3,6 +3,8 @@ import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { Position, PublicPlayer } from '../../core/models';
 import { TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
+import { publicName } from '../../core/util';
+import { CharacterComponent } from './character.component';
 
 type Side = 'A' | 'B' | 'bench';
 interface Slot { id: string; side: Side }
@@ -18,10 +20,10 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, TPipe],
+  imports: [NgClass, NgTemplateOutlet, TPipe, CharacterComponent],
   template: `
     <!-- Strength bar -->
-    @if (showStrength()) {
+    @if (showStrength() && hasNumbers() && !sharing()) {
       <div class="mb-3">
         <div class="mb-1.5 flex items-center justify-between text-xs font-bold">
           <span style="color: var(--team-a)">{{ 'match.teamA' | t }} · {{ 'match.strength' | t: { n: strength().a } }}</span>
@@ -108,35 +110,44 @@ interface Slot { id: string; side: Side }
 
     <ng-template #card let-id="id" let-side="side">
       @let p = players()[id];
+      <span class="relative inline-block">
       <button type="button" class="pcard"
               [ngClass]="{ selected: isSelected(id), 'swap-target': isTarget(side) }"
               [attr.aria-label]="p?.name"
               (click)="tap(id, side)">
-        @if (flipped().has(id) && p) {
-          <div class="pcard-back pop">
-            @for (a of backAttrs(p); track a.k) {
-              <div><b class="num">{{ a.v }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
-            }
-          </div>
-          <div class="pb-1 text-center text-[9px] font-black uppercase">{{ firstName(p.name) }}</div>
+        @if (flipped().has(id) && p && !sharing()) {
+          @if (p.attrs) {
+            <div class="pcard-back pop">
+              @for (a of backAttrs(p); track a.k) {
+                <div><b class="num">{{ a.v }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
+              }
+            </div>
+          } @else {
+            <div class="pop flex flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center">
+              <app-character [style]="p.style" [size]="2.5" />
+              <span class="text-[9px] font-black uppercase leading-tight">{{ ('style.' + p.style) | t }}</span>
+            </div>
+          }
+          <div class="pb-1 text-center text-[9px] font-black uppercase">{{ firstName(label(p)) }}</div>
         } @else {
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
-            <span class="pcard-ovr num">{{ p?.overall ?? '–' }}</span>
+            @if (p?.overall !== undefined && !sharing()) {
+              <span class="pcard-ovr num">{{ p!.overall }}</span>
+            } @else if (p) {
+              <app-character class="relative z-10" [style]="p.style" [size]="2" />
+            } @else { <span class="pcard-ovr">–</span> }
             <span class="pcard-pos">{{ ('pos.short_' + (p?.position || 'MID')) | t }}</span>
             <span class="pcard-avatar">
-              @if (p?.avatarUrl) { <img [src]="p!.avatarUrl" [alt]="p!.name" loading="lazy" crossorigin="anonymous" /> }
+              @if (p?.avatarUrl && !broken().has(p!.avatarUrl!)) { <img [src]="p!.avatarUrl" [alt]="p!.name" loading="lazy" crossorigin="anonymous" (error)="photoFailed(p!.avatarUrl!)" /> }
               @else { <span class="text-[11px] font-black text-white/80">{{ initials(p?.name) }}</span> }
             </span>
           </div>
-          <div class="pcard-name">{{ p ? firstName(p.name) : ('card.formerPlayer' | t) }}</div>
-        }
-        @if (badgesFor(id); as b) {
-          <!-- Only the MVP crown: goal icons were too cramped on the small cards. -->
-          @if (b.mvp) {
-            <span class="pcard-badges"><span>👑</span></span>
-          }
+          <div class="pcard-name">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</div>
         }
       </button>
+      <!-- The MVP crown sits above the card (inside it, the card cut it off over the photo). -->
+      @if (mvp() === id) { <span class="pcard-crown" aria-label="MVP">👑</span> }
+      </span>
     </ng-template>
   `
 })
@@ -158,6 +169,12 @@ export class PitchComponent {
 
   readonly selected = signal<Slot | null>(null);
   readonly flipped = signal(new Set<string>());
+  readonly broken = signal(new Set<string>());
+  /** While the pitch is turned into a picture for the group: no ratings, real names. */
+  readonly sharing = signal(false);
+  hasNumbers = computed(() => Object.values(this.players()).some(p => p.overall !== undefined));
+  photoFailed = (url: string) => this.broken.update(set => new Set(set).add(url));
+  label = (p: PublicPlayer) => (this.sharing() ? publicName(p) : p.name);
 
   /**
    * Two lines per team so a phone-width half always fits:
@@ -247,10 +264,6 @@ export class PitchComponent {
     this.emit(side === 'A' ? [...this.teamA(), sel.id] : this.teamA(), side === 'B' ? [...this.teamB(), sel.id] : this.teamB());
   }
 
-  badgesFor(id: string) {
-    const s = this.stats().find(x => x.player === id);
-    return { goals: s?.goals ?? 0, mvp: this.mvp() === id };
-  }
 
   backAttrs(p: PublicPlayer) {
     const keys = p.position === 'GK' ? (['goalkeeping', 'defence', 'passing', 'pace'] as const) : (['pace', 'attack', 'passing', 'defence'] as const);

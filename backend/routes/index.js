@@ -6,6 +6,7 @@ import * as me from '../controllers/meController.js';
 import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as polls from '../controllers/pollController.js';
+import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
 /**
@@ -42,6 +43,7 @@ router.post('/auth/reset', strictLimiter, auth.resetPassword);
 
 // ── Members ─────────────────────────────────────────────
 router.use(protect);
+router.use(applyAliases);
 
 router.get('/events', subscribe);
 
@@ -53,6 +55,7 @@ router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
 router.delete('/me', me.deleteMe);
 router.put('/me/password', me.changePassword);
+router.put('/me/aliases/:playerId', me.setAlias);
 router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);
 router.get('/me/preferences', me.getPreferences);
 router.put('/me/preferences', me.setPreferences);
@@ -96,7 +99,8 @@ router.post('/organizer/test-email', organizerOnly, strictLimiter, org.testEmail
 router.post('/organizer/invite/reset', organizerOnly, org.resetInvite);
 router.get('/organizer/invite', organizerOnly, org.getInvite);
 router.post('/organizer/test-push', organizerOnly, org.testPush);
-router.put('/organizer/players/:id/adjustment', organizerOnly, org.setAdjustment);
+router.put('/organizer/players/:id/level', organizerOnly, org.setLevel);
+router.get('/organizer/players/:id/report', organizerOnly, org.getReport);
 router.get('/organizer/favorites', organizerOnly, org.getFavorites);
 router.put('/organizer/players/:id/favorite', organizerOnly, org.setFavorite);
 router.delete('/organizer/players/:id', organizerOnly, org.removeMember);

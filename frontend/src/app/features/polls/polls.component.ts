@@ -11,6 +11,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { CountUpDirective } from '../../shared/ui/count-up.directive';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 import { celebrate } from '../../core/celebrate';
+import { publicName } from '../../core/util';
 import { shareCard } from '../../core/share-card';
 import { ShareLinks } from '../../core/share-links.service';
 import { LiveService } from '../../core/services/live.service';
@@ -90,13 +91,12 @@ import { LiveService } from '../../core/services/live.service';
                 @if (poll.picks === 1) {
                   @let w = winners[0];
                   <div class="mx-auto mt-4 w-fit rounded-full p-1.5" style="background: rgba(255,255,255,.3)">
-                    <app-avatar [url]="w.avatarUrl" [name]="w.name" [size]="7" />
+                    <app-avatar [url]="w.avatarUrl" [name]="publicName(w)" [size]="7" />
                   </div>
-                  <div class="mt-3 text-3xl font-black leading-tight">{{ 'poll.congrats' | t: { name: w.name } }}</div>
+                  <div class="mt-3 text-3xl font-black leading-tight">{{ 'poll.congrats' | t: { name: publicName(w) } }}</div>
                   <div class="mt-1 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
                   <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm font-black num">
                     <span class="rounded-full bg-black/20 px-3 py-1">⚽ {{ w.goals }}</span>
-                    <span class="rounded-full bg-black/20 px-3 py-1">⭐ {{ w.avgRating.toFixed(1) }}</span>
                     <span class="rounded-full bg-black/20 px-3 py-1">🗳️ {{ w.votes }}</span>
                   </div>
                 } @else {
@@ -104,9 +104,9 @@ import { LiveService } from '../../core/services/live.service';
                     @for (w of winners; track w._id) {
                       <div class="w-[4.75rem]">
                         <div class="mx-auto w-fit rounded-full p-1" style="background: rgba(255,255,255,.3)">
-                          <app-avatar [url]="w.avatarUrl" [name]="w.name" [size]="3.5" />
+                          <app-avatar [url]="w.avatarUrl" [name]="publicName(w)" [size]="3.5" />
                         </div>
-                        <div class="mt-1 truncate text-xs font-black">{{ w.name }}</div>
+                        <div class="mt-1 truncate text-xs font-black">{{ publicName(w) }}</div>
                         <div class="text-[10px] font-bold opacity-90">{{ ('pos.short_' + w.position) | t }} · 🗳️ {{ w.votes }}</div>
                       </div>
                     }
@@ -150,7 +150,7 @@ import { LiveService } from '../../core/services/live.service';
                   @if (showResults(poll)) {
                     <span class="block text-2xl font-black leading-none num"><span [countUp]="c.percent"></span>%</span>
                     <span class="text-[11px] font-semibold muted">{{ 'poll.votes' | t: { n: c.votes } }}</span>
-                  } @else {
+                  } @else if (c.avgRating !== undefined) {
                     <span class="block text-2xl font-black leading-none text-amber-500 num">{{ c.avgRating.toFixed(1) }}</span>
                     <span class="text-[10px] font-bold uppercase muted">{{ 'poll.rating' | t }}</span>
                   }
@@ -202,6 +202,7 @@ export class PollsComponent implements OnInit, OnDestroy {
   private api = inject(Api);
 
   readonly types: PollType[] = ['weekly', 'team', 'monthly'];
+  readonly publicName = publicName;
   status = signal<PollStatus | null>(null);
   /** The ballot being built: one player, or up to `max` for Team of the Week. */
   picked = signal<{ pollId: string; max: number; candidates: PollCandidate[] } | null>(null);
@@ -289,8 +290,8 @@ export class PollsComponent implements OnInit, OnDestroy {
     if (!winners.length) return;
     const title = this.titleOf(poll);
     const text = poll.picks === 1
-      ? this.i18n.t('poll.congratsText', { name: winners[0].name, title })
-      : this.i18n.t('poll.teamText', { title, names: winners.map(w => w.name).join(', ') });
+      ? this.i18n.t('poll.congratsText', { name: publicName(winners[0]), title })
+      : this.i18n.t('poll.teamText', { title, names: winners.map(publicName).join(', ') });
 
     this.sharing.set(true);
     try {

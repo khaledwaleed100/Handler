@@ -316,7 +316,7 @@ describe('Match week', () => {
 });
 
 describe('Rating round', () => {
-    const fiveTaps = { pace: 4, attack: 4, passing: 4, defence: 4, physical: 4 };
+    const fiveTaps = { pace: 4, attack: 4, passing: 4, defence: 4, physical: 4, goalkeeping: 4 };
 
     it('gives each player 4 people to rate, and nobody sees who rates whom', async () => {
         const task = await request(app).get(`/api/matches/${matchId}/rating-task`).set(auth('p1'));
@@ -361,26 +361,15 @@ describe('Rating round', () => {
         expect(after.mvp).toBe(mvp);
     });
 
-    it('shows a player their own peer breakdown once 4+ people rated them', async () => {
+    it('shows the peer breakdown to the organizer once 4+ people rated, and never to the player', async () => {
         const me = (await request(app).get('/api/me').set(auth('p1'))).body;
-        expect(me.player.peer.raterCount).toBe(4);
-        expect(me.player.peer.attrs.pace).toBe(80);
-        expect(me.player.provisional).toBe(false);
-    });
-});
-
-describe('Organizer adjustment', () => {
-    it('needs a reason, is capped at ±5, and is logged', async () => {
-        const id = people.p4.playerId;
-        expect((await request(app).put(`/api/organizer/players/${id}/adjustment`).set(auth('boss')).send({ value: 3 })).status).toBe(400);
-        expect((await request(app).put(`/api/organizer/players/${id}/adjustment`).set(auth('boss')).send({ value: 9, reason: 'new_player' })).status).toBe(400);
-        const ok = await request(app).put(`/api/organizer/players/${id}/adjustment`).set(auth('boss')).send({ value: 3, reason: 'new_player' });
-        expect(ok.status).toBe(200);
-        expect(ok.body.adjustmentLog[0]).toMatchObject({ value: 3, reason: 'new_player' });
-
-        const mine = (await request(app).get('/api/me').set(auth('p4'))).body;
-        expect(mine.player.adjustment).toBe(3);
-        expect(JSON.stringify(mine)).not.toContain('new_player');
+        expect(me.player.peer).toBeUndefined();
+        expect(me.player.overall).toBeUndefined();
+        expect(me.player.style).toBeTruthy();
+        const row = (await request(app).get('/api/organizer/overview').set(auth('boss'))).body.members.find(m => m._id === people.p1.playerId);
+        expect(row.peer.raterCount).toBe(4);
+        expect(row.peer.attrs.pace).toBe(80);
+        expect(row.provisional).toBe(false);
     });
 });
 

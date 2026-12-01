@@ -1,3 +1,4 @@
+import { popupGuard } from './core/popup.service';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { AuthService } from './core/auth.service';
@@ -21,7 +22,7 @@ const signedOut: CanActivateFn = route => (inject(AuthService).isLoggedIn()
 const organizer: CanActivateFn = () => (inject(AuthService).isOrganizer() ? true : inject(Router).createUrlTree(['/home']));
 
 /** Screens load on demand, so the first load on a phone stays small. */
-export const routes: Routes = [
+const screens: Routes = [
   { path: 'login', canActivate: [signedOut], loadComponent: () => import('./features/auth/login.page').then(m => m.LoginPage) },
   { path: 'join/:code', canActivate: [signedOut], loadComponent: () => import('./features/auth/join.page').then(m => m.JoinPage) },
   { path: 'forgot', canActivate: [signedOut], loadComponent: () => import('./features/auth/forgot.page').then(m => m.ForgotPage) },
@@ -35,8 +36,12 @@ export const routes: Routes = [
   { path: 'squad/:id', canActivate: [signedIn], loadComponent: () => import('./features/squad/player.page').then(m => m.PlayerPage) },
   { path: 'vote', canActivate: [signedIn], loadComponent: () => import('./features/polls/polls.component').then(m => m.PollsComponent) },
   { path: 'me', canActivate: [signedIn], loadComponent: () => import('./features/me/me.page').then(m => m.MePage) },
+  { path: 'organizer/report/:id', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/report.page').then(m => m.ReportPage) },
   { path: 'organizer', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/organizer.page').then(m => m.OrganizerPage) },
 
   { path: '', pathMatch: 'full', redirectTo: 'home' },
   { path: '**', redirectTo: 'home' }
 ];
+
+/** On every screen, Back first closes an open pop-up. */
+export const routes: Routes = screens.map(route => (route.redirectTo === undefined ? { ...route, canDeactivate: [popupGuard] } : route));

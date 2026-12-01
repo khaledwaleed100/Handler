@@ -40,6 +40,9 @@ const userSchema = new mongoose.Schema({
         emailNotifications: { type: Boolean, default: true }
     },
 
+    // This person's private nicknames for other players: playerId → name.
+    aliases: { type: Map, of: String },
+
     // Organizer's starred players (regulars), shown first when building a match.
     favoritePlayers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Player' }],
 
@@ -57,6 +60,8 @@ const userSchema = new mongoose.Schema({
 
     pushSubscriptions: { type: [pushSubscriptionSchema], default: [], select: false }
 }, { timestamps: true });
+
+userSchema.index({ role: 1 }); // finding the organizer
 
 const BCRYPT_ROUNDS = 12;
 

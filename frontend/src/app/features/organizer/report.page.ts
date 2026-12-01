@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { Api } from '../../core/api.service';
+import { I18n, TPipe } from '../../core/i18n/i18n.service';
+import { PlayerReport, ReportEntry } from '../../core/models';
+import { Ui } from '../../core/ui.service';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
+import { CharacterComponent } from '../../shared/ui/character.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton.component';
+
+/** Organizer only: why a player's rating went up or down, match by match. Printable as a PDF. */
+@Component({
+  selector: 'app-report',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgClass, RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent],
+  template: `
+    <div class="page report">
+      <header class="no-print mb-4 flex items-center gap-2">
+        <a routerLink="/organizer" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
+        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'report.title' | t }}</h1>
+        <button class="btn btn-sm btn-primary" [disabled]="!report()" (click)="print()"><app-icon name="download" [size]="18" /> {{ 'report.pdf' | t }}</button>
+      </header>
+
+      @if (report(); as r) {
+        <div class="card card-pad flex items-center gap-3">
+          <app-avatar [url]="r.player.avatarUrl" [name]="r.player.name" [size]="3.5" />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-xl font-black">{{ r.player.name }}</div>
+            <div class="text-sm muted">{{ ('style.' + r.player.style) | t }} · {{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
+            <div class="text-xs muted">{{ 'report.record' | t: { m: r.player.stats.matches, w: r.player.stats.wins, d: r.player.stats.draws, l: r.player.stats.losses } }}</div>
+          </div>
+          <app-character [style]="r.player.style" [size]="3.5" [level]="r.player.level" />
+          <div class="text-3xl font-black num">{{ r.player.overall }}</div>
+        </div>
+        <p class="hint">{{ 'report.about' | t }} {{ 'report.made' | t: { date: today } }}</p>
+
+        <div class="mt-3 flex flex-col gap-2">
+          @for (e of r.entries; track $index) {
+            <article class="card card-pad">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="truncate font-bold">{{ e.kind === 'level' ? ('report.youSet' | t: { n: e.level! }) : e.place }}</div>
+                  <div class="text-xs muted">{{ i18n.date(e.at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}</div>
+                </div>
+                @if (e.from !== undefined) {
+                  <span class="chip num" [ngClass]="e.to! > e.from ? 'chip-primary' : e.to! < e.from ? 'chip-danger' : ''" dir="ltr">
+                    {{ e.from }} → {{ e.to }} {{ e.to! > e.from ? '▲' : e.to! < e.from ? '▼' : '=' }}
+                  </span>
+                }
+              </div>
+              <ul class="mt-2 list-disc ps-5 text-sm">
+                @for (line of reasons(e); track $index) { <li>{{ line }}</li> }
+              </ul>
+            </article>
+          } @empty {
+            <p class="card card-pad text-center muted">{{ 'report.empty' | t }}</p>
+          }
+        </div>
+      } @else {
+        <app-skeleton kind="rows" [count]="5" />
+      }
+    </div>`
+})
+export class ReportPage implements OnInit {
+  private api = inject(Api);
+  private ui = inject(Ui);
+  i18n = inject(I18n);
+  id = input.required<string>();
+  report = signal<PlayerReport | null>(null);
+  readonly today = this.i18n.date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
+
+  async ngOnInit() {
+    try { this.report.set(await this.api.report(this.id())); } catch (err) { this.ui.error(err); }
+  }
+
+  print() { window.print(); }
+
+  /** Plain sentences explaining one entry. */
+  reasons(e: ReportEntry): string[] {
+    const t = (key: string, params?: Record<string, string | number>) => this.i18n.t('report.' + key, params);
+    if (e.kind === 'level') return [t('levelWhy')];
+    const lines = [t('result' + e.result, { score: e.score! })];
+    if (e.goals) lines.push(t('goals', { n: e.goals }));
+    if (e.mvp) lines.push(t('mvp'));
+    if (e.kind === 'earlier') return [...lines, t('earlier')];
+    const effect = e.resultEffect ?? 0;
+    if (effect) lines.push(t(effect > 0 ? 'resultUp' : 'resultDown', { n: Math.abs(effect) }));
+    if (e.peer?.changes.length) {
+      for (const c of e.peer.changes) {
+        lines.push(t(c.from === null ? 'peerNew' : c.to > c.from ? 'peerUp' : 'peerDown',
+          { skill: this.i18n.t('attr.' + c.skill), from: c.from ?? 0, to: c.to, n: e.peer.raters }));
+      }
+    } else {
+      lines.push(t('peerNone'));
+    }
+    if (e.from !== e.to && Math.abs(e.to! - e.from!) === 3) lines.push(t('capped'));
+    return lines;
+  }
+}

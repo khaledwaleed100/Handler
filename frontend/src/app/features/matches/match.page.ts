@@ -1,3 +1,4 @@
+import { publicName } from '../../core/util';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -263,19 +264,26 @@ export class MatchPage implements OnInit {
   async shareTeams() {
     const m = this.match()!;
     const p = this.players();
-    const avg = (ids: string[]) => ids.length ? Math.round(ids.reduce((s, id) => s + (p[id]?.overall ?? 60), 0) / ids.length) : 0;
-    const names = (ids: string[]) => ids.map(id => p[id]?.name ?? '?').join('، ').replace(/، /g, this.i18n.lang() === 'ar' ? '، ' : ', ');
+    // No ratings in what goes to the group, and everyone under their own name.
+    const names = (ids: string[]) => ids.map(id => (p[id] ? publicName(p[id]) : '?')).join(this.i18n.lang() === 'ar' ? '، ' : ', ');
     const when = this.i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const text = `⚽ ${m.place} · ${when}\n\n🔴 ${this.i18n.t('match.teamA')} (${avg(this.draftA())}): ${names(this.draftA())}\n🔵 ${this.i18n.t('match.teamB')} (${avg(this.draftB())}): ${names(this.draftB())}`;
+    const text = `⚽ ${m.place} · ${when}\n\n🔴 ${this.i18n.t('match.teamA')}: ${names(this.draftA())}\n🔵 ${this.i18n.t('match.teamB')}: ${names(this.draftB())}`;
 
     let files: File[] | undefined;
-    const el = this.pitch()?.el.nativeElement.querySelector('.pitch') as HTMLElement | null;
-    if (el) {
+    const pitch = this.pitch();
+    if (pitch) {
+      pitch.sharing.set(true);
       try {
-        const { toBlob } = await import('html-to-image');
-        const blob = await toBlob(el, { pixelRatio: 2, cacheBust: true });
-        if (blob) files = [new File([blob], 'teams.png', { type: 'image/png' })];
-      } catch { /* share text only */ }
+        await new Promise(resolve => setTimeout(resolve, 80)); // let the pitch redraw
+        const el = pitch.el.nativeElement.querySelector('.pitch') as HTMLElement | null;
+        if (el) {
+          const { toBlob } = await import('html-to-image');
+          const blob = await toBlob(el, { pixelRatio: 2, cacheBust: true });
+          if (blob) files = [new File([blob], 'teams.png', { type: 'image/png' })];
+        }
+      } catch { /* share text only */ } finally {
+        pitch.sharing.set(false);
+      }
     }
     await this.ui.share(text, files);
   }

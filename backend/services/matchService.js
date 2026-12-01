@@ -15,7 +15,7 @@ const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** "Tue 17 Nov, 20:00" in the group's time zone, for notifications and emails. */
 export const formatKickoff = (d) => new Date(d).toLocaleString('en-GB', {
-    weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: process.env.TZ_DISPLAY || 'Africa/Cairo'
+    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: process.env.TZ_DISPLAY || 'Africa/Cairo'
 });
 
 /**

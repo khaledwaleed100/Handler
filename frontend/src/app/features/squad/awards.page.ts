@@ -1,18 +1,17 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { AwardPeriod, LeaderRow, Leaders } from '../../core/models';
 import { Ui } from '../../core/ui.service';
-import { shareCard } from '../../core/share-card';
+import { publicName } from '../../core/util';
 import { LiveService } from '../../core/services/live.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /**
- * Season awards: top scorers, Player of the Match wins and attendance, with a card to share.
- * The card has its own violet-and-silver look, apart from the match, week and month cards.
+ * Season awards: top scorers, Player of the Match wins and attendance, shared as a message.
  */
 @Component({
   selector: 'app-awards',
@@ -37,7 +36,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <p class="card card-pad text-center muted">{{ 'awards.empty' | t }}</p>
       } @else {
         @let d = shown()!;
-        <div #card class="relative overflow-hidden rounded-3xl p-5 text-white"
+        <div class="relative overflow-hidden rounded-3xl p-5 text-white"
              style="background: radial-gradient(120% 60% at 50% 0%, #4c3a8f 0%, #1d1846 45%, #0a0a1c 100%); border: 2px solid rgba(203,213,225,.45)">
           <div class="text-center">
             <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #c4b5fd">{{ groupName() }}</div>
@@ -61,8 +60,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
             </div>
           }
         </div>
-        <button class="btn btn-soft btn-block mt-3" [disabled]="sharing()" (click)="share()">
-          <app-icon name="share" [size]="18" /> {{ 'poll.shareCard' | t }}
+        <button class="btn btn-soft btn-block mt-3" (click)="share()">
+          <app-icon name="share" [size]="18" /> {{ 'awards.share' | t }}
         </button>
       }
     </div>`
@@ -77,8 +76,6 @@ export class AwardsPage implements OnInit {
   /** Only the figures for the period that is selected. */
   shown = computed(() => (this.loaded()?.period === this.period() ? this.loaded() : null));
   groupName = signal('');
-  sharing = signal(false);
-  card = viewChild<ElementRef<HTMLElement>>('card');
 
   lists = computed(() => {
     const d = this.shown();
@@ -112,15 +109,19 @@ export class AwardsPage implements OnInit {
     }
   }
 
+  /** The table goes to the group as a message (the other awards are shared as pictures). */
   async share() {
     const d = this.shown();
     if (!d) return;
-    this.sharing.set(true);
-    try {
-      await shareCard(this.card()?.nativeElement ?? null, 'awards.png',
-        this.i18n.t('awards.shareText', { group: this.groupName(), period: this.i18n.t('awards.' + d.period) }), this.ui, this.i18n);
-    } finally {
-      this.sharing.set(false);
-    }
+    const sections = this.lists().filter(list => list.rows.length).map(list => {
+      const rows = list.rows.map((row, i) => {
+        const p = d.players[row.playerId];
+        const value = list.attendance ? this.i18n.t('awards.ofMatches', { n: row.value, total: d.totalMatches }) : row.value;
+        return `${i + 1}. ${p ? publicName(p) : '?'}: ${value}`;
+      });
+      return [`${list.icon} ${this.i18n.t(list.title)}`, ...rows].join('\n');
+    });
+    const heading = this.i18n.t('awards.shareText', { group: this.groupName(), period: this.i18n.t('awards.' + d.period) });
+    await this.ui.share([heading, ...sections].join('\n\n'));
   }
 }

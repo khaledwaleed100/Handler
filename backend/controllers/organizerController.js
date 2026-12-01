@@ -1,4 +1,7 @@
-import Player, { ADJUSTMENT_REASONS } from '../models/Player.js';
+import Player from '../models/Player.js';
+import RatingHistory from '../models/RatingHistory.js';
+import { LEVEL_OVERALL } from '../services/ratingService.js';
+import { playerReport } from '../services/reportService.js';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
 import Feedback from '../models/Feedback.js';
@@ -180,24 +183,33 @@ export const resetInvite = async (req, res) => {
     res.json(settingsView(s));
 };
 
-// @route PUT /api/organizer/players/:id/adjustment  { value: -5..5, reason }
-export const setAdjustment = async (req, res) => {
+// @route PUT /api/organizer/players/:id/level  { level: 1-5 | null }  — null releases the player
+export const setLevel = async (req, res) => {
     v.requireId(req.params.id, 'player');
     const player = await Player.findById(req.params.id);
     if (!player) throw httpError(404, 'Player not found');
 
-    const value = v.int(req.body?.value, { min: -5, max: 5, field: 'Adjustment', required: true });
-    const reason = value === 0 ? null : req.body?.reason;
-    if (value !== 0 && !ADJUSTMENT_REASONS.includes(reason)) throw httpError(400, 'Pick a reason');
-
-    player.adjustment = { value, reason, setAt: new Date(), matchesAtSet: player.stats.matches };
-    player.adjustmentLog.push({ value, reason: reason || undefined, at: new Date() });
-    if (player.adjustmentLog.length > 50) player.adjustmentLog = player.adjustmentLog.slice(-50);
+    const level = req.body?.level === null ? null : v.int(req.body?.level, { min: 1, max: 5, field: 'Level', required: true });
+    const from = player.overall;
+    player.lockedLevel = level;
+    player.adjustment = undefined; // a level replaces any older correction
+    if (level) player.overall = LEVEL_OVERALL[level];
+    // From here the next recalculation may move at most one step.
+    if (player.ratingAnchor?.key) player.ratingAnchor.base = player.overall;
     await player.save();
-    await recomputeStandings({ capChanges: false });
+    if (level) await RatingHistory.create({ player: player._id, kind: 'level', from, to: player.overall, level });
+    await recomputeStandings();
 
     const fresh = await Player.findById(player._id);
     res.json(organizerPlayer(fresh, await User.findById(fresh.user)));
+};
+
+// @route GET /api/organizer/players/:id/report  — why this player went up or down
+export const getReport = async (req, res) => {
+    v.requireId(req.params.id, 'player');
+    const player = await Player.findById(req.params.id);
+    if (!player) throw httpError(404, 'Player not found');
+    res.json(await playerReport(player));
 };
 
 // @route GET /api/organizer/favorites  — ids of the organizer's starred players
@@ -230,7 +242,7 @@ export const resolveDispute = async (req, res) => {
     entry.dispute.state = decision === 'accept' ? 'accepted' : 'rejected';
     entry.dispute.resolvedAt = new Date();
     await match.save();
-    if (match.status === 'completed') await recomputeStandings({ capChanges: false });
+    if (match.status === 'completed') await recomputeStandings();
 
     notifyPlayers([playerId], {
         title: decision === 'accept' ? 'Arrival time corrected ✅' : 'Arrival time kept',
@@ -250,6 +262,7 @@ export const removeMember = async (req, res) => {
 
     await Promise.all([
         PeerRating.deleteMany({ $or: [{ rater: player._id }, { ratee: player._id }] }),
+        RatingHistory.deleteMany({ player: player._id }),
         Preference.deleteOne({ player: player._id }),
         Preference.updateMany({}, { $pull: { with: player._id, avoid: player._id } }),
         Match.updateMany({ status: 'upcoming' }, { $pull: { rsvps: { player: player._id }, teamA: player._id, teamB: player._id } }),
@@ -258,7 +271,7 @@ export const removeMember = async (req, res) => {
     ]);
     await player.deleteOne();
     if (user) await user.deleteOne();
-    await recomputeStandings({ capChanges: false });
+    await recomputeStandings();
     res.json({ ok: true });
 };
 

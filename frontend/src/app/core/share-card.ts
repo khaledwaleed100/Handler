@@ -10,6 +10,7 @@ const BLANK_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAA
  */
 export const shareCard = async (el: HTMLElement | null, filename: string, text: string, ui: Ui, i18n: I18n) => {
   let file: File | undefined;
+  let reason = '';
   if (el) {
     try {
       const { toBlob } = await import('html-to-image');
@@ -17,8 +18,9 @@ export const shareCard = async (el: HTMLElement | null, filename: string, text: 
       if (blob) file = new File([blob], filename, { type: 'image/png' });
     } catch (err) {
       console.error('Card picture failed:', err);
+      reason = (err as Error)?.name || String((err as Event)?.type || '');
     }
-    if (!file) ui.toast(i18n.t('card.noPicture'), 'error', 5000);
+    if (!file) ui.toast(`${i18n.t('card.noPicture')}${reason ? ` (${reason})` : ''}`, 'error', 7000);
   }
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (file && nav.share && nav.canShare?.({ files: [file] })) {
@@ -34,6 +36,7 @@ export const shareCard = async (el: HTMLElement | null, filename: string, text: 
         if (again) await nav.share({ text, files: [file] }).catch(() => {});
         return;
       }
+      ui.toast(`${i18n.t('card.noShare')} (${name})`, 'error', 7000);
     }
   }
   if (file) {

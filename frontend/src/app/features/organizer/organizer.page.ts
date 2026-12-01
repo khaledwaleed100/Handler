@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { AdjustmentReason, GroupSettings, MemberView, OrganizerOverview } from '../../core/models';
+import { GroupSettings, MemberView, OrganizerOverview } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { whatsappLink } from '../../core/util';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
@@ -12,7 +12,6 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { LiveService } from '../../core/services/live.service';
 
-const REASONS: AdjustmentReason[] = ['injury_return', 'new_player', 'plays_differently'];
 const REPLIES_SEEN = 'repliesSeen';
 const lastSeenReplies = () => {
   try { return Number(localStorage.getItem(REPLIES_SEEN)) || 0; } catch { return 0; }
@@ -29,12 +28,9 @@ export class OrganizerPage implements OnInit, OnDestroy {
   ui = inject(Ui);
   i18n = inject(I18n);
 
-  readonly reasons = REASONS;
   data = signal<OrganizerOverview | null>(null);
   settings: Partial<GroupSettings> = {};
   open = signal<string | null>(null);
-  adjValue = signal(0);
-  adjReason = signal<AdjustmentReason | null>(null);
   busy = signal(false);
 
   inviteLink = computed(() => (this.data() ? `${location.origin}/join/${this.data()!.settings.inviteCode}` : ''));
@@ -157,14 +153,13 @@ export class OrganizerPage implements OnInit, OnDestroy {
   toggle(m: MemberView) {
     if (this.open() === m._id) { this.open.set(null); return; }
     this.open.set(m._id);
-    this.adjValue.set(m.adjustment);
-    this.adjReason.set(m.adjustmentReason);
   }
 
-  async saveAdjustment(m: MemberView) {
+  async setLevel(m: MemberView, level: number | null) {
     this.busy.set(true);
+    this.ui.haptic();
     try {
-      const updated = await this.api.setAdjustment(m._id, this.adjValue(), this.adjValue() === 0 ? null : this.adjReason());
+      const updated = await this.api.setLevel(m._id, level);
       this.data.update(d => (d ? { ...d, members: d.members.map(x => (x._id === m._id ? { ...updated, usage: x.usage, favorite: x.favorite } : x)) } : d));
       this.ui.toast(this.i18n.t('app.saved'));
     } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }

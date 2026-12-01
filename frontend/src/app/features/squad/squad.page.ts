@@ -32,8 +32,8 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         }
       </div>
       <div class="mb-4 flex gap-1.5">
-        @for (s of sorts; track s.key) {
-          <button class="chip" [class.chip-primary]="sort() === s.key" (click)="sort.set(s.key)">{{ s.label | t }}</button>
+        @for (s of sorts(); track s.key) {
+          <button class="chip" [class.chip-primary]="order() === s.key" (click)="sort.set(s.key)">{{ s.label | t }}</button>
         }
       </div>
 
@@ -56,7 +56,7 @@ export class SquadPage implements OnInit {
   private api = inject(Api);
   private ui = inject(Ui);
   readonly positions = POSITIONS;
-  readonly sorts = [
+  private readonly allSorts = [
     { key: 'overall' as const, label: 'squad.sortOverall' },
     { key: 'goals' as const, label: 'squad.sortGoals' },
     { key: 'name' as const, label: 'squad.sortName' }
@@ -67,14 +67,18 @@ export class SquadPage implements OnInit {
   savedAt = signal<number | null>(null);
   query = signal('');
   pos = signal<Position | null>(null);
-  sort = signal<'overall' | 'goals' | 'name'>('overall');
+  sort = signal<'overall' | 'goals' | 'name' | null>(null);
+  private hasNumbers = computed(() => this.players().some(p => p.overall !== undefined));
+  /** Names by default; the organizer starts with the rating. */
+  order = computed(() => this.sort() ?? (this.hasNumbers() ? 'overall' : 'name'));
+  sorts = computed(() => this.allSorts.filter(s => s.key !== 'overall' || this.hasNumbers()));
 
   shown = computed(() => {
     const q = this.query().trim().toLowerCase();
     const list = this.players().filter(p => (!this.pos() || p.position === this.pos()) && (!q || p.name.toLowerCase().includes(q)));
-    const by = this.sort();
+    const by = this.order();
     return [...list].sort((a, b) =>
-      by === 'name' ? a.name.localeCompare(b.name) : by === 'goals' ? b.stats.goals - a.stats.goals || b.overall - a.overall : b.overall - a.overall);
+      by === 'name' ? a.name.localeCompare(b.name) : by === 'goals' ? b.stats.goals - a.stats.goals || a.name.localeCompare(b.name) : (b.overall ?? 0) - (a.overall ?? 0));
   });
 
   readonly reload = () => this.load();

@@ -9,31 +9,11 @@
   @if (player(); as p) {
     <app-player-card [player]="p" variant="full" class="block rise" />
 
-    <!-- How the rating is made -->
-    <h2 class="section-title">{{ 'me.ratingHow' | t }}</h2>
-    <div class="card card-pad">
-      <div class="mb-3 flex flex-wrap gap-2 text-xs font-bold">
-        <span class="chip">◻ {{ 'me.fromSelf' | t }}</span>
-        <span class="chip chip-primary">■ {{ p.peer ? ('me.fromPeers' | t: { n: p.peer.raterCount }) : ('me.fromPeers' | t: { n: 0 }) }}</span>
-        <span class="chip">📈 {{ 'me.fromResults' | t }}: <b class="num">{{ p.resultsSkill }}</b></span>
-      </div>
-      @for (row of breakdown(); track row.key) {
-        <div class="mb-2.5">
-          <div class="mb-1 flex justify-between text-sm">
-            <span class="font-semibold">{{ ('attr.' + row.key) | t }}</span>
-            <b class="num">{{ row.final }}</b>
-          </div>
-          <div class="relative h-2 rounded-full" style="background: var(--bg-sunk)">
-            <div class="absolute inset-y-0 start-0 rounded-full border-2 border-dashed" style="border-color: var(--text-muted)" [style.width.%]="row.self"></div>
-            @if (row.peer !== null) {
-              <div class="absolute inset-y-0 start-0 rounded-full opacity-80" style="background: var(--primary)" [style.width.%]="row.peer"></div>
-            }
-          </div>
-        </div>
-      }
-      @if (!p.peer) { <p class="hint">🔒 {{ 'me.peersPending' | t }}</p> }
-      @if (p.adjustment) { <p class="hint">{{ 'me.adjustment' | t: { n: (p.adjustment > 0 ? '+' : '') + p.adjustment } }}</p> }
-    </div>
+    @if (p.rising) { <p class="card card-pad mt-3 flex items-center gap-3 font-bold pop"><span class="text-2xl">🚀</span> {{ 'me.rising' | t }}</p> }
+    <p class="hint">{{ 'me.characterHint' | t }}</p>
+    @if (p.myLevel) {
+      <p class="hint"><b>{{ 'me.level' | t }}: {{ ('level.' + p.myLevel) | t }}</b> · {{ 'me.levelHint' | t }}</p>
+    }
 
     <!-- Punctuality -->
     <h2 class="section-title" id="punctuality">{{ 'me.punctuality' | t }}</h2>
@@ -121,11 +101,6 @@
           }
         </div>
       </div>
-      <details class="mb-4">
-        <summary class="cursor-pointer py-2 text-sm font-bold">{{ 'me.selfRating' | t }}</summary>
-        <p class="hint mb-3">{{ 'auth.selfHint' | t }}</p>
-        <app-self-rating [(value)]="selfRating" [position]="position()" />
-      </details>
       <button class="btn btn-primary btn-block" [disabled]="busy()" (click)="saveProfile()">{{ 'app.save' | t }}</button>
     </div>
 
@@ -202,7 +177,7 @@
 
 <!-- Player picker for preferences -->
 @if (pickerFor(); as list) {
-  <div class="sheet-backdrop" (click)="pickerFor.set(null)">
+  <div class="sheet-backdrop" appSheet (dismiss)="pickerFor.set(null)" (click)="pickerFor.set(null)">
     <div class="sheet" (click)="$event.stopPropagation()">
       <div class="sheet-handle"></div>
       <h2 class="mb-1 text-lg font-black">{{ (list === 'with' ? 'me.playWith' : 'me.avoid') | t: { n: list === 'with' ? prefs()!.maxWith : prefs()!.maxAvoid } }}</h2>

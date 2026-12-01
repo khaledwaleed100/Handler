@@ -18,6 +18,7 @@ import { formatKickoff, rsvpLists } from './matchService.js';
 import { notifyEveryone, notifyPlayers, notifyUsers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 import { sendDueReplyAlerts } from './activityService.js';
+import { importGooglePhotos } from './photoService.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -149,6 +150,7 @@ export const runDueJobs = async ({ force = false } = {}) => {
             const reminders = await sendDueReminders();
             const results = await sendResultReminders();
             const replies = await sendDueReplyAlerts();
+            if (await importGooglePhotos()) broadcast('players');
             return { spawned, reminders, results, replies };
         } catch (err) {
             console.error('Scheduled jobs failed:', err.message);

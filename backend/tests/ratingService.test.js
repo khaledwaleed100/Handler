@@ -1,7 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
 import {
     aggregatePeerRatings, assignRatings, computeRatings, eloDeltas, eloToSkill, hasConcern,
-    robustMean, stepTowards, tapToAttr, MIN_RATERS
+    levelOf, robustMean, stepTowards, tapToAttr, MIN_RATERS
 } from '../services/ratingService.js';
 
 const allScores = (s) => ({ pace: s, attack: s, passing: s, defence: s, physical: s });
@@ -127,8 +127,20 @@ describe('computeRatings', () => {
         expect(faded.overall).toBe(none.overall);
     });
 
-    it('outfield players are not rated up by goalkeeping', () => {
-        expect(computeRatings({ position: 'FWD', selfRating: maxSelf }).attrs.goalkeeping).toBeLessThanOrEqual(60);
+    it('team results are only a fifth of the rating, so teammates\' ratings decide', () => {
+        const peer = (tap) => ({ attrs: Object.fromEntries(['pace', 'attack', 'passing', 'defence', 'physical', 'goalkeeping'].map(a => [a, tapToAttr(tap)])), raterCount: 10 });
+        const settled = (tap, elo = 1000) => computeRatings({ peer: peer(tap), elo, matches: 20 }).overall;
+        // Where a player settles when everyone always gives the same taps and results are average.
+        expect(settled(3)).toBe(64);
+        expect(settled(4)).toBe(76);
+        expect(settled(5)).toBe(88);
+        expect([settled(2), settled(3), settled(4), settled(5)].map(levelOf)).toEqual([1, 3, 4, 5]);
+        // A long losing streak (Elo 800) costs a player rated "good" at most 5 points.
+        expect(settled(4) - settled(4, 800)).toBe(5);
+    });
+
+    it('counts goalkeeping for everyone: five-a-side players do all jobs', () => {
+        expect(computeRatings({ position: 'FWD', selfRating: maxSelf }).attrs.goalkeeping).toBe(80);
     });
 });
 

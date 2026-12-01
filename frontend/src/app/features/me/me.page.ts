@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, Lang, TPipe } from '../../core/i18n/i18n.service';
-import { AttendanceRecord, Attributes, OUTFIELD_ATTRIBUTES, POSITIONS, Position, Preferences, PublicPlayer } from '../../core/models';
+import { AttendanceRecord, POSITIONS, Position, Preferences, PublicPlayer } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { ThemeService, Theme } from '../../core/theme.service';
 import { PushService, isIos } from '../../core/services/push.service';
@@ -14,14 +14,14 @@ import { shrinkPhoto } from '../../core/image';
 import { InstallGuideComponent } from '../../shared/ui/install-guide.component';
 import { PwaService } from '../../core/services/pwa.service';
 import { PlayerCardComponent } from '../../shared/ui/player-card.component';
-import { SelfRatingComponent } from '../../shared/ui/self-rating.component';
+import { SheetDirective } from '../../core/popup.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, SelfRatingComponent, AvatarComponent, IconComponent, InstallGuideComponent],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -34,7 +34,6 @@ export class MePage implements OnInit {
   pwa = inject(PwaService);
 
   readonly positions = POSITIONS;
-  readonly outfield = OUTFIELD_ATTRIBUTES;
 
   attendance = signal<AttendanceRecord[]>([]);
   prefs = signal<Preferences | null>(null);
@@ -51,7 +50,6 @@ export class MePage implements OnInit {
   name = signal('');
   phone = signal('');
   position = signal<Position>('MID');
-  selfRating = signal<Attributes>({ pace: 60, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 50 });
   feedbackText = '';
 
   player = computed(() => this.auth.player());
@@ -62,17 +60,6 @@ export class MePage implements OnInit {
     if (!r) return null;
     const total = r.onTime + r.late + r.noShow;
     return total ? { a: r.onTime, b: total } : null;
-  });
-  /** Rows for "how your rating is made". */
-  breakdown = computed(() => {
-    const p = this.player();
-    if (!p) return [];
-    return this.outfield.map(k => ({
-      key: k,
-      self: p.selfRating?.[k] ?? 60,
-      peer: p.peer?.attrs?.[k] ?? null,
-      final: p.attrs?.[k] ?? 60
-    }));
   });
 
   constructor() {
@@ -87,7 +74,6 @@ export class MePage implements OnInit {
       this.name.set(u.name);
       this.phone.set(u.phone);
       this.position.set(p.position);
-      this.selfRating.set({ ...p.selfRating });
     }
     this.push.refreshState();
     const [att, prefs, squad] = await Promise.allSettled([this.api.myAttendance(), this.api.preferences(), this.api.players()]);
@@ -141,7 +127,7 @@ export class MePage implements OnInit {
   async saveProfile() {
     this.busy.set(true);
     try {
-      const me = await this.api.updateMe({ name: this.name().trim(), phone: this.phone().trim(), position: this.position(), selfRating: this.selfRating() });
+      const me = await this.api.updateMe({ name: this.name().trim(), phone: this.phone().trim(), position: this.position() });
       this.auth.applyMe(me);
       this.ui.toast(this.i18n.t('app.saved'));
     } catch (err) {

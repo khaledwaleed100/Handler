@@ -24,13 +24,28 @@ const FULL_PEER_RATERS = 6;
 export const MAX_STEP_PER_MATCH = 3;
 /** Ratings considered per player (most recent first). */
 export const PEER_WINDOW = 40;
+/**
+ * Share of the rating that comes from team results, once a player has 5 matches.
+ * Kept small: results are shared by the whole team, so they can't see the defender
+ * or the pass before the assist. Teammates' ratings carry the rest.
+ */
+export const RESULTS_SHARE = 0.2;
 
 const OUTFIELD = ['pace', 'attack', 'passing', 'defence', 'physical'];
-const POSITION_WEIGHTS = {
-    GK: { goalkeeping: 3, defence: 1, passing: 1, physical: 1, pace: 0.5, attack: 0 },
-    DEF: { defence: 2, physical: 1.5, pace: 1, passing: 1, attack: 0.5, goalkeeping: 0 },
-    MID: { passing: 2, pace: 1, attack: 1, defence: 1, physical: 1, goalkeeping: 0 },
-    FWD: { attack: 2, pace: 1.5, passing: 1, physical: 1, defence: 0.5, goalkeeping: 0 }
+
+/** Levels the organizer can lock a player to, and the rating each one stands for. */
+export const LEVEL_OVERALL = { 1: 50, 2: 58, 3: 65, 4: 73, 5: 82 };
+export const levelOf = (overall) => (overall < 55 ? 1 : overall < 62 ? 2 : overall < 69 ? 3 : overall < 77 ? 4 : 5);
+
+/** The character players see instead of numbers: their strongest skill. */
+const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };
+const USUAL_SKILL = { GK: 'goalkeeping', DEF: 'defence', MID: 'passing', FWD: 'attack' };
+export const styleOf = (attrs, position) => {
+    const value = (a) => attrs?.[a] ?? NEUTRAL;
+    const best = Math.max(...ATTRIBUTES.map(value));
+    // A tie goes to the skill that matches where they like to play.
+    const usual = USUAL_SKILL[position] || 'passing';
+    return STYLE_OF_SKILL[value(usual) === best ? usual : ATTRIBUTES.find(a => value(a) === best)];
 };
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -160,27 +175,17 @@ export const eloDeltas = ({ teamA, teamB, scoreA, scoreB, eloOf, matchesOf }) =>
 
 // ── Putting it together ───────────────────────────────────────────────────
 
-/** Weighted average of attributes for a position. */
-export const positionScore = (attrs, position) => {
-    const w = POSITION_WEIGHTS[position] || POSITION_WEIGHTS.MID;
-    let sum = 0;
-    let wSum = 0;
-    for (const a of ATTRIBUTES) {
-        if (!w[a]) continue;
-        sum += attrs[a] * w[a];
-        wSum += w[a];
-    }
-    return wSum ? sum / wSum : NEUTRAL;
-};
+/** Everyone plays everywhere in five-a-side, so all six skills count equally. */
+export const skillScore = (attrs) => ATTRIBUTES.reduce((sum, a) => sum + attrs[a], 0) / ATTRIBUTES.length;
 
 /**
  * Computes the target ratings for one player.
  *
- * input: { position, selfRating, peer: { attrs, raterCount }, elo, matches,
- *          adjustment: { value, matchesAtSet } }
+ * input: { selfRating, peer: { attrs, raterCount }, elo, matches,
+ *          adjustment: { value, matchesAtSet } }   (adjustment: older organizer corrections, fading out)
  * returns: { attrs, overall, provisional }
  */
-export const computeRatings = ({ position, selfRating = {}, peer = {}, elo = ELO_START, matches = 0, adjustment = {} }) => {
+export const computeRatings = ({ selfRating = {}, peer = {}, elo = ELO_START, matches = 0, adjustment = {} }) => {
     const raterCount = peer.raterCount || 0;
     const peerWeight = clamp(raterCount / FULL_PEER_RATERS, 0, 1);
 
@@ -192,11 +197,9 @@ export const computeRatings = ({ position, selfRating = {}, peer = {}, elo = ELO
         attrs[a] = Math.round(peerValue == null ? selfEffective : peerWeight * peerValue + (1 - peerWeight) * selfEffective);
         attrs[a] = clamp(attrs[a], 1, 99);
     }
-    // Outfield players don't get judged on goalkeeping, and keepers mostly on it.
-    if (position !== 'GK') attrs.goalkeeping = Math.min(attrs.goalkeeping, NEUTRAL);
 
-    const eloWeight = 0.4 * clamp(matches / 5, 0, 1);
-    const base = (1 - eloWeight) * positionScore(attrs, position) + eloWeight * eloToSkill(elo);
+    const eloWeight = RESULTS_SHARE * clamp(matches / 5, 0, 1);
+    const base = (1 - eloWeight) * skillScore(attrs) + eloWeight * eloToSkill(elo);
 
     const sinceAdjust = matches - (adjustment.matchesAtSet || 0);
     const adj = (adjustment.value || 0) * clamp(1 - sinceAdjust / 5, 0, 1);

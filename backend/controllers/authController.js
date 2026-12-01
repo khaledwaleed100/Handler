@@ -136,7 +136,7 @@ export const register = async (req, res) => {
         await user.deleteOne();
         throw err;
     }
-    await recomputeStandings({ capChanges: false });
+    await recomputeStandings();
 
     const accessToken = await startSession(res, user);
     res.status(201).json({ accessToken, ...(await meView(user, await Player.findOne({ user: user._id }))) });
@@ -372,7 +372,7 @@ export const googleComplete = async (req, res) => {
         await user.deleteOne();
         throw err;
     }
-    await recomputeStandings({ capChanges: false });
+    await recomputeStandings();
 
     const accessToken = await startSession(res, user);
     res.status(201).json({ accessToken, ...(await meView(user, await Player.findOne({ user: user._id }))) });

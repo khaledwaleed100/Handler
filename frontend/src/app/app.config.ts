@@ -1,5 +1,5 @@
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withRouterConfig, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { ActivatedRouteSnapshot } from '@angular/router';
@@ -24,6 +24,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
+      // Keeps the history right when Back only closes a pop-up.
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
       withViewTransitions({
         skipInitialTransition: true,
         // Slide direction: deeper = forward, shallower = back, between tabs = cross-fade.
@@ -44,7 +46,9 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       return inject(AuthService).restore();
     }),
-    provideServiceWorker('ngsw-worker.js', {
+    // The version in the address changes when the security rules do: an installed phone keeps the
+    // rules its worker was installed with, which blocked photos on shared cards.
+    provideServiceWorker('ngsw-worker.js?rules=2', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000'
     })

@@ -8,8 +8,9 @@
 import Player from '../models/Player.js';
 import Match from '../models/Match.js';
 import PeerRating from '../models/PeerRating.js';
+import RatingHistory from '../models/RatingHistory.js';
 import {
-    ELO_START, PEER_WINDOW, aggregatePeerRatings, computeRatings, eloDeltas, hasConcern, stepTowards
+    ELO_START, LEVEL_OVERALL, PEER_WINDOW, RESULTS_SHARE, levelOf, aggregatePeerRatings, computeRatings, eloDeltas, hasConcern, stepTowards
 } from './ratingService.js';
 
 const emptyState = () => ({
@@ -20,11 +21,14 @@ const emptyState = () => ({
     playedMatches: []
 });
 
+/** Identifies "the latest match a player has played": the rating may take one step per value. */
+export const anchorKey = (playedMatches) => (playedMatches.length ? `${playedMatches.length}:${playedMatches[playedMatches.length - 1]}` : null);
+
 /**
- * @param {object} opts
- * @param {boolean} opts.capChanges  limit how far the visible overall moves (after matches)
+ * Safe to call any number of times: a player's rating moves at most MAX_STEP_PER_MATCH from
+ * where it was when their latest match was first counted.
  */
-export const recomputeStandings = async ({ capChanges = true } = {}) => {
+export const recomputeStandings = async () => {
     const players = await Player.find();
     if (players.length === 0) return;
 
@@ -44,7 +48,12 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
             eloOf: id => get(id).elo,
             matchesOf: id => get(id).stats.matches
         });
-        for (const [id, d] of deltas) get(id).elo += d;
+        for (const [id, d] of deltas) {
+            const s = get(id);
+            s.elo += d;
+            // What this result alone was worth in rating points (results count for up to RESULTS_SHARE).
+            s.lastResultEffect = Math.round((d / 8) * RESULTS_SHARE * Math.min(1, (s.stats.matches + 1) / 5) * 10) / 10;
+        }
 
         const result = (id, onA) => {
             if (scoreA === scoreB) return 'D';
@@ -112,6 +121,7 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
     }
     const peer = aggregatePeerRatings([...recentByRatee.values()].flat());
 
+    const history = [];
     const ops = players.map(p => {
         const id = String(p._id);
         const s = get(id);
@@ -130,8 +140,36 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
             adjustment: p.adjustment
         });
 
-        // New players (no matches yet) jump straight to their target.
-        const overall = capChanges && s.stats.matches > 0 ? stepTowards(p.overall ?? target.overall, target.overall) : target.overall;
+        // New players (no matches yet) jump straight to their target. Everyone else takes one
+        // step per match, measured from where they stood when that match was first counted.
+        const key = anchorKey(s.playedMatches);
+        const saved = p.ratingAnchor?.key ? p.ratingAnchor : null;
+        const anchor = !key ? null : saved?.key === key ? saved : {
+            key,
+            base: p.overall ?? target.overall,
+            peer: p.peer?.attrs?.toObject ? p.peer.attrs.toObject() : { ...(p.peer?.attrs || {}) }
+        };
+        let overall = anchor ? stepTowards(anchor.base, target.overall) : target.overall;
+        if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
+        const year = new Date().getUTCFullYear();
+        const levelNow = levelOf(overall);
+        const bestLevel = { year, level: p.bestLevel?.year === year ? Math.max(p.bestLevel.level || 0, levelNow) : levelNow };
+
+        // A locked player's rating isn't moved by matches, so their past lines stay as they were.
+        if (anchor && !p.lockedLevel) {
+            const match = s.playedMatches[s.playedMatches.length - 1];
+            history.push({
+                updateOne: {
+                    filter: { player: p._id, match, kind: 'match' },
+                    update: {
+                        $set: { to: overall, resultEffect: s.lastResultEffect || 0, peer: { before: anchor.peer, after: agg.attrs, raters: agg.raterCount } },
+                        // Where the match started is written once and never rewritten.
+                        $setOnInsert: { from: anchor.base, at: new Date() }
+                    },
+                    upsert: true
+                }
+            });
+        }
 
         return {
             updateOne: {
@@ -146,6 +184,10 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
                         'peer.raterCount': agg.raterCount,
                         attrs: target.attrs,
                         overall,
+                        ratingAnchor: anchor || { key: null, base: overall, peer: {} },
+                        // Drives the private "you're on the up" cheer; there is no "going down".
+                        rising: !!anchor && overall > anchor.base,
+                        bestLevel,
                         provisional: target.provisional,
                         concernFlag: hasConcern(recent)
                     }
@@ -155,4 +197,5 @@ export const recomputeStandings = async ({ capChanges = true } = {}) => {
     });
 
     await Player.bulkWrite(ops);
+    if (history.length) await RatingHistory.bulkWrite(history);
 };
