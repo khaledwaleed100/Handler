@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { publicName } from '../../core/util';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
@@ -23,7 +26,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent],
+  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -98,10 +101,11 @@ export class MatchPage implements OnInit {
   unanswered = computed(() => {
     const m = this.match();
     if (!m) return [];
-    const answered = new Set([...m.rsvp.confirmed, ...m.rsvp.waitlist, ...m.rsvp.maybe, ...m.rsvp.out]);
+    const answered = new Set([...m.rsvp.confirmed, ...m.rsvp.waitlist, ...m.rsvp.out]);
     const fav = this.favorites();
     return this.squad().filter(p => !answered.has(p._id)).sort((a, b) => Number(fav.has(b._id)) - Number(fav.has(a._id)));
   });
+  unansweredPages = new Paged(() => this.unanswered());
   favoriteUnanswered = computed(() => this.unanswered().filter(p => this.favorites().has(p._id)));
   /** How many a reminder would reach (not yourself). */
   remindable = computed(() => this.unanswered().filter(p => p._id !== this.me()).length);

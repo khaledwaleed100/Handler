@@ -183,25 +183,25 @@ describe('Match week', () => {
         matchId = res.body._id;
     });
 
-    it('fills 10 spots and refuses an 11th "in" (no waitlist)', async () => {
+    it('fills 10 spots and puts the 11th on the waitlist', async () => {
         for (const key of ['boss', ...Array.from({ length: 9 }, (_, i) => `p${i}`)]) {
             expect((await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth(key)).send({ status: 'in' })).status).toBe(200);
         }
         const res = await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth('p9')).send({ status: 'in' });
-        expect(res.status).toBe(409);
-        // "Maybe" is still fine, and the organizer can't squeeze someone in either, or shrink the match.
-        expect((await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth('p9')).send({ status: 'maybe' })).status).toBe(200);
-        expect((await request(app).post(`/api/matches/${matchId}/roster`).set(auth('boss')).send({ playerId: people.p9.playerId, status: 'in' })).status).toBe(409);
+        expect(res.body.myPlace).toBe('waitlist');
+        // "Maybe" is gone, and the match can't be made smaller than the players already in.
+        expect((await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth('p9')).send({ status: 'maybe' })).status).toBe(400);
         expect((await request(app).put(`/api/matches/${matchId}`).set(auth('boss')).send({ capacity: 8 })).status).toBe(400);
         const match = (await request(app).get(`/api/matches/${matchId}`).set(auth('p9'))).body;
         expect(match.rsvp.confirmed).toHaveLength(10);
-        expect(match.rsvp.waitlist).toHaveLength(0);
+        expect(match.rsvp.waitlist).toEqual([people.p9.playerId]);
     });
 
-    it('opens a spot when someone drops out, and records the late drop-out', async () => {
+    it('gives the spot to the first on the waitlist when someone drops out, and records the late drop-out', async () => {
         await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth('p8')).send({ status: 'out' });
-        const res = await request(app).post(`/api/matches/${matchId}/rsvp`).set(auth('p9')).send({ status: 'in' });
+        const res = await request(app).get(`/api/matches/${matchId}`).set(auth('p9'));
         expect(res.body.myPlace).toBe('confirmed');
+        expect(res.body.rsvp.waitlist).toEqual([]);
         expect(JSON.stringify(res.body)).not.toContain('lateDrops');
     });
 

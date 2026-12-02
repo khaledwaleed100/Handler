@@ -49,7 +49,7 @@ for (const [i, [name, position, level]] of people.entries()) {
     const user = new User({ email, name: `${name} ${['Waleed', 'Hany', 'Adel', 'Samir', 'Fathy', 'Nabil'][i % 6]}`, phone: `+20 10 ${1000000 + i * 7919}`, role: i === 0 ? 'organizer' : 'member', contactConsentAt: new Date() });
     await user.setPassword('demo1234');
     await user.save();
-    const self = { pace: level, attack: level, passing: level, defence: level, physical: level, goalkeeping: position === 'GK' ? level : 40 };
+    const self = { pace: level, attack: level, passing: level, defence: level, physical: level, goalkeeping: 50 };
     players.push({ level, doc: await Player.create({ user: user._id, name: user.name, position, selfRating: self, attrs: self }) });
 }
 
@@ -96,7 +96,12 @@ next.setHours(20, 0, 0, 0);
 await Match.create({
     createdBy: players[0].doc.user, place: 'El Shams Club', kickoff: next, capacity: 10,
     rsvps: players.slice(0, 8).map((p, i) => ({ player: p.doc._id, status: 'in', at: new Date(Date.now() - (10 - i) * 3600e3) }))
-        .concat([{ player: players[10].doc._id, status: 'maybe', at: new Date() }])
+        .concat([{ player: players[10].doc._id, status: 'out', at: new Date() }])
+});
+// The week after: full, with one player on the waitlist.
+await Match.create({
+    createdBy: players[0].doc.user, place: 'Maadi Arena', kickoff: new Date(+next + 7 * day), capacity: 10,
+    rsvps: players.slice(1, 12).map((p, i) => ({ player: p.doc._id, status: 'in', at: new Date(Date.now() - (20 - i) * 3600e3) }))
 });
 
 await recomputeStandings();

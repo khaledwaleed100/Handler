@@ -9,10 +9,10 @@ import * as v from '../utils/validate.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
 import { matchListView, matchView, publicPlayer } from '../services/views.js';
 import {
-    checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp
+    checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
-import { sendReplyAlert } from '../services/activityService.js';
+import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js';
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
 import { ATTRIBUTES } from '../models/Player.js';
@@ -31,9 +31,28 @@ const requireUpcoming = (match) => {
     if (match.status !== 'upcoming') throw httpError(400, 'This match is not upcoming');
 };
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
-// @route GET /api/matches?scope=upcoming|past&before=<next>
+// @route GET /api/matches/calendar?from=<iso>&to=<iso>  — every match in a date range, in short
+export const calendar = async (req, res) => {
+    const from = v.date(req.query.from, 'start');
+    const to = v.date(req.query.to, 'end');
+    if (to <= from || to - from > 100 * 24 * 3600 * 1000) throw httpError(400, 'Invalid date range');
+    const matches = await Match.find({ kickoff: { $gte: from, $lt: to } }).sort({ kickoff: 1, _id: 1 })
+        .select('place kickoff status capacity rsvps score').lean();
+    const me = String(req.player?._id);
+    res.json(matches.map(m => {
+        const lists = rsvpLists(m);
+        return {
+            _id: String(m._id), place: m.place, kickoff: m.kickoff, status: m.status, capacity: m.capacity,
+            confirmed: lists.confirmed.length,
+            myPlace: lists.confirmed.includes(me) ? 'confirmed' : lists.waitlist.includes(me) ? 'waitlist' : null,
+            score: m.status === 'completed' ? m.score : null
+        };
+    }));
+};
+
+// @route GET /api/matches?scope=upcoming|past&page=1
 export const listMatches = async (req, res) => {
     await finalizeDueMatches();
     runDueJobs(); // in the background: reminders and emails must never slow a screen down
@@ -43,14 +62,11 @@ export const listMatches = async (req, res) => {
     const filter = past
         ? { $or: [{ status: { $in: ['completed', 'cancelled'] } }, { status: 'upcoming', kickoff: { $lte: now } }] }
         : { status: 'upcoming', kickoff: { $gt: now } };
-    // Past matches come a page at a time: `before` is the `next` value of the previous page.
-    const before = past && req.query.before ? v.date(req.query.before, 'page') : null;
-    const size = past ? PAGE_SIZE : 20;
-    const found = await Match.find(before ? { $and: [filter, { kickoff: { $lt: before } }] } : filter)
-        .sort({ kickoff: past ? -1 : 1 }).limit(size + 1);
-    const matches = found.slice(0, size);
-    const next = past && found.length > size ? matches[matches.length - 1].kickoff.toISOString() : null;
-    res.json({ ...(await matchListView(matches, viewer(req))), next });
+    const pages = Math.max(1, Math.ceil((await Match.countDocuments(filter)) / PAGE_SIZE));
+    const page = Math.min(pages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+    const order = past ? -1 : 1;
+    const matches = await Match.find(filter).sort({ kickoff: order, _id: order }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE);
+    res.json({ ...(await matchListView(matches, viewer(req))), page, pages });
 };
 
 // @route GET /api/matches/:id
@@ -68,12 +84,12 @@ export const markSeen = async (match, player) => {
 };
 
 const NOTIFY_KINDS = {
-    // "Are you in?": everyone who hasn't answered yet, plus the maybes.
+    // "Are you in?": everyone who hasn't answered yet.
     ask: (m, lists, all) => all.filter(id => ![...lists.confirmed, ...lists.waitlist, ...lists.out].includes(id)),
     // "Kick-off soon": confirmed players.
     soon: (m, lists) => lists.confirmed,
     // A nudge to those who haven't answered at all.
-    remind: (m, lists, all) => all.filter(id => ![...lists.confirmed, ...lists.waitlist, ...lists.maybe, ...lists.out].includes(id)),
+    remind: (m, lists, all) => all.filter(id => ![...lists.confirmed, ...lists.waitlist, ...lists.out].includes(id)),
     // Free message to everyone in the match (confirmed + waitlist).
     message: (m, lists) => [...lists.confirmed, ...lists.waitlist],
     // Full match details (place, time, map, teams) to everyone in the match.
@@ -172,20 +188,23 @@ export const createMatch = async (req, res) => {
 export const updateMatch = async (req, res) => {
     const match = await loadMatch(req.params.id);
     const fields = readMatchFields(req.body || {}, { partial: true });
-    const confirmed = rsvpLists(match).confirmed.length;
+    const before = rsvpLists(match);
+    const confirmed = before.confirmed.length;
     if (fields.capacity !== undefined && fields.capacity < confirmed) {
         throw httpError(400, `${confirmed} players are already in. Ask someone to drop out first.`);
     }
     Object.assign(match, fields);
     if (req.body?.cancelled === true && match.status === 'upcoming') {
         match.status = 'cancelled';
-        notifyPlayers(rsvpLists(match).confirmed, {
+        notifyPlayers([...before.confirmed, ...before.waitlist], {
             title: 'Match cancelled',
             body: `${match.place} · ${formatKickoff(match.kickoff)} is off.`,
             url: `/matches/${match._id}`
         }, { email: true }).catch(() => {});
     }
     await match.save();
+    // A bigger match lets people in from the waitlist.
+    alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));
 };
 
@@ -200,7 +219,10 @@ export const deleteMatch = async (req, res) => {
     res.json({ ok: true });
 };
 
-const RSVP_STATES = ['in', 'out', 'maybe'];
+const RSVP_STATES = ['in', 'out'];
+
+/** In the background: an alert must never slow a reply down. */
+const alertOrganizer = (job) => job.catch(err => console.error('Organizer alert failed:', err.message));
 
 // @route POST /api/matches/:id/rsvp  { status }
 export const rsvp = async (req, res) => {
@@ -209,8 +231,9 @@ export const rsvp = async (req, res) => {
     requireUpcoming(match);
     if (hasKickedOff(match)) throw httpError(400, 'Replies closed at kick-off');
     if (!RSVP_STATES.includes(req.body?.status)) throw httpError(400, 'Invalid reply');
-    await setRsvp(match, req.player._id, req.body.status);
-    sendReplyAlert(match._id).catch(err => console.error('Reply alert failed:', err.message)); // in the background
+    const change = await setRsvp(match, req.player._id, req.body.status);
+    alertOrganizer(sendChangeAlert(match, { playerId: req.player._id, ...change }));
+    alertOrganizer(sendReplyAlert(match._id));
     res.json(await matchView(match, viewer(req)));
 };
 
@@ -225,12 +248,15 @@ export const setRosterStatus = async (req, res) => {
     if (!(await Player.exists({ _id: playerId }))) throw httpError(404, 'Player not found');
 
     if (status === 'remove') {
+        const before = rsvpLists(match);
         match.rsvps = match.rsvps.filter(r => String(r.player) !== playerId);
         match.teamA = match.teamA.filter(p => String(p) !== playerId);
         match.teamB = match.teamB.filter(p => String(p) !== playerId);
         await match.save();
+        alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     } else {
-        await setRsvp(match, playerId, status, { byOrganizer: playerId !== String(req.player?._id) });
+        const { promoted } = await setRsvp(match, playerId, status, { byOrganizer: playerId !== String(req.player?._id) });
+        alertOrganizer(sendChangeAlert(match, { promoted })); // the organizer knows about the change itself
     }
     res.json(await matchView(match, viewer(req)));
 };

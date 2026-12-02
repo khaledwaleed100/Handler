@@ -209,6 +209,29 @@
 
   .divider { border-top: 1px solid var(--border); }
 
+  .pager-btn {
+    @apply inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-sm font-bold;
+    color: var(--text);
+  }
+  .pager-btn.on { background: var(--primary); color: #06210f; }
+  .pager-btn:disabled { opacity: .3; }
+
+  /* Calendar */
+  .cal-day { @apply relative flex h-12 flex-col items-center justify-center rounded-xl text-sm font-bold; }
+  .cal-day.other { opacity: .35; }
+  .cal-day.today { box-shadow: inset 0 0 0 2px var(--primary); }
+  .cal-day.on { background: var(--primary); color: #06210f; }
+  .cal-dots { @apply absolute bottom-1.5 flex gap-0.5; }
+  .cal-dots i, .cal-key i { @apply inline-block h-1.5 w-1.5 rounded-full; }
+  .cal-key { @apply inline-flex items-center gap-1.5; }
+  .cal-key i { @apply h-2 w-2; }
+  i.next { background: #22c55e; }
+  i.past { background: #94a3b8; }
+  i.off { background: #f43f5e; }
+  .cal-day.on i { box-shadow: 0 0 0 1px #06210f; }
+
+  @media screen { .off-page { display: none; } }
+
   /* Bottom sheet (phones) / centered dialog (desktop). */
   .sheet-backdrop {
     @apply fixed inset-0 z-50 flex items-end justify-center sm:items-center;

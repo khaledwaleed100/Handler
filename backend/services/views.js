@@ -47,7 +47,7 @@ export const publicPlayer = (doc, { numbers = false } = {}) => {
         name: p.name,
         position: p.position,
         avatarUrl: p.avatarUrl,
-        style: styleOf(p.attrs, p.position),
+        style: styleOf(p.attrs, p.position, p.peer),
         stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p),
@@ -125,8 +125,9 @@ const matchSummary = (m, viewer) => {
         status: m.status,
         // Replies closed and the match is history (result may still be missing).
         kickedOff: new Date(m.kickoff).getTime() <= Date.now(),
-        rsvp: lists,
-        myRsvp: myRsvp ? myRsvp.status : null,
+        // `maybe` stays as an empty list for installed copies of the app that still expect it.
+        rsvp: { ...lists, maybe: [] },
+        myRsvp: myRsvp && myRsvp.status !== 'maybe' ? myRsvp.status : null,
         myPlace: lists.confirmed.includes(me) ? 'confirmed' : lists.waitlist.includes(me) ? 'waitlist' : null,
         teamsPublished: m.teamsPublished,
         teamA: showTeams ? m.teamA.map(String) : [],

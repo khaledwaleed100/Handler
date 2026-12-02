@@ -80,7 +80,7 @@ export const getPolls = async (req, res) => {
     const polls = await Poll.find({ $or: [{ isActive: true }, { closedAt: { $gte: since } }] })
         .populate('candidates', CANDIDATE_FIELDS)
         .sort({ isActive: -1, createdAt: -1 })
-        .limit(10);
+        .limit(60);
 
     res.set('Cache-Control', 'no-cache');
     res.json(polls.map(p => serializePoll(p, req.user._id, isOrganizer(req))));

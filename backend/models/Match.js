@@ -4,8 +4,13 @@ const { ObjectId } = mongoose.Schema.Types;
 
 const rsvpSchema = new mongoose.Schema({
     player: { type: ObjectId, ref: 'Player', required: true },
+    // 'maybe' only exists in old replies: it counts as not answered.
     status: { type: String, enum: ['in', 'out', 'maybe'], required: true },
     at: { type: Date, default: Date.now },
+    // Where the player stood before changing their answer (null: first answer).
+    from: { type: String, enum: ['confirmed', 'waitlist', 'out', null], default: null },
+    // The organizer was already told about this answer on its own (a changed answer).
+    told: { type: Boolean, default: false },
     // Entered by the organizer for someone (so it isn't reported back to the organizer).
     byOrganizer: { type: Boolean, default: false }
 }, { _id: false });

@@ -1,5 +1,5 @@
 /**
- * Match lifecycle rules: replies (in / out / maybe), the waitlist, results,
+ * Match lifecycle rules: replies (in / out), the waitlist, results,
  * and the post-match rating round. No Express objects here.
  */
 import Match from '../models/Match.js';
@@ -8,7 +8,6 @@ import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
 import { recomputeStandings } from './standingsService.js';
 import { notifyPlayers } from './pushService.js';
-import { httpError } from '../utils/httpError.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -19,17 +18,35 @@ export const formatKickoff = (d) => new Date(d).toLocaleString('en-GB', {
 });
 
 /**
- * Who is confirmed, waiting, maybe or out. "In" replies beyond capacity go
- * on the waitlist in the order they replied.
+ * Who is confirmed, waiting or out. "In" replies beyond capacity go on the waitlist
+ * in the order they replied. Old "maybe" replies count as not answered.
  */
 export const rsvpLists = (match) => {
     const ins = match.rsvps.filter(r => r.status === 'in').sort((a, b) => new Date(a.at) - new Date(b.at));
     return {
         confirmed: ins.slice(0, match.capacity).map(r => String(r.player)),
         waitlist: ins.slice(match.capacity).map(r => String(r.player)),
-        maybe: match.rsvps.filter(r => r.status === 'maybe').map(r => String(r.player)),
         out: match.rsvps.filter(r => r.status === 'out').map(r => String(r.player))
     };
+};
+
+/** 'confirmed', 'waitlist', 'out', or null for no answer. */
+const placeOf = (lists, id) => ['confirmed', 'waitlist', 'out'].find(k => lists[k].includes(id)) || null;
+
+/**
+ * After replies or the size of a match changed: tells everyone who moved up from the waitlist.
+ * Returns their ids.
+ */
+export const tellPromoted = (match, before, exceptId = null) => {
+    const promoted = rsvpLists(match).confirmed.filter(p => before.waitlist.includes(p) && p !== exceptId);
+    if (promoted.length && match.status === 'upcoming' && !hasKickedOff(match)) {
+        notifyPlayers(promoted, {
+            title: "You're in! ⚽",
+            body: `A spot opened up for ${match.place}, ${formatKickoff(match.kickoff)}. You're off the waitlist.`,
+            url: `/matches/${match._id}`
+        }, { email: true }).catch(() => {});
+    }
+    return promoted;
 };
 
 /**
@@ -39,29 +56,23 @@ export const rsvpLists = (match) => {
 export const hasKickedOff = (match, now = Date.now()) => new Date(match.kickoff).getTime() <= now;
 
 /**
- * Sets a player's reply.
- * A full match takes no more "in" replies (there is no waitlist): someone has to drop out first. Records a "late drop-out" when a confirmed player
- * pulls out within 24 hours of kick-off, and tells whoever moves up from the
- * waitlist that they're in.
+ * Sets a player's reply. When the match is full, "in" means a place on the waitlist. Records a
+ * "late drop-out" when a confirmed player pulls out within 24 hours of kick-off, and tells
+ * whoever moves up from the waitlist that they're in.
+ * Returns what changed, for the organizer's alert: { from, to, promoted }.
  */
 export const setRsvp = async (match, playerId, status, { byOrganizer = false } = {}) => {
     const id = String(playerId);
     const before = rsvpLists(match);
-    const wasConfirmed = before.confirmed.includes(id);
+    const from = placeOf(before, id);
+    const wasConfirmed = from === 'confirmed';
 
     const existing = match.rsvps.find(r => String(r.player) === id);
-    if (status === 'in' && existing?.status !== 'in' && before.confirmed.length >= match.capacity) {
-        throw httpError(409, `This match is full (${match.capacity} players are in)`);
-    }
-    if (existing) {
-        if (existing.status !== status) {
-            existing.status = status;
-            existing.at = new Date(); // changing your mind puts you at the back of the queue
-            existing.byOrganizer = byOrganizer;
-        }
-    } else {
-        match.rsvps.push({ player: id, status, at: new Date(), byOrganizer });
-    }
+    if (existing?.status === status) return { from, to: from, promoted: [] };
+    // A changed answer is told to the organizer at once, a first answer in the grouped alert.
+    const reply = { status, at: new Date(), byOrganizer, from, told: from !== null && !byOrganizer };
+    if (existing) Object.assign(existing, reply); // changing your mind puts you at the back of the queue
+    else match.rsvps.push({ player: id, ...reply });
 
     const msToKickoff = new Date(match.kickoff) - Date.now();
     if (wasConfirmed && status !== 'in' && msToKickoff < LATE_DROP_WINDOW_MS && msToKickoff > -LATE_DROP_WINDOW_MS) {
@@ -76,16 +87,7 @@ export const setRsvp = async (match, playerId, status, { byOrganizer = false } =
 
     await match.save();
 
-    const after = rsvpLists(match);
-    const promoted = after.confirmed.filter(p => !before.confirmed.includes(p) && p !== id);
-    if (promoted.length) {
-        notifyPlayers(promoted, {
-            title: "You're in! ⚽",
-            body: `A spot opened up for ${match.place}.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
-    }
-    return after;
+    return { from, to: placeOf(rsvpLists(match), id), promoted: tellPromoted(match, before, id) };
 };
 
 /**

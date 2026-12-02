@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -14,12 +17,13 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent],
+  imports: [NgClass, RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page report">
       <header class="no-print mb-4 flex items-center gap-2">
         <a routerLink="/organizer" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
         <h1 class="page-title min-w-0 flex-1 truncate">{{ 'report.title' | t }}</h1>
+        <app-info topic="report" />
         <button class="btn btn-sm btn-primary" [disabled]="!report()" (click)="print()"><app-icon name="download" [size]="18" /> {{ 'report.pdf' | t }}</button>
       </header>
 
@@ -38,7 +42,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
         <div class="mt-3 flex flex-col gap-2">
           @for (e of r.entries; track $index) {
-            <article class="card card-pad">
+            <!-- Every line is there for the PDF; the screen shows one page of them. -->
+            <article class="card card-pad" [class.off-page]="!pager.items().includes(e)">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="truncate font-bold">{{ e.kind === 'level' ? ('report.youSet' | t: { n: e.level! }) : e.place }}</div>
@@ -58,6 +63,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
             <p class="card card-pad text-center muted">{{ 'report.empty' | t }}</p>
           }
         </div>
+        <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
       } @else {
         <app-skeleton kind="rows" [count]="5" />
       }
@@ -69,6 +75,7 @@ export class ReportPage implements OnInit {
   i18n = inject(I18n);
   id = input.required<string>();
   report = signal<PlayerReport | null>(null);
+  pager = new Paged(() => this.report()?.entries ?? []);
   readonly today = this.i18n.date(new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
 
   async ngOnInit() {

@@ -2,6 +2,7 @@
   <header class="mb-4 flex items-center gap-2">
     <a routerLink="/matches" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
     <h1 class="min-w-0 flex-1 truncate text-lg font-black">{{ match()?.place }}</h1>
+    <app-info topic="match" />
     @if (isOrg() && match(); as m) {
       @if (m.status === 'upcoming') {
         <button class="icon-btn" (click)="cancelMatch()" [attr.aria-label]="'match.cancelMatch' | t"><app-icon name="x" /></button>
@@ -195,13 +196,14 @@
                 @if (lastSent('remind'); as when) { <p class="hint !mt-0 mb-2">{{ when }}</p> }
               }
               <div class="card">
-                @for (p of unanswered(); track p._id) {
+                @for (p of unansweredPages.items(); track p._id) {
                   <div class="row-link !py-2">
                     <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="2.25" />
                     <span class="min-w-0 flex-1 truncate font-semibold">{{ p.name }}</span>
                     <span class="chip" [ngClass]="seenOf(p._id) ? 'chip-warn' : ''">{{ (seenOf(p._id) ? 'match.seen' : 'match.notSeen') | t }}</span>
                   </div>
                 }
+                <app-pager [page]="unansweredPages.page()" [pages]="unansweredPages.pages()" (go)="unansweredPages.go($event)" />
               </div>
             }
 
@@ -222,9 +224,8 @@
                   <option value="">{{ 'match.setStatus' | t }}…</option>
                   @for (p of unanswered(); track p._id) { <option [value]="p._id">{{ favorites().has(p._id) ? '★ ' : '' }}{{ p.name }}</option> }
                 </select>
-                <div class="mt-2 grid grid-cols-3 gap-2">
-                  <button class="btn btn-sm btn-primary" [disabled]="!addPick || busy()" (click)="addPlayer('in')">{{ 'home.in' | t }}</button>
-                  <button class="btn btn-sm btn-soft" [disabled]="!addPick || busy()" (click)="addPlayer('maybe')">{{ 'home.maybe' | t }}</button>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                  <button class="btn btn-sm btn-primary" [disabled]="!addPick || busy()" (click)="addPlayer('in')">{{ (m.rsvp.confirmed.length >= m.capacity ? 'home.joinWaitlist' : 'home.in') | t }}</button>
                   <button class="btn btn-sm btn-danger" [disabled]="!addPick || busy()" (click)="addPlayer('out')">{{ 'home.out' | t }}</button>
                 </div>
               </div>
@@ -353,12 +354,11 @@
   }
 </div>
 
-<!-- Reply lists: confirmed / waitlist / maybe / out -->
+<!-- Reply lists: confirmed / waitlist / out -->
 <ng-template #rsvpLists let-m="m" let-editable="editable">
   @for (group of [
     { key: 'confirmed', ids: m.rsvp.confirmed, label: 'match.confirmed' },
     { key: 'waitlist', ids: m.rsvp.waitlist, label: 'match.waitlist' },
-    { key: 'maybe', ids: m.rsvp.maybe, label: 'match.maybe' },
     { key: 'out', ids: m.rsvp.out, label: 'match.out' }
   ]; track group.key) {
     @if (group.ids.length) {
@@ -376,7 +376,6 @@
               <select class="input !min-h-0 !w-auto !py-1.5 text-sm" [ngModel]="group.key === 'confirmed' || group.key === 'waitlist' ? 'in' : group.key"
                       (ngModelChange)="setStatus(id, $event)" [attr.aria-label]="'match.setStatus' | t">
                 <option value="in">{{ 'home.in' | t }}</option>
-                <option value="maybe">{{ 'home.maybe' | t }}</option>
                 <option value="out">{{ 'home.out' | t }}</option>
                 <option value="remove">{{ 'match.remove' | t }}</option>
               </select>

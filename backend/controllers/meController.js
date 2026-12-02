@@ -154,7 +154,7 @@ export const setPreferences = async (req, res) => {
 export const getMyAttendance = async (req, res) => {
     const player = requirePlayer(req);
     const matches = await Match.find({ 'attendance.player': player._id })
-        .sort({ kickoff: -1 }).limit(30).select('place kickoff attendance status').lean();
+        .sort({ kickoff: -1 }).limit(300).select('place kickoff attendance status').lean();
     res.json(matches.map(m => {
         const a = m.attendance.find(x => String(x.player) === String(player._id));
         return {
@@ -268,7 +268,7 @@ export const getPlayer = async (req, res) => {
     if (!player) throw httpError(404, 'Player not found');
 
     const recent = await Match.find({ status: 'completed', $or: [{ teamA: player._id }, { teamB: player._id }] })
-        .sort({ kickoff: -1 }).limit(8).select('place kickoff teamA teamB score stats mvp ratingsFinalized').lean();
+        .sort({ kickoff: -1 }).limit(300).select('place kickoff teamA teamB score stats mvp ratingsFinalized').lean();
 
     res.json({
         player: publicPlayer(player, { numbers: isOrganizer(req) }),

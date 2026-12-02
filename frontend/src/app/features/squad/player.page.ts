@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -14,11 +17,13 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-player',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent],
+  imports: [NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
         <a routerLink="/squad" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
+        <span class="flex-1"></span>
+        <app-info topic="player" />
       </header>
       @if (profile(); as pr) {
         <app-player-card [player]="pr.player" variant="full" class="rise block" />
@@ -31,7 +36,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         }
         <h2 class="section-title">{{ 'squad.recent' | t }}</h2>
         <div class="card">
-          @for (r of pr.recent; track r.matchId) {
+          @for (r of recent.items(); track r.matchId) {
             <a class="row-link" [routerLink]="['/matches', r.matchId]">
               <span class="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-black text-white"
                     [ngClass]="r.result === 'W' ? 'bg-emerald-500' : r.result === 'D' ? 'bg-slate-400' : 'bg-rose-500'">{{ r.result }}</span>
@@ -48,6 +53,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           } @empty {
             <p class="card-pad text-center text-sm muted">{{ 'squad.noRecent' | t }}</p>
           }
+          <app-pager [page]="recent.page()" [pages]="recent.pages()" (go)="recent.go($event)" />
         </div>
       } @else {
         <app-skeleton kind="profile" />
@@ -63,6 +69,7 @@ export class PlayerPage implements OnInit {
   auth = inject(AuthService);
   id = input.required<string>();
   profile = signal<PlayerProfile | null>(null);
+  recent = new Paged(() => this.profile()?.recent ?? []);
 
   constructor() {
     inject(LiveService).on(['players', 'matches', 'group'], () => this.api.player(this.id()).then(p => this.profile.set(p)).catch(() => {}));

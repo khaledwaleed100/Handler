@@ -1,6 +1,7 @@
 <div class="page">
-  <header class="mb-4 flex items-center justify-between">
-    <h1 class="page-title">{{ 'org.title' | t }}</h1>
+  <header class="mb-4 flex items-center gap-2">
+    <h1 class="page-title min-w-0 flex-1 truncate">{{ 'org.title' | t }}</h1>
+    <app-info topic="organizer" />
     <a routerLink="/me" class="btn btn-sm btn-ghost"><app-icon name="user" [size]="18" /> {{ 'nav.me' | t }}</a>
   </header>
 
@@ -13,21 +14,22 @@
     <!-- Who replied -->
     <h2 class="section-title !mt-0">{{ 'org.replies' | t }} @if (newReplies()) { <span class="chip chip-primary ms-1">{{ newReplies() }} {{ 'org.isNew' | t }}</span> }</h2>
     <div class="card">
-      @for (r of shownReplies(); track r.matchId + r.playerId) {
+      @for (r of replies.items(); track r.matchId + r.playerId) {
         <a class="row-link !py-2.5" [class.divider]="!$first" [routerLink]="['/matches', r.matchId]">
           <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="isNewReply(r.at) ? 'var(--primary)' : 'transparent'"></span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-bold">{{ memberName(r.playerId) }}</span>
             <span class="block truncate text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }} · {{ i18n.duration(now - time(r.at)) }}</span>
           </span>
-          <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'maybe' ? 'chip-warn' : 'chip-danger'">{{ ('home.' + r.status) | t }}</span>
+          <span class="flex shrink-0 flex-col items-end gap-0.5">
+            <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'waitlist' ? 'chip-warn' : 'chip-danger'">{{ placeLabel(r.status) | t }}</span>
+            @if (r.from) { <span class="text-[10px] font-bold muted">🔄 {{ 'org.wasBefore' | t: { x: i18n.t(placeLabel(r.from)) } }}</span> }
+          </span>
         </a>
       } @empty {
         <p class="card-pad text-center text-sm muted">{{ 'org.noReplies' | t }}</p>
       }
-      @if (d.replies.length > shownReplies().length) {
-        <button class="btn btn-ghost btn-sm btn-block" (click)="allReplies.set(true)">{{ 'org.showAll' | t: { n: d.replies.length } }}</button>
-      }
+      <app-pager [page]="replies.page()" [pages]="replies.pages()" (go)="replies.go($event)" />
     </div>
     <p class="hint">{{ 'org.repliesHint' | t }}</p>
 
@@ -83,7 +85,7 @@
     <!-- Members -->
     <h2 class="section-title">{{ 'org.members' | t: { n: d.members.length } }}</h2>
     <div class="card">
-      @for (m of members(); track m._id) {
+      @for (m of memberPages.items(); track m._id) {
         <div [class.divider]="!$first">
           <div class="flex items-center">
           <button class="row-link min-w-0 flex-1 text-start" (click)="toggle(m)">
@@ -162,6 +164,7 @@
           }
         </div>
       }
+      <app-pager [page]="memberPages.page()" [pages]="memberPages.pages()" (go)="memberPages.go($event)" />
     </div>
 
     <!-- Settings -->
@@ -186,7 +189,7 @@
     <!-- Feedback -->
     <h2 class="section-title">{{ 'org.feedback' | t }}</h2>
     <div class="card">
-      @for (f of d.feedback; track f._id) {
+      @for (f of feedback.items(); track f._id) {
         <div class="card-pad" [class.divider]="!$first">
           <div class="text-xs font-bold muted">{{ f.name }} · {{ i18n.date(f.at, { day: 'numeric', month: 'short' }) }}</div>
           <p class="mt-1 text-sm">{{ f.message }}</p>
@@ -194,6 +197,7 @@
       } @empty {
         <p class="card-pad text-center text-sm muted">{{ 'org.noFeedback' | t }}</p>
       }
+      <app-pager [page]="feedback.page()" [pages]="feedback.pages()" (go)="feedback.go($event)" />
     </div>
   }
 </div>

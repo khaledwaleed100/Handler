@@ -39,7 +39,8 @@ import { CountUpDirective } from './count-up.directive';
           <div class="mt-0.5 text-xs font-bold" [style.color]="colour()">{{ ('style.' + player().style) | t }}</div>
         </div>
         <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" />
-        <div class="flex gap-0.5">
+        <!-- Room for five results even when there are fewer, so the crests stay in one column. -->
+        <div class="flex w-12 shrink-0 justify-end gap-0.5">
           @for (r of player().form.slice(-5); track $index) {
             <span class="h-2 w-2 rounded-full" [ngClass]="r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-400' : 'bg-rose-500'"></span>
           }

@@ -8,6 +8,7 @@ import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
 import { meView } from '../services/views.js';
 import { recomputeStandings } from '../services/standingsService.js';
+import { GK_START } from '../services/ratingService.js';
 import { emailConfigured, sendResetCode } from '../services/emailService.js';
 
 const ACCESS_TTL = '15m';
@@ -131,7 +132,7 @@ export const register = async (req, res) => {
     await user.save();
 
     try {
-        await Player.create({ user: user._id, name, position, selfRating, attrs: selfRating });
+        await Player.create({ user: user._id, name, position, selfRating, attrs: { ...selfRating, goalkeeping: GK_START } });
     } catch (err) {
         await user.deleteOne();
         throw err;
@@ -367,7 +368,7 @@ export const googleComplete = async (req, res) => {
         preferences: { lang: b.lang === 'ar' ? 'ar' : 'en' }
     });
     try {
-        await Player.create({ user: user._id, name, position, selfRating, attrs: selfRating, avatarUrl: g.picture });
+        await Player.create({ user: user._id, name, position, selfRating, attrs: { ...selfRating, goalkeeping: GK_START }, avatarUrl: g.picture });
     } catch (err) {
         await user.deleteOne();
         throw err;

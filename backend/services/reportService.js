@@ -56,7 +56,7 @@ export const playerReport = async (player) => {
         player: {
             _id: id, name: player.name, position: player.position, avatarUrl: player.avatarUrl,
             overall: player.overall, level: levelOf(player.overall), lockedLevel: player.lockedLevel ?? null,
-            style: styleOf(player.attrs, player.position), stats: player.stats, attrs: player.attrs
+            style: styleOf(player.attrs, player.position, player.peer), stats: player.stats, attrs: player.attrs
         },
         entries
     };

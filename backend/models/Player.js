@@ -35,7 +35,9 @@ const playerSchema = new mongoose.Schema({
     // Peer ratings, aggregated. Only filled from matches whose rating window closed.
     peer: {
         attrs: { type: peerAttributesSchema, default: () => ({}) },
-        raterCount: { type: Number, default: 0 }
+        raterCount: { type: Number, default: 0 },
+        // Different people who rated them in goal (decides the Keeper crest).
+        gkRaters: { type: Number, default: 0 }
     },
 
     elo: { type: Number, default: 1000 },

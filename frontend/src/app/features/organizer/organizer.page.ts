@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +23,7 @@ const lastSeenReplies = () => {
 @Component({
   selector: 'app-organizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './organizer.page.html'
 })
 export class OrganizerPage implements OnInit, OnDestroy {
@@ -38,8 +41,10 @@ export class OrganizerPage implements OnInit, OnDestroy {
   members = computed(() => [...(this.data()?.members ?? [])].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)));
   // Replies: the ones that arrived since this phone last opened the page are marked new.
   private readonly seenAt = lastSeenReplies();
-  allReplies = signal(false);
-  shownReplies = computed(() => (this.data()?.replies ?? []).slice(0, this.allReplies() ? 30 : 6));
+  replies = new Paged(() => this.data()?.replies ?? []);
+  memberPages = new Paged(() => this.members());
+  feedback = new Paged(() => this.data()?.feedback ?? []);
+  placeLabel = (s: 'in' | 'out' | 'waitlist') => (s === 'waitlist' ? 'match.waitlist' : 'home.' + s);
   newReplies = computed(() => (this.data()?.replies ?? []).filter(r => this.isNewReply(r.at)).length);
   isNewReply = (at: string) => this.time(at) > this.seenAt;
   time = (iso: string) => new Date(iso).getTime();

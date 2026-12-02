@@ -1,3 +1,4 @@
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -19,7 +20,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective],
+  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-5 flex items-center gap-3">
@@ -30,10 +31,11 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           <div class="text-xs font-bold uppercase tracking-wider muted">{{ home()?.groupName }}</div>
           <h1 class="truncate text-xl font-black">{{ 'home.hello' | t: { name: firstName() } }} 👋</h1>
         </div>
-        <app-theme-toggle />
-        @if (auth.isOrganizer()) {
-          <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a>
-        }
+        <div class="flex shrink-0 gap-1.5">
+          <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
+          <app-info topic="home" />
+          <app-theme-toggle />
+        </div>
       </header>
 
       <app-saved-note [at]="savedAt()" />

@@ -69,6 +69,7 @@ router.get('/players', me.listPlayers);
 router.get('/players/:id', me.getPlayer);
 
 router.get('/matches', matches.listMatches);
+router.get('/matches/calendar', matches.calendar);
 router.get('/matches/:id', matches.getMatch);
 router.post('/matches/:id/rsvp', matches.rsvp);
 router.get('/matches/:id/rating-task', matches.getRatingTask);

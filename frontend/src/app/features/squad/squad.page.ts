@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,11 +17,12 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-squad',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective],
+  imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <header class="mb-4 flex items-center justify-between gap-2">
-        <h1 class="page-title">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
+      <header class="mb-4 flex items-center gap-2">
+        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
+        <app-info topic="squad" />
         <a routerLink="/squad/awards" class="btn btn-sm btn-soft">🏆 {{ 'awards.title' | t }}</a>
       </header>
 
@@ -41,7 +45,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         <app-skeleton kind="rows" [count]="6" />
       } @else {
         <div class="card px-4">
-          @for (p of shown(); track p._id) {
+          @for (p of pager.items(); track p._id) {
             <a [routerLink]="['/squad', p._id]" class="block" [class.divider]="!$first">
               <app-player-card [player]="p" />
             </a>
@@ -49,6 +53,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             <p class="py-6 text-center muted">{{ 'squad.empty' | t }}</p>
           }
         </div>
+        <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
       }
     </div>`
 })
@@ -80,6 +85,8 @@ export class SquadPage implements OnInit {
     return [...list].sort((a, b) =>
       by === 'name' ? a.name.localeCompare(b.name) : by === 'goals' ? b.stats.goals - a.stats.goals || a.name.localeCompare(b.name) : (b.overall ?? 0) - (a.overall ?? 0));
   });
+
+  pager = new Paged(() => this.shown());
 
   readonly reload = () => this.load();
 

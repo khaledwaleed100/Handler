@@ -1,6 +1,7 @@
 <div class="page">
-  <header class="mb-4 flex items-center justify-between">
-    <h1 class="page-title">{{ 'me.title' | t }}</h1>
+  <header class="mb-4 flex items-center gap-2">
+    <h1 class="page-title min-w-0 flex-1 truncate">{{ 'me.title' | t }}</h1>
+    <app-info topic="me" />
     @if (auth.isOrganizer()) {
       <a routerLink="/organizer" class="btn btn-sm btn-soft"><app-icon name="whistle" [size]="18" /> {{ 'nav.organizer' | t }}</a>
     }
@@ -25,7 +26,7 @@
           @if (p.reliability.lateDrop) { <span class="chip chip-warn">{{ 'me.lateDrops' | t: { n: p.reliability.lateDrop } }}</span> }
         </div>
       }
-      @for (r of attendance(); track r.matchId) {
+      @for (r of attendancePages.items(); track r.matchId) {
         <div class="row-link flex-wrap">
           <span class="min-w-0 flex-1">
             <span class="block truncate font-semibold">{{ r.place }}</span>
@@ -58,6 +59,7 @@
       } @empty {
         @if (!onTimeSummary()) { <p class="card-pad text-center text-sm muted">{{ 'me.noRecord' | t }}</p> }
       }
+      <app-pager [page]="attendancePages.page()" [pages]="attendancePages.pages()" (go)="attendancePages.go($event)" />
     </div>
 
     <!-- Private preferences -->
@@ -182,7 +184,7 @@
       <div class="sheet-handle"></div>
       <h2 class="mb-1 text-lg font-black">{{ (list === 'with' ? 'me.playWith' : 'me.avoid') | t: { n: list === 'with' ? prefs()!.maxWith : prefs()!.maxAvoid } }}</h2>
       <p class="mb-3 flex items-center gap-1.5 text-xs muted"><app-icon name="lock" [size]="14" /> {{ 'me.prefsPrivate' | t }}</p>
-      @for (o of others(); track o._id) {
+      @for (o of othersPages.items(); track o._id) {
         @let chosen = prefs()![list].includes(o._id);
         <button class="row-link w-full text-start" (click)="togglePref(list, o._id); pickerFor.set(null)">
           <app-avatar [url]="o.avatarUrl" [name]="o.name" [size]="2.25" />
@@ -190,6 +192,7 @@
           @if (chosen) { <app-icon name="check" class="text-emerald-500" /> }
         </button>
       }
+      <app-pager [page]="othersPages.page()" [pages]="othersPages.pages()" (go)="othersPages.go($event)" />
     </div>
   </div>
 }

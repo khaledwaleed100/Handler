@@ -11,7 +11,7 @@ import { googleCalendarLink, mapLink } from '../../core/util';
 import { IconComponent } from './icon.component';
 import { celebrate } from '../../core/celebrate';
 
-/** The "next match" card: when, where, weather, how many are in, and big In / Out / Maybe buttons. */
+/** The "next match" card: when, where, weather, how many are in, and big In (or Join waitlist) / Out buttons. */
 @Component({
   selector: 'app-rsvp-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,37 +42,39 @@ import { celebrate } from '../../core/celebrate';
         <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
           <span>{{ 'home.spots' | t: { n: m.rsvp.confirmed.length, cap: m.capacity } }}</span>
           <span class="muted">
-            @if (spotsLeft() > 0) { {{ 'home.spotsLeft' | t: { n: spotsLeft() } }} } @else { {{ 'home.full' | t }} }
+            @if (spotsLeft() > 0) { {{ 'home.spotsLeft' | t: { n: spotsLeft() } }} }
+            @else if (m.rsvp.waitlist.length) { {{ 'home.waiting' | t: { n: m.rsvp.waitlist.length } }} }
+            @else { {{ 'home.full' | t }} }
           </span>
         </div>
         <div class="progress mb-4"><div [style.width.%]="(m.rsvp.confirmed.length / m.capacity) * 100"></div></div>
 
         @if (m.status === 'upcoming') {
+          @if (m.myRsvp) {
           <div class="mb-3 text-center text-sm font-bold" [ngClass]="m.myPlace === 'confirmed' ? 'text-emerald-500' : 'muted'">
             @switch (true) {
               @case (m.myPlace === 'confirmed') { {{ 'home.youreIn' | t }} }
               @case (m.myPlace === 'waitlist') { {{ 'home.waitlist' | t: { n: waitPos() } }} }
               @case (m.myRsvp === 'out') { {{ 'home.youreOut' | t }} }
-              @case (m.myRsvp === 'maybe') { {{ 'home.youreMaybe' | t }} }
             }
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            @for (o of options; track o.status) {
-              @let noSpot = o.status === 'in' && full() && m.myPlace !== 'confirmed';
-              <button class="btn !px-2 text-sm" [disabled]="busy() || noSpot"
-                      [ngClass]="m.myRsvp === o.status ? o.on : 'btn-ghost'"
-                      (click)="reply(o.status, $event)">{{ (noSpot ? 'home.full' : o.label) | t }}</button>
-            }
+          }
+          <div class="grid grid-cols-2 gap-2">
+            <button class="btn !px-2 text-sm" [disabled]="busy()"
+                    [ngClass]="m.myPlace === 'confirmed' ? 'btn-primary' : m.myPlace === 'waitlist' ? 'btn-soft' : 'btn-ghost'"
+                    (click)="reply('in', $event)">{{ (m.myPlace === 'waitlist' ? 'home.onWaitlist' : full() && m.myPlace !== 'confirmed' ? 'home.joinWaitlist' : 'home.in') | t }}</button>
+            <button class="btn !px-2 text-sm" [disabled]="busy()" [ngClass]="m.myRsvp === 'out' ? 'btn-danger' : 'btn-ghost'"
+                    (click)="reply('out', $event)">{{ 'home.out' | t }}</button>
           </div>
         }
 
-        <div class="mt-3 flex flex-wrap gap-2">
+        <div class="mt-2 grid grid-cols-2 gap-2">
           @if (m.teamsPublished && (m.teamA.length || m.teamB.length) && showLink()) {
             <a class="btn btn-sm btn-soft" [routerLink]="['/matches', m._id]">👕 {{ 'home.seeTeams' | t }}</a>
           } @else if (showLink()) {
             <a class="btn btn-sm btn-ghost" [routerLink]="['/matches', m._id]">{{ 'match.tabPlayers' | t }} <app-icon name="chevron" [size]="16" /></a>
           }
-          <a class="btn btn-sm btn-ghost" [href]="calendarUrl()" target="_blank" rel="noopener"><app-icon name="calendar" [size]="16" /> {{ 'match.addToCalendar' | t }}</a>
+          <a class="btn btn-sm btn-ghost !px-2 whitespace-nowrap" [class.col-span-2]="!showLink()" [href]="calendarUrl()" target="_blank" rel="noopener"><app-icon name="calendar" [size]="16" /> {{ 'match.addToCalendar' | t }}</a>
         </div>
       </div>
     </div>`
@@ -91,13 +93,7 @@ export class RsvpCardComponent implements OnInit {
   busy = signal(false);
   weather = signal<Forecast | null>(null);
 
-  readonly options: { status: RsvpStatus; label: string; on: string }[] = [
-    { status: 'in', label: 'home.in', on: 'btn-primary' },
-    { status: 'maybe', label: 'home.maybe', on: 'btn-soft' },
-    { status: 'out', label: 'home.out', on: 'btn-danger' }
-  ];
-
-  /** Every spot is taken (no waitlist: someone has to drop out first). */
+  /** Every spot is taken: "I'm in" becomes "Join the waitlist". */
   full = computed(() => this.match().rsvp.confirmed.length >= this.match().capacity);
   spotsLeft = computed(() => Math.max(0, this.match().capacity - this.match().rsvp.confirmed.length));
   waitPos = computed(() => {
@@ -141,7 +137,7 @@ export class RsvpCardComponent implements OnInit {
     const me = this.auth.player()?._id;
     if (!me) return { ...m, myRsvp: status };
     const without = (ids: string[]) => ids.filter(id => id !== me);
-    const lists = { confirmed: without(m.rsvp.confirmed), waitlist: without(m.rsvp.waitlist), maybe: without(m.rsvp.maybe), out: without(m.rsvp.out) };
+    const lists = { confirmed: without(m.rsvp.confirmed), waitlist: without(m.rsvp.waitlist), out: without(m.rsvp.out) };
     // Leaving frees a spot for the first person waiting.
     if (m.rsvp.confirmed.includes(me) && lists.waitlist.length) lists.confirmed.push(lists.waitlist.shift()!);
     let myPlace: MatchWithPlayers['myPlace'] = null;
@@ -149,7 +145,7 @@ export class RsvpCardComponent implements OnInit {
       myPlace = lists.confirmed.length < m.capacity ? 'confirmed' : 'waitlist';
       lists[myPlace].push(me);
     } else {
-      lists[status].push(me);
+      lists.out.push(me);
     }
     return { ...m, rsvp: lists, myRsvp: status, myPlace };
   }

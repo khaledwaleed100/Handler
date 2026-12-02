@@ -1,3 +1,4 @@
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -16,12 +17,13 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-awards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent],
+  imports: [RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, InfoButtonComponent],
   template: `
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
         <a routerLink="/squad" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
-        <h1 class="page-title">{{ 'awards.heading' | t }}</h1>
+        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'awards.heading' | t }}</h1>
+        <app-info topic="awards" />
       </header>
 
       <div class="seg mb-4">

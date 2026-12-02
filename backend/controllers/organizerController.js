@@ -85,7 +85,7 @@ export const overview = async (req, res) => {
     const [settings, players, feedback, disputeMatches] = await Promise.all([
         getSettings(),
         Player.find().sort({ name: 1 }),
-        Feedback.find().sort({ createdAt: -1 }).limit(30).populate('userId', 'name').lean(),
+        Feedback.find().sort({ createdAt: -1 }).limit(300).populate('userId', 'name').lean(),
         Match.find({ 'attendance.dispute.state': 'pending' }).select('place kickoff attendance').lean()
     ]);
     const users = new Map((await User.find({ _id: { $in: players.map(p => p.user) } }).select('+pushSubscriptions +googleId'))

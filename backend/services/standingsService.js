@@ -9,8 +9,9 @@ import Player from '../models/Player.js';
 import Match from '../models/Match.js';
 import PeerRating from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
+import Settings from '../models/Settings.js';
 import {
-    ELO_START, LEVEL_OVERALL, PEER_WINDOW, RESULTS_SHARE, levelOf, aggregatePeerRatings, computeRatings, eloDeltas, hasConcern, stepTowards
+    ELO_START, LEVEL_OVERALL, PEER_WINDOW, RESULTS_SHARE, RULES_VERSION, levelOf, aggregatePeerRatings, computeRatings, eloDeltas, hasConcern, stepTowards
 } from './ratingService.js';
 
 const emptyState = () => ({
@@ -182,6 +183,7 @@ export const recomputeStandings = async () => {
                         reliability: s.reliability,
                         'peer.attrs': agg.attrs,
                         'peer.raterCount': agg.raterCount,
+                        'peer.gkRaters': agg.gkRaters || 0,
                         attrs: target.attrs,
                         overall,
                         ratingAnchor: anchor || { key: null, base: overall, peer: {} },
@@ -198,4 +200,13 @@ export const recomputeStandings = async () => {
 
     await Player.bulkWrite(ops);
     if (history.length) await RatingHistory.bulkWrite(history);
+};
+
+/** On start: if the rating rules changed since the numbers were stored, recalculate everyone once. */
+export const applyNewRules = async () => {
+    const settings = await Settings.findOne({ key: 'main' });
+    if (!settings || settings.ratingRules >= RULES_VERSION) return false;
+    await recomputeStandings();
+    await Settings.updateOne({ key: 'main' }, { $set: { ratingRules: RULES_VERSION } });
+    return true;
 };

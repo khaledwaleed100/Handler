@@ -12,7 +12,9 @@ const settingsSchema = new mongoose.Schema({
     defaultCapacity: { type: Number, min: 2, max: 22, default: 10 },
     ratingWindowHours: { type: Number, min: 12, max: 168, default: 72 },
     // Day-before and 2-hours-before match reminders, sent without the organizer doing anything.
-    autoReminders: { type: Boolean, default: true }
+    autoReminders: { type: Boolean, default: true },
+    // Rating rules the stored numbers were calculated with (see ratingService.RULES_VERSION).
+    ratingRules: { type: Number, default: 0 }
 }, { timestamps: true });
 
 const Settings = mongoose.model('Settings', settingsSchema);

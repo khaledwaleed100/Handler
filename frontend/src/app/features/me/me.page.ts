@@ -1,3 +1,6 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +24,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -36,6 +39,7 @@ export class MePage implements OnInit {
   readonly positions = POSITIONS;
 
   attendance = signal<AttendanceRecord[]>([]);
+  attendancePages = new Paged(() => this.attendance());
   prefs = signal<Preferences | null>(null);
   squad = signal<PublicPlayer[]>([]);
   disputing = signal<string | null>(null);
@@ -54,6 +58,7 @@ export class MePage implements OnInit {
 
   player = computed(() => this.auth.player());
   others = computed(() => this.squad().filter(p => p._id !== this.player()?._id));
+  othersPages = new Paged(() => this.others());
   nameOf = (id: string) => this.squad().find(p => p._id === id)?.name ?? '…';
   onTimeSummary = computed(() => {
     const r = this.player()?.reliability;

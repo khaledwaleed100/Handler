@@ -112,20 +112,78 @@ describe('Reply alerts for the organizer', () => {
 
     it('lists the players\' own replies on the organizer page, newest first', async () => {
         const match = await newMatch('List Park');
-        await reply('omar', match._id, 'maybe');
+        await reply('omar', match._id, 'out');
         await reply('seif', match._id, 'in');
         const { body } = await request(app).get('/api/organizer/overview').set(auth('boss'));
         const mine = body.replies.filter(r => r.matchId === match._id);
-        expect(mine.map(r => [r.playerId, r.status])).toEqual([[people.seif.playerId, 'in'], [people.omar.playerId, 'maybe']]);
+        expect(mine.map(r => [r.playerId, r.status])).toEqual([[people.seif.playerId, 'in'], [people.omar.playerId, 'out']]);
         expect(mine[0]).toMatchObject({ place: 'List Park' });
         expect((await request(app).get('/api/organizer/overview').set(auth('omar'))).status).toBe(403);
     });
 });
 
+describe('Waitlist and changed answers', () => {
+    const setup = async (place) => {
+        const { default: Match } = await import('../models/Match.js');
+        const match = await newMatch(place);
+        await Match.updateOne({ _id: match._id }, { $set: { capacity: 2, replyAlertAt: new Date() } });
+        for (const key of ['omar', 'seif', 'ali']) await reply(key, match._id, 'in');
+        return match;
+    };
+    const see = async (key, id) => (await request(app).get(`/api/matches/${id}`).set(auth(key))).body;
+    /** Runs the change and returns what the organizer's alert would say. */
+    const change = async (id, key, status) => {
+        const { default: Match } = await import('../models/Match.js');
+        const { setRsvp } = await import('../services/matchService.js');
+        const { sendChangeAlert } = await import('../services/activityService.js');
+        const match = await Match.findById(id);
+        const result = await setRsvp(match, people[key].playerId, status);
+        return sendChangeAlert(match, { playerId: people[key].playerId, ...result });
+    };
+
+    it('tells the organizer at once who changed and who moved up, and not again in the grouped alert', async () => {
+        const match = await setup('Wait Park');
+        expect((await see('ali', match._id)).myPlace).toBe('waitlist');
+        const alert = await change(match._id, 'omar', 'out');
+        expect(alert).toMatchObject({ title: '🔄 2/2 in · Wait Park', body: "omar: In → Can't make it · Moved up from the waitlist: ali" });
+        expect((await see('ali', match._id)).myPlace).toBe('confirmed');
+        const { sendReplyAlert, ALERT_GAP_MS } = await import('../services/activityService.js');
+        const grouped = await sendReplyAlert(match._id, new Date(Date.now() + ALERT_GAP_MS + 1000));
+        expect(grouped.body).toBe('In: seif, ali');
+        // Coming back goes to the end of the queue.
+        expect((await change(match._id, 'omar', 'in')).body).toBe("omar: Can't make it → Waitlist");
+        expect((await see('omar', match._id)).rsvp.waitlist).toEqual([people.omar.playerId]);
+        // The same answer again is not a change.
+        expect(await change(match._id, 'omar', 'in')).toBeNull();
+        const { body } = await request(app).get('/api/organizer/overview').set(auth('boss'));
+        expect(body.replies.find(r => r.matchId === match._id && r.playerId === people.omar.playerId)).toMatchObject({ status: 'waitlist', from: 'out' });
+    });
+
+    it('also fills spots when the organizer removes someone or makes the match bigger', async () => {
+        const a = await setup('Remove Park');
+        await request(app).post(`/api/matches/${a._id}/roster`).set(auth('boss')).send({ playerId: people.omar.playerId, status: 'remove' });
+        expect((await see('ali', a._id)).myPlace).toBe('confirmed');
+        const b = await setup('Bigger Park');
+        expect((await request(app).put(`/api/matches/${b._id}`).set(auth('boss')).send({ capacity: 1 })).status).toBe(400);
+        await request(app).put(`/api/matches/${b._id}`).set(auth('boss')).send({ capacity: 3 });
+        expect((await see('ali', b._id)).myPlace).toBe('confirmed');
+    });
+
+    it('has nothing to tell about a first answer or the organizer\'s own change', async () => {
+        const match = await newMatch('Silent Park');
+        expect(await change(match._id, 'omar', 'in')).toBeNull();
+        await change(match._id, 'boss', 'in');
+        expect(await change(match._id, 'boss', 'out')).toBeNull();
+    });
+});
+
 describe('Remind players who have not answered', () => {
-    it('reaches only those with no reply at all (not the maybes)', async () => {
+    it('reaches only those with no reply, old "maybe" answers included', async () => {
         const match = await newMatch('Nudge Park');
-        await reply('omar', match._id, 'maybe');
+        const { default: Match } = await import('../models/Match.js');
+        await reply('omar', match._id, 'out');
+        await Match.updateOne({ _id: match._id }, { $push: { rsvps: { player: people.ali.playerId, status: 'maybe', at: new Date() } } });
+        expect((await request(app).get(`/api/matches/${match._id}`).set(auth('ali'))).body).toMatchObject({ myRsvp: null, myPlace: null });
         const res = await request(app).post(`/api/matches/${match._id}/notify`).set(auth('boss')).send({ kind: 'remind' });
         expect(res.status).toBe(200);
         expect(res.body.recipients).toBe(2); // seif and ali

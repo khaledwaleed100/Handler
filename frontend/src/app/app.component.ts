@@ -8,6 +8,7 @@ import { I18n, TPipe } from './core/i18n/i18n.service';
 import { PollService } from './core/services/poll.service';
 import { IconComponent } from './shared/ui/icon.component';
 import { OverlaysComponent } from './shared/ui/overlays.component';
+import { InfoSheetComponent } from './shared/ui/info-sheet.component';
 import { LiveService } from './core/services/live.service';
 import { PushService } from './core/services/push.service';
 import { WakeService } from './core/wake.service';
@@ -20,7 +21,7 @@ import { loadingScreen } from './core/loading-screen';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent],
   template: `
     @if (showNav()) {
       <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
@@ -39,6 +40,7 @@ import { loadingScreen } from './core/loading-screen';
       <router-outlet />
     </main>
     <app-overlays />
+    <app-info-sheet />
   `
 })
 export class AppComponent {

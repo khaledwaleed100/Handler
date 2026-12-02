@@ -109,7 +109,7 @@ export interface Me {
   aliases?: Record<string, string>;
 }
 
-export type RsvpStatus = 'in' | 'out' | 'maybe';
+export type RsvpStatus = 'in' | 'out';
 export type NotifyKind = 'ask' | 'remind' | 'soon' | 'message' | 'details';
 
 export interface Attendance {
@@ -131,7 +131,7 @@ export interface Match {
   status: 'upcoming' | 'completed' | 'cancelled';
   /** Past kick-off: replies are closed and the match is in history (the result may still be missing). */
   kickedOff: boolean;
-  rsvp: { confirmed: string[]; waitlist: string[]; maybe: string[]; out: string[] };
+  rsvp: { confirmed: string[]; waitlist: string[]; out: string[] };
   myRsvp: RsvpStatus | null;
   myPlace: 'confirmed' | 'waitlist' | null;
   teamsPublished: boolean;
@@ -156,8 +156,13 @@ export interface MatchWithPlayers extends Match {
 export interface MatchList {
   matches: Match[];
   players: Record<string, PublicPlayer>;
-  /** Past matches only: pass it back to get the next page. */
-  next?: string | null;
+  page: number;
+  pages: number;
+}
+
+/** One match on the calendar. */
+export interface CalendarMatch extends Pick<Match, '_id' | 'place' | 'kickoff' | 'status' | 'capacity' | 'myPlace' | 'score'> {
+  confirmed: number;
 }
 
 export interface TeamOption {
@@ -222,7 +227,7 @@ export interface OrganizerOverview {
   settings: GroupSettings;
   stats: UsageStats;
   /** Players' own match replies, newest first. */
-  replies: { matchId: string; place: string; kickoff: string; playerId: string; status: RsvpStatus; at: string }[];
+  replies: { matchId: string; place: string; kickoff: string; playerId: string; status: RsvpStatus | 'waitlist'; from?: RsvpStatus | 'waitlist' | null; at: string }[];
   members: (MemberView & { usage: MemberUsage })[];
   disputes: { matchId: string; place: string; kickoff: string; playerId: string; state: string; minutesLate: number; note: string }[];
   feedback: { _id: string; name: string; message: string; at: string }[];

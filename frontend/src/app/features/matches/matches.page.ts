@@ -1,3 +1,5 @@
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -18,11 +20,13 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-matches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent],
+  imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <header class="mb-4 flex items-center justify-between">
-        <h1 class="page-title">{{ 'nav.matches' | t }}</h1>
+      <header class="mb-4 flex items-center gap-2">
+        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'nav.matches' | t }}</h1>
+        <app-info topic="matches" />
+        <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
         @if (auth.isOrganizer()) {
           <button class="btn btn-sm btn-primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> {{ 'match.newMatch' | t }}</button>
         }
@@ -81,9 +85,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             </a>
           }
         </div>
-        @if (l.next) {
-          <button class="btn btn-ghost btn-block mt-3" [disabled]="loadingMore()" (click)="loadMore()">{{ (loadingMore() ? 'app.loading' : 'match.loadMore') | t }}</button>
-        }
+        <app-pager [page]="l.page" [pages]="l.pages" (go)="goTo($event)" />
       }
     </div>
 
@@ -127,11 +129,13 @@ export class MatchesPage implements OnInit {
 
   /** ?new=1 opens the create sheet directly (from Home). */
   new = input<string>();
+  /** The day chosen on the calendar, for the create sheet. */
+  date = input<string>();
 
   scope = signal<'upcoming' | 'past'>('upcoming');
   list = signal<MatchList | null>(null);
   loading = signal(true);
-  loadingMore = signal(false);
+  private page = 1;
   savedAt = signal<number | null>(null);
   creating = signal(false);
   busy = signal(false);
@@ -147,49 +151,42 @@ export class MatchesPage implements OnInit {
 
   ngOnInit() {
     this.load();
+    const day = this.date();
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= this.today) this.form.date = day;
     if (this.new() && this.auth.isOrganizer()) this.openCreate();
   }
 
   setScope(s: 'upcoming' | 'past') {
     if (s === this.scope()) return;
     this.scope.set(s);
+    this.page = 1;
     this.list.set(null);
     this.load();
   }
 
-  /** The next page of older matches, added under the ones on screen. */
-  async loadMore() {
-    const current = this.list();
-    if (!current?.next) return;
-    this.loadingMore.set(true);
-    try {
-      const page = await this.api.matches('past', current.next);
-      if (this.scope() !== 'past') return;
-      this.list.set({ matches: [...current.matches, ...page.matches], players: { ...current.players, ...page.players }, next: page.next });
-    } catch (err) {
-      this.ui.error(err);
-    } finally {
-      this.loadingMore.set(false);
-    }
+  async goTo(page: number) {
+    this.page = page;
+    await this.load();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async load() {
     const scope = this.scope();
-    const saved = this.api.cached.matches(scope);
+    const page = this.page;
+    const current = () => scope === this.scope() && page === this.page;
+    // Only the first page is kept for offline use.
+    const saved = page === 1 ? this.api.cached.matches(scope) : null;
     if (this.api.showNow(saved)) this.list.set(saved.data);
     this.loading.set(true);
     try {
-      const fresh = await this.api.matches(scope);
-      // Keep the older pages already opened when the first one refreshes.
-      const shown = this.list();
-      const older = scope === 'past' && shown && shown.matches.length > fresh.matches.length
-        ? shown.matches.filter(m => !fresh.matches.some(x => x._id === m._id) && !!fresh.next && m.kickoff < fresh.next) : [];
-      if (scope === this.scope()) {
-        this.list.set(older.length ? { matches: [...fresh.matches, ...older], players: { ...shown!.players, ...fresh.players }, next: shown!.next } : fresh);
+      const fresh = await this.api.matches(scope, page);
+      if (current()) {
+        this.page = fresh.page;
+        this.list.set(fresh);
         this.savedAt.set(null);
       }
     } catch (err) {
-      if (saved && scope === this.scope()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) this.ui.error(err);
+      if (saved && current()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) this.ui.error(err);
     } finally {
       this.loading.set(false);
     }

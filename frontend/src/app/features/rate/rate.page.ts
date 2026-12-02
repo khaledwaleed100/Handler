@@ -1,3 +1,4 @@
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -15,18 +16,19 @@ interface Answer {
 }
 
 /**
- * Post-match rating: one card per assigned teammate (5 quick 1-5 taps, plus
+ * Post-match rating: one card per assigned teammate (6 quick 1-5 taps, plus
  * "happy to play with them again?"), then the MVP pick. Under a minute.
  */
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent],
+  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent],
   template: `
     <div class="page !pb-8">
       <header class="mb-4 flex items-center gap-2">
         <a [routerLink]="['/matches', id()]" class="icon-btn" [attr.aria-label]="'app.close' | t"><app-icon name="x" /></a>
-        <h1 class="flex-1 text-lg font-black">{{ 'rate.title' | t }}</h1>
+        <h1 class="min-w-0 flex-1 truncate text-lg font-black">{{ 'rate.title' | t }}</h1>
+        <app-info topic="rate" />
         @if (task() && state() === 'rating') {
           <span class="chip num">{{ 'rate.step' | t: { i: step() + 1, n: totalSteps() } }}</span>
         }

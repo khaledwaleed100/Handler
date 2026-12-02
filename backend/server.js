@@ -12,6 +12,7 @@ import { sanitizeBody } from './middlewares/sanitize.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
 import { runDueJobs } from './services/schedulerService.js';
+import { applyNewRules } from './services/standingsService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -38,7 +39,7 @@ const PORT = process.env.PORT || 3000;
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-connectDB();
+connectDB().then(applyNewRules).catch(err => console.error('Applying new rating rules failed:', err.message));
 
 // CORS: in production the frontend is served by this same server, so only
 // the configured FRONTEND_URL (if any) and local development are allowed.

@@ -29,6 +29,7 @@ const screens: Routes = [
 
   { path: 'home', canActivate: [signedIn], loadComponent: () => import('./features/home/home.page').then(m => m.HomePage) },
   { path: 'matches', canActivate: [signedIn], loadComponent: () => import('./features/matches/matches.page').then(m => m.MatchesPage) },
+  { path: 'calendar', canActivate: [signedIn], loadComponent: () => import('./features/matches/calendar.page').then(m => m.CalendarPage) },
   { path: 'matches/:id', canActivate: [signedIn], loadComponent: () => import('./features/matches/match.page').then(m => m.MatchPage) },
   { path: 'matches/:id/rate', canActivate: [signedIn], loadComponent: () => import('./features/rate/rate.page').then(m => m.RatePage) },
   { path: 'squad', canActivate: [signedIn], loadComponent: () => import('./features/squad/squad.page').then(m => m.SquadPage) },

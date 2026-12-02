@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  MemberView, NotifyKind, OrganizerOverview, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  CalendarMatch, MemberView, NotifyKind, OrganizerOverview, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -101,12 +101,13 @@ export class Api {
   player(id: string) { return this.get<PlayerProfile>(`/players/${id}`); }
 
   // Matches
-  matches(scope: 'upcoming' | 'past', before?: string) {
+  matches(scope: 'upcoming' | 'past', page = 1) {
     // Later pages aren't saved for offline use: only the first one is.
-    return before
-      ? firstValueFrom(this.http.get<MatchList>(`${this.base}/matches`, { params: { scope, before } }))
+    return page > 1
+      ? firstValueFrom(this.http.get<MatchList>(`${this.base}/matches`, { params: { scope, page } }))
       : this.get<MatchList>('/matches', { scope });
   }
+  calendar(from: string, to: string) { return firstValueFrom(this.http.get<CalendarMatch[]>(`${this.base}/matches/calendar`, { params: { from, to } })); }
   match(id: string) { return this.get<MatchWithPlayers>(`/matches/${id}`); }
   createMatch(body: { place: string; mapUrl?: string; kickoff: string; capacity?: number; repeatWeekly?: boolean }) { return this.post<MatchWithPlayers>('/matches', body); }
   updateMatch(id: string, body: Record<string, unknown>) { return this.put<MatchWithPlayers>(`/matches/${id}`, body); }

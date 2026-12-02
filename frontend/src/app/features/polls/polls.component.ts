@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal } from '@angular/core';
+import { PagerComponent } from '../../shared/ui/pager.component';
+import { Paged } from '../../core/paged';
+import { InfoButtonComponent } from '../../shared/ui/info-button.component';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Poll, PollCandidate, PollService, PollStatus, PollType } from '../../core/services/poll.service';
 import { AuthService } from '../../core/auth.service';
@@ -25,12 +28,15 @@ import { LiveService } from '../../core/services/live.service';
 @Component({
   selector: 'app-polls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective],
+  imports: [NgClass, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <header class="mb-4">
-        <h1 class="page-title">{{ 'poll.title' | t }}</h1>
-        <p class="text-sm muted">{{ 'poll.subtitle' | t }}</p>
+      <header class="mb-4 flex items-start gap-2">
+        <div class="min-w-0 flex-1">
+          <h1 class="page-title">{{ 'poll.title' | t }}</h1>
+          <p class="text-sm muted">{{ 'poll.subtitle' | t }}</p>
+        </div>
+        <app-info topic="vote" />
       </header>
 
       @if (!polls.loaded() && slow()) {
@@ -67,7 +73,7 @@ import { LiveService } from '../../core/services/live.service';
         </div>
       }
 
-      @for (poll of polls.polls(); track poll._id) {
+      @for (poll of pager.items(); track poll._id) {
         <article class="mb-8 rise scroll-mt-4" [id]="'poll-' + poll._id" [class.linked-poll]="poll._id === pollParam()">
           <div class="relative mb-3 overflow-hidden rounded-3xl p-5 text-white shadow-xl"
                [ngClass]="poll.isActive ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500' : 'bg-gradient-to-br from-slate-600 to-slate-800'">
@@ -176,6 +182,7 @@ import { LiveService } from '../../core/services/live.service';
           }
         </article>
       }
+      <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
     </div>
 
     <!-- Confirm bar, above the tab bar, in thumb reach -->
@@ -218,6 +225,7 @@ export class PollsComponent implements OnInit, OnDestroy {
   readonly reload = () => this.polls.refresh();
   private links = inject(ShareLinks);
   /** ?poll=… from a shared link: scroll to that vote. */
+  pager = new Paged(() => this.polls.polls(), 5);
   pollParam = input<string | undefined>(undefined, { alias: 'poll' });
   private scrolled = false;
 
@@ -233,6 +241,7 @@ export class PollsComponent implements OnInit, OnDestroy {
       const id = this.pollParam();
       if (!id || this.scrolled || !this.polls.polls().some(p => p._id === id)) return;
       this.scrolled = true;
+      untracked(() => this.pager.showIndex(this.polls.polls().findIndex(p => p._id === id)));
       setTimeout(() => document.getElementById('poll-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
     });
     inject(LiveService).on(['polls'], () => this.polls.refresh().catch(() => {}));

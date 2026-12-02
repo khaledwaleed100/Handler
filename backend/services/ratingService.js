@@ -4,7 +4,7 @@
  * A player's overall comes from three sources:
  *
  *   1. Self-rating: entered at sign-up. Pulled halfway towards average (60),
- *      and its weight fades to zero as peer ratings arrive.
+ *      and its weight fades to zero as peer ratings arrive. (Not goalkeeping: see GK_START.)
  *   2. Peer ratings: 1-5 taps from people who played in the same match.
  *      Combined with a trimmed, rater-weighted mean, so a single revenge
  *      rating or a friend inflating a friend gets ignored.
@@ -16,8 +16,16 @@
 import { ATTRIBUTES } from '../models/Player.js';
 
 export const NEUTRAL = 60;
+/**
+ * Goalkeeping starts here for everyone, whatever they said at sign-up, and only teammates move it.
+ * The start counts as much as GK_START_WEIGHT ratings, so it moves slowly, match by match.
+ */
+export const GK_START = 50;
+const GK_START_WEIGHT = 10;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
+/** Raise this when the rules below change: everyone is recalculated once when the server starts. */
+export const RULES_VERSION = 2;
 /** Raters needed before peer data fully replaces the self-rating. */
 const FULL_PEER_RATERS = 6;
 /** Max change of the visible overall per match. */
@@ -40,8 +48,13 @@ export const levelOf = (overall) => (overall < 55 ? 1 : overall < 62 ? 2 : overa
 /** The character players see instead of numbers: their strongest skill. */
 const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };
 const USUAL_SKILL = { GK: 'goalkeeping', DEF: 'defence', MID: 'passing', FWD: 'attack' };
-export const styleOf = (attrs, position) => {
-    const value = (a) => attrs?.[a] ?? NEUTRAL;
+export const styleOf = (attrs, position, peer) => {
+    // Goalkeeping starts low for everyone, so someone who plays in goal keeps the Keeper crest until
+    // enough teammates have rated them there. After that their real average decides.
+    const keeper = position === 'GK';
+    if (keeper && (peer?.gkRaters || 0) < MIN_RATERS) return STYLE_OF_SKILL.goalkeeping;
+    const rated = keeper ? peer?.attrs?.goalkeeping ?? 0 : 0;
+    const value = (a) => Math.max(attrs?.[a] ?? NEUTRAL, a === 'goalkeeping' ? rated : 0);
     const best = Math.max(...ATTRIBUTES.map(value));
     // A tie goes to the skill that matches where they like to play.
     const usual = USUAL_SKILL[position] || 'passing';
@@ -76,7 +89,7 @@ export const robustMean = (items) => {
  * Turns raw peer ratings into per-player attribute averages.
  *
  * ratings: [{ rater, ratee, scores: { pace: 1-5, ... }, playAgain }]
- * Returns Map(rateeId → { attrs: { pace: 1-99 | null, ... }, raterCount }).
+ * Returns Map(rateeId → { attrs: { pace: 1-99 | null, ... }, raterCount, gkCount, gkRaters }).
  *
  * Rater weighting: a first pass finds the consensus for each player; raters who
  * keep disagreeing with it (in either direction) count for less, down to 40%.
@@ -127,7 +140,13 @@ export const aggregatePeerRatings = (ratings) => {
             const m = robustMean(list.filter(r => r.scores?.[a]).map(r => ({ v: tapToAttr(r.scores[a]), w: weightOf(r.rater) })));
             attrs[a] = m === null ? null : Math.round(m);
         }
-        result.set(ratee, { attrs, raterCount: new Set(list.map(r => String(r.rater))).size });
+        const inGoal = list.filter(r => r.scores?.goalkeeping);
+        result.set(ratee, {
+            attrs,
+            raterCount: new Set(list.map(r => String(r.rater))).size,
+            gkCount: inGoal.length,
+            gkRaters: new Set(inGoal.map(r => String(r.rater))).size
+        });
     }
     return result;
 };
@@ -181,7 +200,7 @@ export const skillScore = (attrs) => ATTRIBUTES.reduce((sum, a) => sum + attrs[a
 /**
  * Computes the target ratings for one player.
  *
- * input: { selfRating, peer: { attrs, raterCount }, elo, matches,
+ * input: { selfRating, peer: { attrs, raterCount, gkCount }, elo, matches,
  *          adjustment: { value, matchesAtSet } }   (adjustment: older organizer corrections, fading out)
  * returns: { attrs, overall, provisional }
  */
@@ -197,6 +216,8 @@ export const computeRatings = ({ selfRating = {}, peer = {}, elo = ELO_START, ma
         attrs[a] = Math.round(peerValue == null ? selfEffective : peerWeight * peerValue + (1 - peerWeight) * selfEffective);
         attrs[a] = clamp(attrs[a], 1, 99);
     }
+    const inGoal = peer.attrs?.goalkeeping == null ? 0 : peer.gkCount || 0;
+    attrs.goalkeeping = Math.round((GK_START * GK_START_WEIGHT + (peer.attrs?.goalkeeping ?? 0) * inGoal) / (GK_START_WEIGHT + inGoal));
 
     const eloWeight = RESULTS_SHARE * clamp(matches / 5, 0, 1);
     const base = (1 - eloWeight) * skillScore(attrs) + eloWeight * eloToSkill(elo);

@@ -52,7 +52,7 @@ afterAll(async () => {
 
 describe('Same six skills for everyone', () => {
     it('counts all six equally whatever the position', () => {
-        const peer = { attrs: { pace: 90, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 90 }, raterCount: 6 };
+        const peer = { attrs: { pace: 90, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 90 }, raterCount: 6, gkCount: 1e9 };
         const overalls = ['GK', 'DEF', 'MID', 'FWD'].map(position => computeRatings({ position, peer }).overall);
         expect(new Set(overalls)).toEqual(new Set([70]));
         expect(computeRatings({ position: 'FWD', peer }).attrs.goalkeeping).toBe(90);
@@ -67,6 +67,14 @@ describe('Same six skills for everyone', () => {
         expect(styleOf(flat, 'MID')).toBe('playmaker');
         expect(styleOf(flat, 'FWD')).toBe('finisher');
         expect(styleOf({ ...flat, physical: 61 }, 'MID')).toBe('engine');
+    });
+
+    it('lets someone who plays in goal keep the Keeper crest until 4 teammates rated them there', () => {
+        const attrs = { pace: 70, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 50 };
+        expect(styleOf(attrs, 'GK', { gkRaters: 3, attrs: { goalkeeping: 35 } })).toBe('keeper');
+        expect(styleOf(attrs, 'GK', { gkRaters: 4, attrs: { goalkeeping: 80 } })).toBe('keeper'); // really rated best in goal
+        expect(styleOf(attrs, 'GK', { gkRaters: 4, attrs: { goalkeeping: 65 } })).toBe('rocket');
+        expect(styleOf(attrs, 'FWD', { gkRaters: 0 })).toBe('rocket');
     });
 
     it('turns numbers into levels 1-5 and back', () => {
@@ -219,16 +227,31 @@ describe('Match history and photos', () => {
         const { default: Match } = await import('../models/Match.js');
         await Match.insertMany(Array.from({ length: 33 }, (_, i) => ({ createdBy: new mongoose.Types.ObjectId(), place: `Old ${i}`, kickoff: new Date(Date.now() - (100 + i) * HOUR), status: 'cancelled' })));
         const ids = new Set();
-        let before;
-        let pages = 0;
-        do {
-            const { body } = await request(app).get(`/api/matches?scope=past${before ? `&before=${encodeURIComponent(before)}` : ''}`).set(auth('seif'));
+        let pages = 1;
+        for (let page = 1; page <= pages; page++) {
+            const { body } = await request(app).get(`/api/matches?scope=past&page=${page}`).set(auth('seif'));
+            expect(body.page).toBe(page);
+            expect(body.matches.length).toBeLessThanOrEqual(10);
             body.matches.forEach(m => ids.add(m._id));
-            before = body.next;
-            pages++;
-        } while (before && pages < 10);
+            pages = body.pages;
+        }
+        // Past the end shows the last page.
+        expect((await request(app).get('/api/matches?scope=past&page=999').set(auth('seif'))).body.page).toBe(pages);
         expect(ids.size).toBe(await Match.countDocuments({ $or: [{ status: { $in: ['completed', 'cancelled'] } }, { status: 'upcoming', kickoff: { $lte: new Date() } }] }));
         expect(pages).toBeGreaterThan(2);
+    });
+
+    it('gives every match of a month for the calendar, without player details', async () => {
+        const from = new Date(Date.now() - 140 * HOUR).toISOString();
+        const to = new Date(Date.now() - 110 * HOUR).toISOString();
+        const get = (q) => request(app).get(`/api/matches/calendar?${q}`).set(auth('seif'));
+        const { body, status } = await get(`from=${from}&to=${to}`);
+        expect(status).toBe(200);
+        expect(body.length).toBeGreaterThan(15);
+        expect(Object.keys(body[0]).sort()).toEqual(['_id', 'capacity', 'confirmed', 'kickoff', 'myPlace', 'place', 'score', 'status']);
+        expect((await get(`from=${to}&to=${from}`)).status).toBe(400);
+        expect((await get('from=x&to=y')).status).toBe(400);
+        expect((await request(app).get(`/api/matches/calendar?from=${from}&to=${to}`)).status).toBe(401);
     });
 
     it('copies Google account photos into our own photo storage', async () => {
