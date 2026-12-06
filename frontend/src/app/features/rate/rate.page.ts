@@ -75,12 +75,11 @@ interface Answer {
               <div class="mb-3">
                 <div class="mb-1.5 flex justify-between text-sm font-bold">
                   <span>{{ ('attr.' + a) | t }}</span>
-                  <span class="muted">{{ ans.scores[a] ? (('rate.scale.' + ans.scores[a]) | t) : '' }}</span>
                 </div>
                 <div class="-mt-1 mb-1.5 text-xs muted">{{ ('rateHint.' + a) | t }}</div>
-                <div class="taps" dir="ltr">
-                  @for (n of [1, 2, 3, 4, 5]; track n) {
-                    <button [class.on]="ans.scores[a] === n" (click)="score(id, a, n)" [attr.aria-label]="('attr.' + a | t) + ' ' + n">{{ n }}</button>
+                <div class="taps three">
+                  @for (n of choices; track n) {
+                    <button [class.on]="ans.scores[a] === n" (click)="score(id, a, n)">{{ ('rate.scale.' + n) | t }}</button>
                   }
                 </div>
               </div>
@@ -140,6 +139,8 @@ export class RatePage implements OnInit {
 
   id = input.required<string>();
   readonly attrs = ATTRIBUTES;
+  /** Below average, average, above average (stored as 2, 3 and 4). */
+  readonly choices = [2, 3, 4];
 
   task = signal<RatingTask | null>(null);
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');

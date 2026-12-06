@@ -6,6 +6,7 @@ import { TPipe } from '../../core/i18n/i18n.service';
 import { ratingTier } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
 import { CountUpDirective } from './count-up.directive';
+import { IconComponent } from './icon.component';
 
 /**
  * The player card, in two sizes:
@@ -16,7 +17,7 @@ import { CountUpDirective } from './count-up.directive';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent],
+  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent, IconComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
@@ -34,7 +35,8 @@ import { CountUpDirective } from './count-up.directive';
           </div>
           <div class="mt-0.5 flex items-center gap-2 text-xs muted">
             <span class="font-bold">{{ ('pos.short_' + player().position) | t }}</span>
-            <span class="num">{{ player().stats.goals }} ⚽ · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
+            <span class="num">{{ player().stats.goals }} <app-icon name="ball" [size]="11" /> · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
+            @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><app-icon name="flame" [size]="11" />{{ player().streaks!.attendance }}</span> }
           </div>
           <div class="mt-0.5 text-xs font-bold" [style.color]="colour()">{{ ('style.' + player().style) | t }}</div>
         </div>
@@ -89,7 +91,7 @@ import { CountUpDirective } from './count-up.directive';
         @if (player().badges.length || player().form.length) {
           <div class="divider flex flex-wrap items-center gap-2 p-4">
             @for (b of player().badges; track b) {
-              <span class="chip chip-primary">{{ badgeIcon[b] }} {{ ('badge.' + b) | t: { n: player().stats.mvp } }}</span>
+              <span class="chip chip-primary"><app-icon [name]="badgeIcon[b]" [size]="13" /> {{ ('badge.' + b) | t: { n: badgeCount(b) } }}</span>
             }
             @if (player().form.length) {
               <span class="ms-auto flex items-center gap-1">
@@ -114,5 +116,7 @@ export class PlayerCardComponent {
   shownLevel = computed(() => this.player().myLevel ?? this.player().level ?? 0);
   attrs = computed(() => ATTRIBUTES.map(key => ({ key, value: this.player().attrs?.[key] ?? 60 })));
 
-  readonly badgeIcon: Record<string, string> = { reliable: '⏱', mvp: '🏆', scorer: '⚽', veteran: '🎖️', hot: '🔥' };
+  readonly badgeIcon: Record<string, string> = { reliable: 'clock', mvp: 'trophy', scorer: 'ball', veteran: 'shield', streak: 'flame', unbeaten: 'shield' };
+  /** The number shown in a badge: Player of the Match wins, or the length of a streak. */
+  badgeCount = (b: string) => (b === 'streak' ? this.player().streaks?.attendance : b === 'unbeaten' ? this.player().streaks?.unbeaten : this.player().stats.mvp) ?? 0;
 }

@@ -82,6 +82,12 @@ export class AppComponent {
         if (ready) location.href = (e as NavigationStart).url;
       });
       setInterval(() => sw.checkForUpdate().catch(() => {}), 30 * 60 * 1000);
+      // The phone's saved copy of the app is broken (an update was cut off half-way): start over
+      // from the server, so nobody stays stuck on an error.
+      sw.unrecoverable.subscribe(async () => {
+        try { for (const key of await caches.keys()) await caches.delete(key); } catch { /* nothing saved */ }
+        location.reload();
+      });
       // Back in the app: switch to a new version straight away, unless someone is typing.
       this.reloadsOnReturn = () => ready && !(document.activeElement as HTMLInputElement | null)?.value;
       document.addEventListener('visibilitychange', () => {

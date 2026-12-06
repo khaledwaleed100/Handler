@@ -1,3 +1,4 @@
+import { LogoComponent } from '../../shared/ui/logo.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -20,22 +21,24 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent],
+  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <header class="mb-5 flex items-center gap-3">
-        <a routerLink="/me" class="shrink-0" [attr.aria-label]="'nav.me' | t">
-          <app-avatar [url]="auth.player()?.avatarUrl" [name]="auth.user()?.name || ''" [size]="2.75" />
+      <header class="mb-5">
+        <div class="flex items-center gap-2">
+          <app-logo kind="mono" [size]="30" />
+          <span class="eyebrow min-w-0 flex-1 truncate">{{ home()?.groupName }}</span>
+          <div class="head-actions">
+            <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
+            <app-info topic="home" />
+            <app-theme-toggle />
+          </div>
+        </div>
+        <!-- The greeting gets its own line, so a long name is never cut off. -->
+        <a routerLink="/me" class="mt-3 flex items-center gap-3" [attr.aria-label]="'nav.me' | t">
+          <app-avatar [url]="auth.player()?.avatarUrl" [name]="auth.user()?.name || ''" [size]="3" />
+          <h1 class="display min-w-0 text-[2rem] leading-none" style="overflow-wrap: anywhere">{{ 'home.hello' | t: { name: firstName() } }}</h1>
         </a>
-        <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold uppercase tracking-wider muted">{{ home()?.groupName }}</div>
-          <h1 class="truncate text-xl font-black">{{ 'home.hello' | t: { name: firstName() } }} 👋</h1>
-        </div>
-        <div class="flex shrink-0 gap-1.5">
-          <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
-          <app-info topic="home" />
-          <app-theme-toggle />
-        </div>
       </header>
 
       <app-saved-note [at]="savedAt()" />

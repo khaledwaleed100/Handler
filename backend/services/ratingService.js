@@ -3,35 +3,35 @@
  *
  * A player's overall comes from three sources:
  *
- *   1. Self-rating: entered at sign-up. Pulled halfway towards average (60),
- *      and its weight fades to zero as peer ratings arrive. (Not goalkeeping: see GK_START.)
- *   2. Peer ratings: 1-5 taps from people who played in the same match.
- *      Combined with a trimmed, rater-weighted mean, so a single revenge
- *      rating or a friend inflating a friend gets ignored.
- *   3. Results (Elo): wins, losses and goal difference. Can't be gamed,
- *      and its weight grows with matches played.
+ *   1. Skills. They start from the self-rating, pulled halfway towards average (60), and
+ *      goalkeeping starts at 50 for everyone. After every match, teammates answer
+ *      Below / Average / Above for each skill, and each skill moves LEARNING_RATE (20%) of the
+ *      way towards what they said. Answers are combined with a rater-weighted mean that ignores
+ *      the extremes, so a single revenge rating or a friend inflating a friend counts for little.
+ *   2. Results (Elo): wins, losses and goal difference. Can't be gamed, but shared by the whole
+ *      team, so it only counts for RESULTS_SHARE once a player has 5 matches.
+ *   3. Attendance: up to ATTENDANCE_BONUS for playing the group's recent matches.
  *
  * On top of that, an optional organizer adjustment (-5..+5) that fades over 5 matches.
  */
 import { ATTRIBUTES } from '../models/Player.js';
 
 export const NEUTRAL = 60;
-/**
- * Goalkeeping starts here for everyone, whatever they said at sign-up, and only teammates move it.
- * The start counts as much as GK_START_WEIGHT ratings, so it moves slowly, match by match.
- */
+/** Goalkeeping starts here for everyone, whatever they said at sign-up, and only teammates move it. */
 export const GK_START = 50;
-const GK_START_WEIGHT = 10;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 2;
-/** Raters needed before peer data fully replaces the self-rating. */
-const FULL_PEER_RATERS = 6;
-/** Max change of the visible overall per match. */
+export const RULES_VERSION = 3;
+/** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
-/** Ratings considered per player (most recent first). */
-export const PEER_WINDOW = 40;
+/** How far a skill moves towards what teammates said, per match. */
+export const LEARNING_RATE = 0.2;
+/** What each answer stands for on the 1-99 scale. */
+export const ANSWER = { below: 53, average: 65, above: 77 };
+/** Points added for playing all of the group's matches in the last ATTENDANCE_WEEKS weeks. */
+export const ATTENDANCE_BONUS = 3;
+export const ATTENDANCE_WEEKS = 8;
 /**
  * Share of the rating that comes from team results, once a player has 5 matches.
  * Kept small: results are shared by the whole team, so they can't see the defender
@@ -42,8 +42,10 @@ export const RESULTS_SHARE = 0.2;
 const OUTFIELD = ['pace', 'attack', 'passing', 'defence', 'physical'];
 
 /** Levels the organizer can lock a player to, and the rating each one stands for. */
-export const LEVEL_OVERALL = { 1: 50, 2: 58, 3: 65, 4: 73, 5: 82 };
-export const levelOf = (overall) => (overall < 55 ? 1 : overall < 62 ? 2 : overall < 69 ? 3 : overall < 77 ? 4 : 5);
+// The top answer is 77, so the lines sit where steady answers settle: all Average with full
+// attendance is Core, mostly Above is Legend.
+export const LEVEL_OVERALL = { 1: 52, 2: 59, 3: 65, 4: 70, 5: 76 };
+export const levelOf = (overall) => (overall < 56 ? 1 : overall < 62 ? 2 : overall < 68 ? 3 : overall < 73 ? 4 : 5);
 
 /** The character players see instead of numbers: their strongest skill. */
 const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };
@@ -53,7 +55,7 @@ export const styleOf = (attrs, position, peer) => {
     // enough teammates have rated them there. After that their real average decides.
     const keeper = position === 'GK';
     if (keeper && (peer?.gkRaters || 0) < MIN_RATERS) return STYLE_OF_SKILL.goalkeeping;
-    const rated = keeper ? peer?.attrs?.goalkeeping ?? 0 : 0;
+    const rated = keeper ? peer?.gkAverage ?? peer?.attrs?.goalkeeping ?? 0 : 0;
     const value = (a) => Math.max(attrs?.[a] ?? NEUTRAL, a === 'goalkeeping' ? rated : 0);
     const best = Math.max(...ATTRIBUTES.map(value));
     // A tie goes to the skill that matches where they like to play.
@@ -63,8 +65,11 @@ export const styleOf = (attrs, position, peer) => {
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-/** 1-5 tap → 1-99 attribute scale (1→35, 3→65, 5→95). */
-export const tapToAttr = (s) => 20 + 15 * s;
+/**
+ * An answer → the 1-99 scale. Answers are stored as 2 (below), 3 (average) and 4 (above);
+ * older 1-5 taps count as the nearest one, so 1 is below and 5 is above.
+ */
+export const tapToAttr = (s) => (s <= 2 ? ANSWER.below : s === 3 ? ANSWER.average : ANSWER.above);
 
 /**
  * Mean with outliers removed. Drops the top and bottom 15% once there are
@@ -86,69 +91,56 @@ export const robustMean = (items) => {
 };
 
 /**
- * Turns raw peer ratings into per-player attribute averages.
- *
- * ratings: [{ rater, ratee, scores: { pace: 1-5, ... }, playAgain }]
- * Returns Map(rateeId → { attrs: { pace: 1-99 | null, ... }, raterCount, gkCount, gkRaters }).
- *
- * Rater weighting: a first pass finds the consensus for each player; raters who
- * keep disagreeing with it (in either direction) count for less, down to 40%.
+ * How much each rater counts: raters who keep disagreeing with what everyone else says about
+ * the same players (in either direction) count for less, down to 40%.
+ * ratings: [{ rater, ratee, scores }]. Returns (raterId) => weight.
  */
-export const aggregatePeerRatings = (ratings) => {
+export const raterWeights = (ratings) => {
     const byRatee = new Map();
     for (const r of ratings) {
         const key = String(r.ratee);
         if (!byRatee.has(key)) byRatee.set(key, []);
         byRatee.get(key).push(r);
     }
-
-    // Pass 1: unweighted consensus.
     const consensus = new Map();
     for (const [ratee, list] of byRatee) {
-        const attrs = {};
-        for (const a of ATTRIBUTES) {
-            attrs[a] = robustMean(list.filter(r => r.scores?.[a]).map(r => tapToAttr(r.scores[a])));
-        }
-        consensus.set(ratee, attrs);
+        consensus.set(ratee, Object.fromEntries(ATTRIBUTES.map(a => [a, robustMean(list.filter(r => r.scores?.[a]).map(r => tapToAttr(r.scores[a])))])));
     }
-
-    // Rater reliability: mean absolute distance from consensus.
     const deviation = new Map();
     for (const r of ratings) {
         const c = consensus.get(String(r.ratee));
-        const key = String(r.rater);
-        const d = deviation.get(key) || { sum: 0, n: 0 };
+        const d = deviation.get(String(r.rater)) || { sum: 0, n: 0 };
         for (const a of ATTRIBUTES) {
-            if (r.scores?.[a] && c[a] !== null) {
-                d.sum += Math.abs(tapToAttr(r.scores[a]) - c[a]);
-                d.n += 1;
-            }
+            if (r.scores?.[a] && c[a] !== null) { d.sum += Math.abs(tapToAttr(r.scores[a]) - c[a]); d.n += 1; }
         }
-        deviation.set(key, d);
+        deviation.set(String(r.rater), d);
     }
-    const weightOf = (rater) => {
+    return (rater) => {
         const d = deviation.get(String(rater));
         if (!d || d.n < 3) return 1; // not enough history to judge
         return clamp(1 / (1 + Math.max(0, d.sum / d.n - 8) / 15), 0.4, 1);
     };
+};
 
-    // Pass 2: weighted, trimmed mean.
-    const result = new Map();
-    for (const [ratee, list] of byRatee) {
-        const attrs = {};
-        for (const a of ATTRIBUTES) {
-            const m = robustMean(list.filter(r => r.scores?.[a]).map(r => ({ v: tapToAttr(r.scores[a]), w: weightOf(r.rater) })));
-            attrs[a] = m === null ? null : Math.round(m);
-        }
-        const inGoal = list.filter(r => r.scores?.goalkeeping);
-        result.set(ratee, {
-            attrs,
-            raterCount: new Set(list.map(r => String(r.rater))).size,
-            gkCount: inGoal.length,
-            gkRaters: new Set(inGoal.map(r => String(r.rater))).size
-        });
+/** Where a new player's skills start: the self-rating pulled halfway to average; goalkeeping at 50. */
+export const startSkills = (selfRating = {}) => {
+    const skills = Object.fromEntries(ATTRIBUTES.map(a => [a, NEUTRAL + ((selfRating[a] ?? NEUTRAL) - NEUTRAL) * 0.5]));
+    skills.goalkeeping = GK_START;
+    return skills;
+};
+
+/**
+ * One match's answers about one player. Each skill moves LEARNING_RATE of the way towards what
+ * teammates said; a skill nobody answered stays where it is.
+ * answers: [{ rater, scores }]. Returns the new skills (unrounded).
+ */
+export const learnSkills = (skills, answers, weightOf = () => 1) => {
+    const next = { ...skills };
+    for (const a of ATTRIBUTES) {
+        const said = robustMean(answers.filter(r => r.scores?.[a]).map(r => ({ v: tapToAttr(r.scores[a]), w: weightOf(r.rater) })));
+        if (said !== null) next[a] = next[a] + LEARNING_RATE * (said - next[a]);
     }
-    return result;
+    return next;
 };
 
 /**
@@ -198,38 +190,40 @@ export const eloDeltas = ({ teamA, teamB, scoreA, scoreB, eloOf, matchesOf }) =>
 export const skillScore = (attrs) => ATTRIBUTES.reduce((sum, a) => sum + attrs[a], 0) / ATTRIBUTES.length;
 
 /**
- * Computes the target ratings for one player.
+ * The overall a player is heading for.
  *
- * input: { selfRating, peer: { attrs, raterCount, gkCount }, elo, matches,
- *          adjustment: { value, matchesAtSet } }   (adjustment: older organizer corrections, fading out)
+ * input: { skills, elo, matches, attendance (0-1 share of the group's recent matches played),
+ *          raterCount, adjustment: { value, matchesAtSet } }   (adjustment: older organizer corrections, fading out)
  * returns: { attrs, overall, provisional }
  */
-export const computeRatings = ({ selfRating = {}, peer = {}, elo = ELO_START, matches = 0, adjustment = {} }) => {
-    const raterCount = peer.raterCount || 0;
-    const peerWeight = clamp(raterCount / FULL_PEER_RATERS, 0, 1);
-
-    const attrs = {};
-    for (const a of ATTRIBUTES) {
-        const self = selfRating[a] ?? NEUTRAL;
-        const selfEffective = NEUTRAL + (self - NEUTRAL) * 0.5; // you can't rate yourself to the top
-        const peerValue = peer.attrs?.[a];
-        attrs[a] = Math.round(peerValue == null ? selfEffective : peerWeight * peerValue + (1 - peerWeight) * selfEffective);
-        attrs[a] = clamp(attrs[a], 1, 99);
-    }
-    const inGoal = peer.attrs?.goalkeeping == null ? 0 : peer.gkCount || 0;
-    attrs.goalkeeping = Math.round((GK_START * GK_START_WEIGHT + (peer.attrs?.goalkeeping ?? 0) * inGoal) / (GK_START_WEIGHT + inGoal));
-
+export const computeRatings = ({ skills = startSkills(), elo = ELO_START, matches = 0, attendance = 0, raterCount = 0, adjustment = {} }) => {
+    const attrs = Object.fromEntries(ATTRIBUTES.map(a => [a, clamp(Math.round(skills[a] ?? NEUTRAL), 1, 99)]));
     const eloWeight = RESULTS_SHARE * clamp(matches / 5, 0, 1);
-    const base = (1 - eloWeight) * skillScore(attrs) + eloWeight * eloToSkill(elo);
+    const base = (1 - eloWeight) * ATTRIBUTES.reduce((sum, a) => sum + (skills[a] ?? NEUTRAL), 0) / ATTRIBUTES.length + eloWeight * eloToSkill(elo);
 
     const sinceAdjust = matches - (adjustment.matchesAtSet || 0);
     const adj = (adjustment.value || 0) * clamp(1 - sinceAdjust / 5, 0, 1);
 
     return {
         attrs,
-        overall: clamp(Math.round(base + adj), 1, 99),
+        overall: clamp(Math.round(base + ATTENDANCE_BONUS * clamp(attendance, 0, 1) + adj), 1, 99),
         provisional: raterCount < MIN_RATERS
     };
+};
+
+/**
+ * The visible overall after a match: it rises at most MAX_STEP_PER_MATCH per match, and falls
+ * at most MAX_STEP_PER_MATCH per week however many matches were played that week.
+ * base: where it stood before this match; weekBase: where it stood when the week began.
+ */
+export const nextOverall = (base, weekBase, target) =>
+    Math.min(base + MAX_STEP_PER_MATCH, Math.max(target, base - MAX_STEP_PER_MATCH, weekBase - MAX_STEP_PER_MATCH));
+
+/** Weeks run Saturday to Friday on the group's clock. Returns the Saturday as "2026-12-05". */
+export const weekOf = (date, timeZone = process.env.TZ_DISPLAY || 'Africa/Cairo') => {
+    const local = new Date(new Date(date).toLocaleString('en-US', { timeZone }));
+    const saturday = new Date(local.getFullYear(), local.getMonth(), local.getDate() - ((local.getDay() + 1) % 7));
+    return `${saturday.getFullYear()}-${String(saturday.getMonth() + 1).padStart(2, '0')}-${String(saturday.getDate()).padStart(2, '0')}`;
 };
 
 /** Moves a visible number towards its target by at most `max`. */

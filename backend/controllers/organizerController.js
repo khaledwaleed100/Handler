@@ -20,6 +20,7 @@ import { PERIODS, leaders } from '../services/leadersService.js';
 import { markSeen } from './matchController.js';
 import { notifyPlayers, notifyUsers, publicKey } from '../services/pushService.js';
 import { emailConfigured, emailMethod, sendTestEmail } from '../services/emailService.js';
+import { lastWeek, weeklySummary } from '../services/summaryService.js';
 
 const settingsView = (s) => ({
     groupName: s.groupName,
@@ -80,37 +81,38 @@ const usageStats = async (players, users) => {
     };
 };
 
-// @route GET /api/organizer/overview
+// @route GET /api/organizer/overview?part=today|players|group|inbox
+// Each tab of the Organizer page asks only for its own part; with no part, everything comes back.
 export const overview = async (req, res) => {
-    const [settings, players, feedback, disputeMatches] = await Promise.all([
-        getSettings(),
-        Player.find().sort({ name: 1 }),
-        Feedback.find().sort({ createdAt: -1 }).limit(300).populate('userId', 'name').lean(),
-        Match.find({ 'attendance.dispute.state': 'pending' }).select('place kickoff attendance').lean()
+    const part = req.query.part;
+    if (part && !['today', 'players', 'group', 'inbox'].includes(part)) throw httpError(400, 'Invalid part');
+    const want = (k) => !part || part === k;
+    const needPlayers = want('players') || want('group');
+    const [settings, players, names, feedback, disputeMatches, disputeCount] = await Promise.all([
+        want('group') ? getSettings() : null,
+        needPlayers ? Player.find() : [],
+        Player.find().select('name').lean(),
+        want('inbox') ? Feedback.find().sort({ createdAt: -1 }).limit(300).populate('userId', 'name').lean() : [],
+        want('inbox') ? Match.find({ 'attendance.dispute.state': 'pending' }).select('place kickoff attendance').lean() : [],
+        Match.countDocuments({ 'attendance.dispute.state': 'pending' })
     ]);
-    const users = new Map((await User.find({ _id: { $in: players.map(p => p.user) } }).select('+pushSubscriptions +googleId'))
-        .map(u => [String(u._id), u]));
-
-    const disputes = disputeMatches.flatMap(m => m.attendance
-        .filter(a => a.dispute?.state === 'pending')
-        .map(a => ({
-            matchId: String(m._id),
-            place: m.place,
-            kickoff: m.kickoff,
-            playerId: String(a.player),
-            state: a.state,
-            minutesLate: a.minutesLate,
-            note: a.dispute.note
-        })));
-
-    const { stats, repliesByPlayer, recentCount } = await usageStats(players, users);
+    const users = needPlayers
+        ? new Map((await User.find({ _id: { $in: players.map(p => p.user) } }).select('+pushSubscriptions +googleId')).map(u => [String(u._id), u]))
+        : new Map();
+    const usage = needPlayers ? await usageStats(players, users) : null;
     const favorites = new Set((req.user.favoritePlayers || []).map(String));
+    const out = {
+        // Every part: names for the lists, and how many requests wait in the inbox (for its tab).
+        names: Object.fromEntries(names.map(p => [String(p._id), p.name])),
+        counts: { disputes: disputeCount }
+    };
 
-    res.json({
-        settings: settingsView(settings),
-        stats,
-        replies: await recentReplies(),
-        members: players.map(p => {
+    if (want('today')) out.replies = await recentReplies();
+    if (want('group')) Object.assign(out, { settings: settingsView(settings), stats: usage.stats });
+    if (want('players')) {
+        const lastActive = (p) => new Date(users.get(String(p.user))?.lastActiveAt || 0).getTime();
+        // Most recently active first.
+        out.members = [...players].sort((a, b) => lastActive(b) - lastActive(a) || a.name.localeCompare(b.name)).map(p => {
             const u = users.get(String(p.user));
             return {
                 ...organizerPlayer(p, u),
@@ -120,14 +122,19 @@ export const overview = async (req, res) => {
                     push: !!u?.pushSubscriptions?.length,
                     email: u?.preferences?.emailNotifications !== false,
                     google: !!u?.googleId,
-                    replies: repliesByPlayer.get(String(p._id)) || 0,
-                    outOf: recentCount
+                    replies: usage.repliesByPlayer.get(String(p._id)) || 0,
+                    outOf: usage.recentCount
                 }
             };
-        }),
-        disputes,
-        feedback: feedback.map(f => ({ _id: String(f._id), name: f.userId?.name || 'Former player', message: f.message, at: f.createdAt }))
-    });
+        });
+    }
+    if (want('inbox')) {
+        out.disputes = disputeMatches.flatMap(m => m.attendance
+            .filter(a => a.dispute?.state === 'pending')
+            .map(a => ({ matchId: String(m._id), place: m.place, kickoff: m.kickoff, playerId: String(a.player), state: a.state, minutesLate: a.minutesLate, note: a.dispute.note })));
+        out.feedback = feedback.map(f => ({ _id: String(f._id), name: f.userId?.name || 'Former player', message: f.message, at: f.createdAt }));
+    }
+    res.json(out);
 };
 
 // @route PUT /api/organizer/settings
@@ -324,4 +331,11 @@ export const home = async (req, res) => {
         next: next ? await matchView(next, viewer) : null,
         todo
     });
+};
+
+// @route GET /api/organizer/summary?week=2026-11-28  — the weekly summary (default: last week)
+export const getSummary = async (req, res) => {
+    const week = req.query.week || lastWeek();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || Number.isNaN(new Date(week).getTime())) throw httpError(400, 'Invalid week');
+    res.json(await weeklySummary(week));
 };

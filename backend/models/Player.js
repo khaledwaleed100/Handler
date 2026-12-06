@@ -37,7 +37,8 @@ const playerSchema = new mongoose.Schema({
         attrs: { type: peerAttributesSchema, default: () => ({}) },
         raterCount: { type: Number, default: 0 },
         // Different people who rated them in goal (decides the Keeper crest).
-        gkRaters: { type: Number, default: 0 }
+        gkRaters: { type: Number, default: 0 },
+        gkAverage: { type: Number, default: null }
     },
 
     elo: { type: Number, default: 1000 },
@@ -50,10 +51,13 @@ const playerSchema = new mongoose.Schema({
     // The organizer can lock a player to a level (1-5); it holds until released.
     lockedLevel: { type: Number, min: 1, max: 5, default: null },
     // Where the rating stood when the latest match was first counted (one step per match).
-    ratingAnchor: { key: { type: String, default: null }, base: Number, peer: mongoose.Schema.Types.Mixed },
+    // ...and where it stood when that week began (`week` is its Saturday), for the weekly limit on falls.
+    ratingAnchor: { key: { type: String, default: null }, base: Number, week: String, weekBase: Number, peer: mongoose.Schema.Types.Mixed },
     rising: { type: Boolean, default: false },
     // Best level reached this calendar year. It's what the player sees, so it never goes down.
     bestLevel: { year: Number, level: Number },
+    // Matches in a row: group matches played since joining, and matches without a loss (with bests).
+    streaks: { attendance: { type: Number, default: 0 }, bestAttendance: { type: Number, default: 0 }, unbeaten: { type: Number, default: 0 }, bestUnbeaten: { type: Number, default: 0 } },
 
     // Older organizer corrections (-5..+5), fading out over 5 matches.
     adjustment: {

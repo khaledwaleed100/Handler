@@ -368,7 +368,8 @@ describe('Rating round', () => {
         expect(me.player.style).toBeTruthy();
         const row = (await request(app).get('/api/organizer/overview').set(auth('boss'))).body.members.find(m => m._id === people.p1.playerId);
         expect(row.peer.raterCount).toBe(4);
-        expect(row.peer.attrs.pace).toBe(80);
+        // Four "above" answers move pace a fifth of the way from 65 (a self-rating of 70) towards 77.
+        expect(row.peer.attrs.pace).toBe(67);
         expect(row.provisional).toBe(false);
     });
 });
@@ -388,24 +389,9 @@ describe('Polls', () => {
         expect(closed.body.winnerId).toBe(candidate);
     });
 
-    it('runs a Team of the Week vote: up to five picks each, the most-voted are crowned', async () => {
-        const created = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'team', force: true });
-        expect(created.status).toBe(201);
-        const poll = created.body;
-        expect(poll.picks).toBe(5);
-        expect(poll.candidates.length).toBeGreaterThan(5);
-        const ids = poll.candidates.map(c => c._id);
-        const vote = (key, playerIds) => request(app).post(`/api/polls/${poll._id}/vote`).set(auth(key)).send({ playerIds });
-
-        expect((await vote('p1', ids.slice(0, 6))).status).toBe(400);
-        expect((await vote('p1', ids.slice(0, 5))).status).toBe(200);
-        expect((await vote('p1', ids.slice(0, 5))).status).toBe(409);
-        const mine = await vote('p2', ids.slice(0, 2));
-        expect(mine.body).toMatchObject({ totalVotes: 2, hasVoted: true, myVotes: ids.slice(0, 2) });
-
-        const closed = await request(app).post(`/api/polls/${poll._id}/close`).set(auth('boss'));
-        expect(closed.body.winnerIds).toHaveLength(5);
-        expect(closed.body.winnerIds.slice(0, 2).sort()).toEqual(ids.slice(0, 2).sort());
+    it('has no Team of the Week vote: the app picks that team', async () => {
+        const res = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'team', force: true });
+        expect(res.status).toBe(400);
     });
 });
 

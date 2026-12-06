@@ -31,8 +31,9 @@ export const badgesFor = (p) => {
     if ((s.mvp || 0) >= 1) b.push('mvp');
     if ((s.matches || 0) >= 5 && (s.goals || 0) / s.matches >= 1) b.push('scorer');
     if ((s.matches || 0) >= 25) b.push('veteran');
-    const form = p.form || [];
-    if (form.length >= 3 && form.slice(-3).every(x => x === 'W')) b.push('hot');
+    // Streaks: 3 or more in a row (the number is shown with the badge).
+    if ((p.streaks?.attendance || 0) >= 3) b.push('streak');
+    if ((p.streaks?.unbeaten || 0) >= 3) b.push('unbeaten');
     return b;
 };
 
@@ -51,6 +52,7 @@ export const publicPlayer = (doc, { numbers = false } = {}) => {
         stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p),
+        streaks: { attendance: p.streaks?.attendance || 0, unbeaten: p.streaks?.unbeaten || 0 },
         ...(numbers ? { overall: p.overall, level: levelOf(p.overall), lockedLevel: p.lockedLevel ?? null, provisional: p.provisional, attrs: p.attrs } : {})
     };
 };

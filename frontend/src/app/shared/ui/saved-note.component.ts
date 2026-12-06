@@ -8,13 +8,15 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
   imports: [TPipe],
   template: `
     @if (at(); as t) {
-      <p class="chip chip-warn mb-3 !whitespace-normal" role="status">📴 {{ ago() ? ('app.savedCopy' | t: { t: ago() }) : ('app.savedCopyRecent' | t) }}</p>
+      <p class="chip chip-warn mb-3 !whitespace-normal" role="status">{{ online() ? ('app.savedCopyServer' | t: { t: ago() || ('time.now' | t) }) : ago() ? ('app.savedCopy' | t: { t: ago() }) : ('app.savedCopyRecent' | t) }}</p>
     }`
 })
 export class SavedNoteComponent {
   private i18n = inject(I18n);
   /** When the copy on screen was fetched; null hides the note. */
   at = input<number | null>(null);
+  /** With internet, the server didn't answer (it may be waking up): don't say "offline". */
+  online = () => navigator.onLine;
   /** '' when it's under a minute old. */
   ago = computed(() => {
     const ms = Date.now() - (this.at() ?? Date.now());

@@ -1,13 +1,13 @@
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { GroupSettings, MemberView, OrganizerOverview } from '../../core/models';
+import { GroupSettings, MemberView, OrganizerOverview, OrganizerTab, WeeklySummary } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { whatsappLink } from '../../core/util';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
@@ -31,25 +31,45 @@ export class OrganizerPage implements OnInit, OnDestroy {
   ui = inject(Ui);
   i18n = inject(I18n);
 
-  data = signal<OrganizerOverview | null>(null);
+  /** ?tab= and ?week= (from the weekly summary notification). */
+  tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  weekParam = input<string | undefined>(undefined, { alias: 'week' });
+  readonly tabs: OrganizerTab[] = ['today', 'players', 'group', 'inbox'];
+  tab = signal<OrganizerTab>('today');
+  /** Everything loaded so far, tab by tab. */
+  data = signal<Partial<OrganizerOverview>>({});
+  loaded = signal(new Set<OrganizerTab>());
+  counts = computed(() => this.data().counts ?? { disputes: 0 });
   settings: Partial<GroupSettings> = {};
   open = signal<string | null>(null);
   busy = signal(false);
+  summary = signal<WeeklySummary | null>(null);
+  private week = '';
 
-  inviteLink = computed(() => (this.data() ? `${location.origin}/join/${this.data()!.settings.inviteCode}` : ''));
-  /** Starred players first; the name order from the server is kept inside each group. */
-  members = computed(() => [...(this.data()?.members ?? [])].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)));
+  readonly memberFilters = ['all', 'notifOff', 'emailOff', 'inactive'] as const;
+  memberFilter = signal<(typeof this.memberFilters)[number]>('all');
+  filterCount = (f: (typeof this.memberFilters)[number]) => (this.data().members ?? []).filter(m => this.passes(m, f)).length;
+  private passes(m: MemberView & { usage: { push: boolean; email: boolean; lastActiveAt: string | null } }, f: string) {
+    if (f === 'notifOff') return !m.usage.push;
+    if (f === 'emailOff') return !m.usage.email;
+    if (f === 'inactive') return !m.usage.lastActiveAt || Date.now() - new Date(m.usage.lastActiveAt).getTime() > 30 * 24 * 3600 * 1000;
+    return true;
+  }
+
+  inviteLink = computed(() => (this.data().settings ? `${location.origin}/join/${this.data().settings!.inviteCode}` : ''));
+  /** Most recently active first (the server's order), filtered. */
+  members = computed(() => (this.data().members ?? []).filter(m => this.passes(m, this.memberFilter())));
   // Replies: the ones that arrived since this phone last opened the page are marked new.
   private readonly seenAt = lastSeenReplies();
-  replies = new Paged(() => this.data()?.replies ?? []);
+  replies = new Paged(() => this.data().replies ?? []);
   memberPages = new Paged(() => this.members());
-  feedback = new Paged(() => this.data()?.feedback ?? []);
+  feedback = new Paged(() => this.data().feedback ?? []);
   placeLabel = (s: 'in' | 'out' | 'waitlist') => (s === 'waitlist' ? 'match.waitlist' : 'home.' + s);
-  newReplies = computed(() => (this.data()?.replies ?? []).filter(r => this.isNewReply(r.at)).length);
+  newReplies = computed(() => (this.data().replies ?? []).filter(r => this.isNewReply(r.at)).length);
   isNewReply = (at: string) => this.time(at) > this.seenAt;
   time = (iso: string) => new Date(iso).getTime();
   get now() { return Date.now(); }
-  memberName = (id: string) => this.data()?.members.find(m => m._id === id)?.name ?? this.i18n.t('card.formerPlayer');
+  memberName = (id: string) => this.data().names?.[id] ?? this.i18n.t('card.formerPlayer');
   wa = whatsappLink;
 
   /** "Active 2h ago" / "Not active yet". */
@@ -58,7 +78,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   }
 
   statTiles = computed(() => {
-    const s = this.data()?.stats;
+    const s = this.data().stats;
     if (!s) return [];
     const of = (n: number) => `${n}/${s.members}`;
     const pc = (n: number | null) => (n === null ? '–' : `${n}%`);
@@ -76,32 +96,65 @@ export class OrganizerPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => this.load(true));
+    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => this.load(this.tab(), true));
   }
 
-  async ngOnInit() {
-    await this.load();
+  ngOnInit() {
+    const wanted = this.tabParam() as OrganizerTab;
+    if (this.tabs.includes(wanted)) this.tab.set(wanted);
+    this.week = /^\d{4}-\d{2}-\d{2}$/.test(this.weekParam() || '') ? this.weekParam()! : '';
+    this.load(this.tab());
+    this.loadSummary();
   }
 
   ngOnDestroy() {
     try { localStorage.setItem(REPLIES_SEEN, String(Date.now())); } catch { /* storage blocked */ }
   }
 
-  /** keepForm: a live refresh mustn't wipe settings you're typing. */
-  async load(keepForm = false) {
-    const saved = this.api.cached.overview();
-    if (this.api.showNow(saved)) {
-      this.data.set(saved.data);
-      this.settings = { ...saved.data.settings };
-    }
+  openTab(t: OrganizerTab) {
+    this.tab.set(t);
+    if (!this.loaded().has(t)) this.load(t);
+  }
+
+  /** One tab's part. keepForm: a live refresh mustn't wipe settings you're typing. */
+  async load(part: OrganizerTab, keepForm = false) {
+    const saved = this.api.cached.overview(part);
+    if (this.api.showNow(saved)) this.merge(part, saved.data, keepForm);
     try {
-      const d = await this.api.overview();
-      this.data.set(d);
-      if (!keepForm) this.settings = { ...d.settings };
+      this.merge(part, await this.api.overview(part), keepForm);
     } catch (err) {
       this.ui.error(err);
     }
   }
+
+  private merge(part: OrganizerTab, d: Partial<OrganizerOverview>, keepForm: boolean) {
+    this.data.update(cur => ({ ...cur, ...d }));
+    if (d.settings && !keepForm) this.settings = { ...d.settings };
+    this.loaded.update(set => new Set(set).add(part));
+  }
+
+  // Weekly summary
+  async loadSummary() {
+    this.summary.set(null);
+    try {
+      const s = await this.api.summary(this.week || undefined);
+      this.week = s.week;
+      this.summary.set(s);
+    } catch (err) { this.ui.error(err); }
+  }
+  /** The week before or after the one shown (weeks start on Saturday). */
+  moveWeek(by: number) {
+    const [y, m, d] = (this.summary()?.week || this.week).split('-').map(Number);
+    const next = new Date(Date.UTC(y, m - 1, d + 7 * by));
+    this.week = next.toISOString().slice(0, 10);
+    this.loadSummary();
+  }
+  /** Forward only up to the week that just ended. */
+  canMoveForward = () => !!this.summary() && new Date(this.summary()!.end).getTime() + 7 * 24 * 3600 * 1000 <= Date.now();
+  weekEnd = (end: string) => new Date(new Date(end).getTime() - 1);
+  names = (rows: { name: string }[]) => (rows.length ? rows.map(r => r.name).join(', ') : this.i18n.t('org.sumNobody'));
+  lateList = (s: WeeklySummary) => (s.late.length ? s.late.map(l => `${l.name} (${l.minutes})`).join(', ') : this.i18n.t('org.sumNobody'));
+  levelList = (rows: { name: string; from: number; to: number }[]) => (rows.length ? rows.map(l => `${l.name} ${l.from}→${l.to}`).join(', ') : this.i18n.t('org.sumNobody'));
 
   // Invite
   copyInvite() { this.ui.copy(this.inviteLink()); }
@@ -110,7 +163,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
     if (!(await this.ui.confirm({ title: this.i18n.t('org.resetInvite'), body: this.i18n.t('org.resetConfirm'), confirm: this.i18n.t('org.resetInvite'), danger: true }))) return;
     try {
       const s = await this.api.resetInvite();
-      this.data.update(d => (d ? { ...d, settings: s } : d));
+      this.data.update(d => ({ ...d, settings: s }));
     } catch (err) { this.ui.error(err); }
   }
 
@@ -124,7 +177,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
         ratingWindowHours: Number(this.settings.ratingWindowHours),
         autoReminders: this.settings.autoReminders !== false
       });
-      this.data.update(d => (d ? { ...d, settings: s } : d));
+      this.data.update(d => ({ ...d, settings: s }));
       this.ui.toast(this.i18n.t('app.saved'));
     } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
@@ -149,7 +202,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   async decide(matchId: string, playerId: string, decision: 'accept' | 'reject') {
     try {
       await this.api.resolveDispute(matchId, playerId, decision);
-      this.data.update(d => (d ? { ...d, disputes: d.disputes.filter(x => !(x.matchId === matchId && x.playerId === playerId)) } : d));
+      this.data.update(d => ({ ...d, disputes: (d.disputes ?? []).filter(x => !(x.matchId === matchId && x.playerId === playerId)), counts: { disputes: Math.max(0, (d.counts?.disputes ?? 1) - 1) } }));
       this.ui.haptic();
     } catch (err) { this.ui.error(err); }
   }
@@ -165,7 +218,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
     this.ui.haptic();
     try {
       const updated = await this.api.setLevel(m._id, level);
-      this.data.update(d => (d ? { ...d, members: d.members.map(x => (x._id === m._id ? { ...updated, usage: x.usage, favorite: x.favorite } : x)) } : d));
+      this.data.update(d => ({ ...d, members: (d.members ?? []).map(x => (x._id === m._id ? { ...updated, usage: x.usage, favorite: x.favorite } : x)) }));
       this.ui.toast(this.i18n.t('app.saved'));
     } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
@@ -173,7 +226,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   async toggleFavorite(m: MemberView) {
     const favorite = !m.favorite;
     this.ui.haptic();
-    const apply = (value: boolean) => this.data.update(d => (d ? { ...d, members: d.members.map(x => (x._id === m._id ? { ...x, favorite: value } : x)) } : d));
+    const apply = (value: boolean) => this.data.update(d => ({ ...d, members: (d.members ?? []).map(x => (x._id === m._id ? { ...x, favorite: value } : x)) }));
     apply(favorite);
     try { await this.api.setFavorite(m._id, favorite); } catch (err) { apply(!favorite); this.ui.error(err); }
   }
@@ -183,7 +236,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
     if (!ok) return;
     try {
       await this.api.removeMember(m._id);
-      this.data.update(d => (d ? { ...d, members: d.members.filter(x => x._id !== m._id) } : d));
+      this.data.update(d => ({ ...d, members: (d.members ?? []).filter(x => x._id !== m._id) }));
     } catch (err) { this.ui.error(err); }
   }
 }

@@ -1,20 +1,42 @@
 import Poll from '../models/Poll.js';
+import Match from '../models/Match.js';
+import Player from '../models/Player.js';
 import { httpError } from '../utils/httpError.js';
 import { isId } from '../utils/validate.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
 import {
-    POLL_CONFIG, isValidPollType, getPendingMatches, getPendingMatchCount, rankCandidates, pickWinners, picksFor, serializePoll
+    POLL_CONFIG, getPendingMatches, getPendingMatchCount, rankCandidates, pickWinners, picksFor, playedCounts, serializePoll, voterStanding
 } from '../services/pollService.js';
 
 const CANDIDATE_FIELDS = 'name position avatarUrl overall';
 const RECENTLY_CLOSED_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 const FORCE_MIN_MATCHES = 1;
 
-const loadSerialized = async (pollId, req) => {
-    const poll = await Poll.findById(pollId).populate('candidates', CANDIDATE_FIELDS);
-    return serializePoll(poll, req.user._id, isOrganizer(req));
+/** Matches played by each player in the matches a poll covers. */
+const countsFor = async (poll) => playedCounts(await Match.find({ _id: { $in: poll.matchesIncluded } }).select('teamA teamB attendance').lean());
+
+/**
+ * For the organizer: who voted and who could vote but hasn't, by name. Never who they voted for.
+ */
+const turnout = async (poll, counts) => {
+    const voted = new Set(poll.votes.map(v => String(v.userId)));
+    const players = await Player.find().select('name user').lean();
+    const row = (p) => ({ playerId: String(p._id), name: p.name });
+    return {
+        voted: players.filter(p => voted.has(String(p.user))).map(row),
+        notVoted: players.filter(p => !voted.has(String(p.user)) && voterStanding(poll.type, counts, p._id).canVote).map(row)
+    };
 };
+
+const serialize = async (poll, req) => {
+    if (poll.auto) return serializePoll(poll, req.user._id, isOrganizer(req));
+    const counts = await countsFor(poll);
+    const out = serializePoll(poll, req.user._id, isOrganizer(req), req.player ? voterStanding(poll.type, counts, req.player._id) : null);
+    return isOrganizer(req) ? { ...out, turnout: await turnout(poll, counts) } : out;
+};
+
+const loadSerialized = async (pollId, req) => serialize(await Poll.findById(pollId).populate('candidates', CANDIDATE_FIELDS), req);
 
 // @route GET /api/polls/status  — drives the organizer's "Start poll" button
 export const getPollStatus = async (req, res) => {
@@ -40,7 +62,7 @@ export const getPollStatus = async (req, res) => {
 // @route POST /api/polls/generate  (organizer)  { type, force? }
 export const generatePoll = async (req, res) => {
     const type = req.body?.type || 'weekly';
-    if (!isValidPollType(type)) throw httpError(400, 'Invalid poll type');
+    if (!POLL_CONFIG[type]) throw httpError(400, type === 'team' ? 'Team of the Week is picked by the app' : 'Invalid poll type');
     const cfg = POLL_CONFIG[type];
     const minMatches = req.body?.force === true ? FORCE_MIN_MATCHES : cfg.matchesRequired;
 
@@ -83,7 +105,7 @@ export const getPolls = async (req, res) => {
         .limit(60);
 
     res.set('Cache-Control', 'no-cache');
-    res.json(polls.map(p => serializePoll(p, req.user._id, isOrganizer(req))));
+    res.json(await Promise.all(polls.map(p => serialize(p, req))));
 };
 
 // @route POST /api/polls/:id/vote  { playerId } or { playerIds: [...] }
@@ -93,8 +115,12 @@ export const voteOnPoll = async (req, res) => {
     if (!isId(req.params.id) || !raw.length || raw.length > 20 || !raw.every(isId)) throw httpError(400, 'Invalid poll or player');
     const playerIds = [...new Set(raw.map(String))];
 
-    const poll = await Poll.findById(req.params.id).select('type');
+    const poll = await Poll.findById(req.params.id).select('type auto matchesIncluded');
     if (!poll) throw httpError(404, 'Poll not found');
+    if (poll.auto) throw httpError(400, 'Team of the Week is picked by the app, not voted');
+    if (!req.player) throw httpError(403, 'Only players can vote');
+    const voter = voterStanding(poll.type, await countsFor(poll), req.player._id);
+    if (!voter.canVote) throw httpError(403, `Only players who played at least ${voter.needed} of these matches can vote (you played ${voter.played})`);
     const picks = picksFor(poll.type);
     if (playerIds.length > picks) {
         throw httpError(400, picks > 1 ? `Pick up to ${picks} players` : 'Pick one player');
@@ -102,7 +128,7 @@ export const voteOnPoll = async (req, res) => {
 
     const updated = await Poll.findOneAndUpdate(
         { _id: req.params.id, isActive: true, candidates: { $all: playerIds }, 'votes.userId': { $ne: req.user._id } },
-        { $push: { votes: { $each: playerIds.map(playerId => ({ userId: req.user._id, playerId })) } } },
+        { $push: { votes: { $each: playerIds.map(playerId => ({ userId: req.user._id, playerId, weight: voter.weight })) } } },
         { returnDocument: 'after' }
     );
 
@@ -124,6 +150,7 @@ export const closePoll = async (req, res) => {
     const poll = await Poll.findById(req.params.id);
     if (!poll) throw httpError(404, 'Poll not found');
     if (!poll.isActive) throw httpError(400, 'Poll is already closed');
+    if (poll.auto) throw httpError(400, 'Team of the Week is picked by the app');
 
     poll.isActive = false;
     poll.closedAt = new Date();

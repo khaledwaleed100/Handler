@@ -1,3 +1,4 @@
+import { IconComponent } from '../../shared/ui/icon.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -17,13 +18,13 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-squad',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent],
+  imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center gap-2">
         <h1 class="page-title min-w-0 flex-1 truncate">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
         <app-info topic="squad" />
-        <a routerLink="/squad/awards" class="btn btn-sm btn-soft">🏆 {{ 'awards.title' | t }}</a>
+        <a routerLink="/squad/awards" class="btn btn-sm btn-soft"><app-icon name="trophy" [size]="16" /> {{ 'awards.title' | t }}</a>
       </header>
 
       <app-saved-note [at]="savedAt()" />

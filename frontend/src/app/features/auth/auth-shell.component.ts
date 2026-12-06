@@ -1,3 +1,4 @@
+import { LogoComponent } from '../../shared/ui/logo.component';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
@@ -6,7 +7,7 @@ import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 @Component({
   selector: 'app-auth-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ThemeToggleComponent],
+  imports: [ThemeToggleComponent, LogoComponent],
   template: `
     <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5"
          style="padding-top: calc(env(safe-area-inset-top) + 1rem); padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem)">
@@ -17,7 +18,7 @@ import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
         </button>
       </div>
       <div class="mb-8 mt-6 flex flex-col items-center text-center">
-        <img src="assets/logo.png" alt="The Handler" width="72" height="72" class="mb-2 rotate-3 rounded-[1.4rem] shadow-lg" />
+        <app-logo kind="badge" [size]="96" class="mb-2" />
         <div class="mb-3 text-xs font-black uppercase tracking-[0.25em] muted">The Handler</div>
         <h1 class="page-title">{{ title() }}</h1>
         @if (subtitle()) { <p class="mt-2 text-sm muted">{{ subtitle() }}</p> }

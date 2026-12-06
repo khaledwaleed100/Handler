@@ -15,6 +15,8 @@ const ratingHistorySchema = new mongoose.Schema({
     level: { type: Number, default: null },
     // Rating points the result of this match pushed the player up or down.
     resultEffect: { type: Number, default: 0 },
+    // The crest the player had after this match.
+    style: { type: String, default: null },
     // Teammates' average per skill before and after this match, and how many people had rated.
     peer: { type: Mixed, default: null },
     at: { type: Date, default: Date.now }

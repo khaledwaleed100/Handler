@@ -74,14 +74,15 @@ describe('New match', () => {
         };
         try {
             await newMatch('Email Arena');
-            for (let i = 0; i < 50 && sent.length < 3; i++) await new Promise(r => setTimeout(r, 100));
+            for (let i = 0; i < 50 && sent.filter(s => s.body.subject === 'New match ⚽').length < 3; i++) await new Promise(r => setTimeout(r, 100));
         } finally {
             global.fetch = realFetch;
             process.env.BREVO_API_KEY = '';
             process.env.EMAIL_FROM = '';
         }
-        expect(sent.map(s => s.body.to[0].email).sort()).toEqual(['ali@test.dev', 'omar@test.dev', 'seif@test.dev']);
-        expect(sent[0].body.subject).toBe('New match ⚽');
+        // (Other emails, like the organizer's weekly summary, may go out at the same time.)
+        const announced = sent.filter(s => s.body.subject === 'New match ⚽');
+        expect(announced.map(s => s.body.to[0].email).sort()).toEqual(['ali@test.dev', 'omar@test.dev', 'seif@test.dev']);
     });
 });
 

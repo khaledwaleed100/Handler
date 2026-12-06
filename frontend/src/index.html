@@ -6,7 +6,7 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="The Handler: your 5-a-side group's matches, fair teams and honest ratings.">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0b1110">
   <meta name="color-scheme" content="dark light">
 
   <link rel="manifest" href="manifest.webmanifest">
@@ -19,28 +19,29 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Cairo:wght@400;600;700;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 
   <!-- Apply saved theme and language before first paint (no flash). -->
   <script src="boot.js"></script>
   <style>
     /* Loading screen (driven by boot.js): the empty logo fills with colour, then welcomes you. */
     #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-              background: radial-gradient(90% 55% at 50% 42%, #12333a 0%, #0b1220 70%); color: #94a3b8; font: 600 14px system-ui, sans-serif;
+              background: radial-gradient(90% 55% at 50% 42%, #173126 0%, #0b1110 70%); color: #9fb1a8; font: 600 14px system-ui, sans-serif;
               text-align: center; padding: 24px; transition: opacity .28s ease; }
-    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #d7f2e0 0%, #f4fbf6 70%); color: #4d6b5a; }
+    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #fffaf0 0%, #f6f1e4 70%); color: #5f6f64; }
     #splash.gone { opacity: 0; pointer-events: none; }
     html.quick #splash { display: none; }
-    html.dark body { background: #0b1220; }
-    html:not(.dark) body { background: #f4fbf6; }
-    #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(34,197,94,.25)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+    html.dark body { background: #0b1110; }
+    html:not(.dark) body { background: #f6f1e4; }
+    #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(212,173,85,.22)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     #splash.welcome #splash-logo { transform: scale(1.12); }
-    #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .45; }
-    #splash-pct { font-weight: 900; font-size: 22px; font-variant-numeric: tabular-nums; margin-top: 12px; color: #22c55e; }
+    #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .4; }
+    #splash-pct { font: 700 26px 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-top: 12px; color: #d4ad55; }
+    html:not(.dark) #splash-pct { color: #a8802a; }
     #splash.welcome #splash-pct { visibility: hidden; }
-    #splash-title { font-weight: 900; font-size: 20px; letter-spacing: .06em; color: #f1f5f9; }
-    html:not(.dark) #splash-title { color: #0b1a12; }
-    #splash.welcome #splash-title { font-size: 26px; letter-spacing: 0; animation: rise-in .35s ease both; }
+    #splash-title { font: 700 24px 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #f2ecdc; }
+    html:not(.dark) #splash-title { color: #13291f; }
+    #splash.welcome #splash-title { font-size: 28px; letter-spacing: .02em; text-transform: none; animation: rise-in .35s ease both; }
     #splash-text { min-height: 20px; max-width: 280px; }
     #splash-skip { margin-top: 18px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; border-radius: 14px; padding: 12px 18px; }
     #splash-skip[hidden] { display: block; visibility: hidden; }
@@ -51,18 +52,21 @@
 <body>
   <app-root></app-root>
   <div id="splash" role="status" aria-live="polite">
+    <!-- The club badge, empty at first; it fills from the bottom like a rising tide. -->
     <svg id="splash-logo" viewBox="0 0 256 256" aria-hidden="true">
       <defs>
-        <linearGradient id="splash-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#47ce6f"/><stop offset="1" stop-color="#108c7f"/></linearGradient>
+        <linearGradient id="splash-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6a4b"/><stop offset="1" stop-color="#13201c"/></linearGradient>
         <clipPath id="splash-wave"><path id="splash-wave-path" transform="translate(0 270)" d="M0 0q32 -16 64 0t64 0t64 0t64 0t64 0t64 0V320H0Z"/></clipPath>
       </defs>
-      <g class="empty"><rect x="4" y="4" width="248" height="248" rx="56"/><path d="M66 86h28v40h54V86h28v108h-28v-44H94v44H66Z"/><circle cx="179" cy="73" r="33"/><path d="M179 59l13 9-5 15h-16l-5-15Z"/></g>
+      <g class="empty"><circle cx="128" cy="128" r="120"/><g transform="translate(64 64) scale(2.667) skewX(-10) translate(4 0)" stroke-width="1.5"><path d="M8 7h8v14.5h16V7h8v34h-8V26.5H16V41H8Z"/></g></g>
       <g id="splash-colour">
-        <rect id="splash-tile" x="4" y="4" width="248" height="248" rx="56" fill="#22a96f"/>
-        <path d="M66 86h28v40h54V86h28v108h-28v-44H94v44H66Z" fill="#fff"/>
-        <circle cx="179" cy="73" r="33" fill="#fff" stroke="#0d3b33" stroke-width="4"/>
-        <path d="M179 59l13 9-5 15h-16l-5-15Z" fill="#0d3b33"/>
-        <path d="M179 59V41M192 68l17-6M187 83l11 15M171 83l-11 15M166 68l-17-6" stroke="#0d3b33" stroke-width="3.5" fill="none"/>
+        <circle id="splash-tile" cx="128" cy="128" r="120" fill="#13201c" stroke="#d4ad55" stroke-width="10"/>
+        <circle cx="128" cy="128" r="92" fill="none" stroke="#d4ad55" stroke-opacity=".45" stroke-width="3"/>
+        <g transform="translate(64 64) scale(2.667)"><g transform="skewX(-10) translate(4 0)">
+          <rect x="8" y="7" width="8" height="34" rx="1" fill="#f2ecdc"/><rect x="32" y="7" width="8" height="34" rx="1" fill="#f2ecdc"/>
+          <rect x="16" y="21.5" width="16" height="5" fill="#f2ecdc"/>
+          <circle cx="24" cy="24" r="7.5" fill="#13201c" stroke="#d4ad55" stroke-width="3"/><circle cx="24" cy="24" r="1.8" fill="#d4ad55"/>
+        </g></g>
       </g>
     </svg>
     <div id="splash-pct">0%</div>

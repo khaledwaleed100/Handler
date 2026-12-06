@@ -1,8 +1,8 @@
 {
   "name": "The Handler",
   "short_name": "The Handler",
-  "theme_color": "#0b1220",
-  "background_color": "#0b1220",
+  "theme_color": "#0b1110",
+  "background_color": "#0b1110",
   "display": "standalone",
   "scope": "/",
   "start_url": "/home",

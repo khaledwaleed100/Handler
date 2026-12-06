@@ -7,7 +7,7 @@ export const OUTFIELD_ATTRIBUTES: Attribute[] = ['pace', 'attack', 'passing', 'd
 export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 
 export type Attributes = Record<Attribute, number>;
-export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'hot';
+export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'streak' | 'unbeaten';
 export type Result = 'W' | 'D' | 'L';
 
 export interface PlayerStats {
@@ -34,6 +34,8 @@ export interface PublicPlayer {
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
+  /** Matches in a row: played (attendance) and without a loss (unbeaten). */
+  streaks?: { attendance: number; unbeaten: number };
   overall?: number;
   level?: number;
   lockedLevel?: number | null;
@@ -223,7 +225,12 @@ export interface GroupSettings {
   autoReminders: boolean;
 }
 
+export type OrganizerTab = 'today' | 'players' | 'group' | 'inbox';
+
+/** The Organizer page's data. Each tab brings its own part; `names` and `counts` come with every part. */
 export interface OrganizerOverview {
+  names: Record<string, string>;
+  counts: { disputes: number };
   settings: GroupSettings;
   stats: UsageStats;
   /** Players' own match replies, newest first. */
@@ -242,12 +249,45 @@ export interface LeaderRow {
 }
 
 /** The season awards table. */
+/** The organizer's weekly summary (Saturday to Friday). */
+export interface WeeklySummary {
+  week: string;
+  start: string;
+  end: string;
+  matches: { place: string; kickoff: string; status: string; score: { a: number; b: number } | null; players: number; playerOfTheMatch: string | null; waited: number; resultMissing: boolean }[];
+  attendance: { playerId: string; name: string; matches: number }[];
+  missed: { playerId: string; name: string }[];
+  late: { name: string; minutes: number; place: string }[];
+  noShows: { name: string; place: string }[];
+  lateDrops: { name: string; place: string }[];
+  ratingRounds: { place: string; kickoff: string; done: number; total: number; closed: boolean }[];
+  levelsUp: { playerId: string; name: string; from: number; to: number }[];
+  levelsDown: { playerId: string; name: string; from: number; to: number }[];
+  teamOfTheWeek: string[] | null;
+  newMembers: string[];
+  feedback: number;
+  next: { place: string; kickoff: string; confirmed: number; capacity: number; waiting: number }[];
+}
+
+/** My private progress page. */
+export interface Progress {
+  level: number;
+  milestones: { level: number; at: string }[];
+  style: PlayerStyle;
+  crests: { style: PlayerStyle; at: string }[];
+  streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };
+  season: { played: number; ofTotal: number; mvp: number; teamOfTheWeek: number };
+  partner: { player: PublicPlayer; together: number; wins: number; isDuo: boolean } | null;
+}
+
 export interface Leaders {
   period: AwardPeriod;
   totalMatches: number;
   scorers: LeaderRow[];
   mvps: LeaderRow[];
   attendance: LeaderRow[];
+  /** The pair with the best win rate after 5+ matches together. */
+  duo: { players: [string, string]; together: number; wins: number } | null;
   players: Record<string, PublicPlayer>;
 }
 

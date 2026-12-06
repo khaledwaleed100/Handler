@@ -293,6 +293,7 @@ export const saveTeams = async (req, res) => {
 
     const publish = req.body?.publish === true;
     const wasPublished = match.teamsPublished;
+    const before = { a: [...match.teamA], b: [...match.teamB] };
     match.teamA = teamA;
     match.teamB = teamB;
     match.teamsPublished = publish || (wasPublished && req.body?.publish !== false);
@@ -304,6 +305,13 @@ export const saveTeams = async (req, res) => {
             body: `See your team for ${match.place}.`,
             url: `/matches/${match._id}`
         }, { email: true }).catch(() => {});
+    } else if (wasPublished && match.teamsPublished) {
+        // Changed after they were out: tell only the players whose team changed.
+        const side = (ids, id) => (ids.map(String).includes(id) ? 'A' : null);
+        const moved = [...teamA, ...teamB].filter(id => (side(before.a, id) ?? (side(before.b, id) && 'B')) !== (teamA.includes(id) ? 'A' : 'B'));
+        if (moved.length) {
+            notifyPlayers(moved, { title: 'Your team changed 👕', body: `Check the new teams for ${match.place}.`, url: `/matches/${match._id}` }).catch(() => {});
+        }
     }
     res.json(await matchView(match, viewer(req)));
 };

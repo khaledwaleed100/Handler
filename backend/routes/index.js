@@ -60,6 +60,7 @@ router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);
 router.get('/me/preferences', me.getPreferences);
 router.put('/me/preferences', me.setPreferences);
 router.get('/me/attendance', me.getMyAttendance);
+router.get('/me/progress', me.getProgress);
 router.post('/me/attendance/:matchId/dispute', me.disputeAttendance);
 router.post('/me/push', me.addPushSubscription);
 router.delete('/me/push', me.removePushSubscription);
@@ -95,6 +96,7 @@ router.post('/polls/generate', organizerOnly, polls.generatePoll);
 router.post('/polls/:id/close', organizerOnly, polls.closePoll);
 
 router.get('/organizer/overview', organizerOnly, org.overview);
+router.get('/organizer/summary', organizerOnly, org.getSummary);
 router.put('/organizer/settings', organizerOnly, org.updateSettings);
 router.post('/organizer/test-email', organizerOnly, strictLimiter, org.testEmail);
 router.post('/organizer/invite/reset', organizerOnly, org.resetInvite);

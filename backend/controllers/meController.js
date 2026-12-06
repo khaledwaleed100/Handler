@@ -11,7 +11,10 @@ import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { meView, publicPlayer } from '../services/views.js';
+import { meView, ownLevel, publicPlayer } from '../services/views.js';
+import Poll from '../models/Poll.js';
+import { levelOf, styleOf } from '../services/ratingService.js';
+import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { publicKey } from '../services/pushService.js';
 
@@ -286,5 +289,42 @@ export const getPlayer = async (req, res) => {
                 mvp: m.ratingsFinalized && String(m.mvp) === String(player._id)
             };
         })
+    });
+};
+
+// @route GET /api/me/progress  — my private progress: best levels, crests, streaks, awards, best partner
+export const getProgress = async (req, res) => {
+    const player = requirePlayer(req);
+    const year = new Date().getUTCFullYear();
+    const since = new Date(Date.UTC(year, 0, 1));
+    const [history, teams, matches] = await Promise.all([
+        RatingHistory.find({ player: player._id, kind: 'match' }).sort({ at: 1 }).select('to style at match').lean(),
+        Poll.countDocuments({ type: 'team', winners: player._id }),
+        Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean()
+    ]);
+    // Levels only ever go up here: the first time each new best was reached this year.
+    const milestones = [];
+    let best = 0;
+    for (const h of history.filter(x => new Date(x.at) >= since)) {
+        const level = levelOf(h.to);
+        if (level > best) { best = level; milestones.push({ level, at: h.at }); }
+    }
+    const crests = [];
+    for (const h of history) if (h.style && !crests.some(c => c.style === h.style)) crests.push({ style: h.style, at: h.at });
+    const me = String(player._id);
+    const mine = pairs(matches).filter(p => p.players.includes(me));
+    const partner = mine.filter(p => p.together >= DUO_MIN_TOGETHER).sort((a, b) => b.wins / b.together - a.wins / a.together || b.together - a.together)[0]
+        ?? mine.sort((a, b) => b.together - a.together)[0];
+    const partnerId = partner?.players.find(x => x !== me);
+    const partnerDoc = partnerId ? await Player.findById(partnerId) : null;
+    const playedThisYear = matches.filter(m => [...m.teamA, ...m.teamB].some(x => String(x) === me)).length;
+    res.json({
+        level: ownLevel(player),
+        milestones,
+        style: styleOf(player.attrs, player.position, player.peer),
+        crests,
+        streaks: player.streaks || {},
+        season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length, teamOfTheWeek: teams },
+        partner: partnerDoc ? { player: publicPlayer(partnerDoc), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
     });
 };

@@ -3,6 +3,8 @@
  *   - Weekly repeat: when a repeating match kicks off, next week's match is created.
  *   - Reminders: the day before (everyone) and about 2 hours before (confirmed players).
  *   - Reply alerts: grouped "who answered" notifications for the organizer.
+ *   - Team of the Week: picked from teammates' ratings once a week is over.
+ *   - Weekly summary: last week in detail for the organizer, on Saturday morning.
  *   - Result reminders: the organizer is asked for a missing result 2 hours after kick-off,
  *     and once more about a day later, so the history stays complete.
  *
@@ -19,6 +21,8 @@ import { notifyEveryone, notifyPlayers, notifyUsers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 import { sendDueReplyAlerts } from './activityService.js';
 import { importGooglePhotos } from './photoService.js';
+import { publishTeamsOfWeek } from './teamOfWeekService.js';
+import { sendWeeklySummary } from './summaryService.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -150,6 +154,8 @@ export const runDueJobs = async ({ force = false } = {}) => {
             const reminders = await sendDueReminders();
             const results = await sendResultReminders();
             const replies = await sendDueReplyAlerts();
+            await publishTeamsOfWeek();
+            await sendWeeklySummary();
             if (await importGooglePhotos()) broadcast('players');
             return { spawned, reminders, results, replies };
         } catch (err) {

@@ -11,7 +11,8 @@ import PeerRating from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
 import {
-    ELO_START, LEVEL_OVERALL, PEER_WINDOW, RESULTS_SHARE, RULES_VERSION, levelOf, aggregatePeerRatings, computeRatings, eloDeltas, hasConcern, stepTowards
+    ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, learnSkills,
+    levelOf, nextOverall, raterWeights, startSkills, styleOf, tapToAttr, weekOf
 } from './ratingService.js';
 
 const emptyState = () => ({
@@ -19,7 +20,8 @@ const emptyState = () => ({
     stats: { matches: 0, wins: 0, draws: 0, losses: 0, goals: 0, mvp: 0 },
     form: [],
     reliability: { onTime: 0, late: 0, noShow: 0, lateDrop: 0 },
-    playedMatches: []
+    playedMatches: [],
+    playedAt: []
 });
 
 /** Identifies "the latest match a player has played": the rating may take one step per value. */
@@ -70,6 +72,7 @@ export const recomputeStandings = async () => {
                 else s.stats.losses += 1;
                 s.form.push(r);
                 s.playedMatches.push(String(m._id));
+                s.playedAt.push(new Date(m.kickoff));
             }
         }
 
@@ -106,51 +109,95 @@ export const recomputeStandings = async () => {
         }
     }
 
-    // Peer ratings: only from matches whose rating window has closed.
-    const finalizedIds = matches.filter(m => m.ratingsFinalized).map(m => m._id);
-    const ratings = await PeerRating.find({ match: { $in: finalizedIds } })
-        .sort({ createdAt: -1 })
+    // Teammates' answers, only from matches whose rating window has closed, replayed match by match.
+    const finalized = matches.filter(m => m.ratingsFinalized);
+    const ratings = await PeerRating.find({ match: { $in: finalized.map(m => m._id) } })
         .select('match rater ratee scores playAgain')
         .lean();
-
-    const recentByRatee = new Map();
+    const weightOf = raterWeights(ratings);
+    const byMatch = new Map();
     for (const r of ratings) {
-        const k = String(r.ratee);
-        const list = recentByRatee.get(k) || [];
-        if (list.length < PEER_WINDOW) list.push(r);
-        recentByRatee.set(k, list);
+        const m = byMatch.get(String(r.match)) || new Map();
+        m.set(String(r.ratee), [...(m.get(String(r.ratee)) || []), r]);
+        byMatch.set(String(r.match), m);
     }
-    const peer = aggregatePeerRatings([...recentByRatee.values()].flat());
+    const skills = new Map(players.map(p => [String(p._id), startSkills(p.selfRating?.toObject ? p.selfRating.toObject() : p.selfRating)]));
+    const learned = new Map(); // player → { raters, gkRaters, gkSum, gkN, lastMatch, before, after, lastRaters, all }
+    for (const m of finalized) {
+        for (const [ratee, answers] of byMatch.get(String(m._id)) || []) {
+            if (!skills.has(ratee)) continue;
+            const l = learned.get(ratee) || { raters: new Set(), gkRaters: new Set(), gkSum: 0, gkN: 0, all: [] };
+            const before = skills.get(ratee);
+            const after = learnSkills(before, answers, weightOf);
+            skills.set(ratee, after);
+            for (const r of answers) {
+                l.raters.add(String(r.rater));
+                if (r.scores?.goalkeeping) { l.gkRaters.add(String(r.rater)); l.gkSum += tapToAttr(r.scores.goalkeeping); l.gkN += 1; }
+                l.all.push(r);
+            }
+            Object.assign(l, { lastMatch: String(m._id), before, after, lastRaters: new Set(answers.map(r => String(r.rater))).size });
+            learned.set(ratee, l);
+        }
+    }
+
+    // Attendance: the share of the group's matches a player played in the weeks before the group's
+    // latest match (so a break in the season costs nobody anything), counted from when they joined.
+    const lastKickoff = matches.length ? new Date(matches[matches.length - 1].kickoff) : new Date();
+    const windowStart = new Date(+lastKickoff - ATTENDANCE_WEEKS * 7 * 24 * 3600 * 1000);
+    const groupMatches = matches.filter(m => new Date(m.kickoff) > windowStart).map(m => new Date(m.kickoff));
+    const attendanceOf = (p, s) => {
+        const joined = new Date(p.createdAt || 0);
+        const available = groupMatches.filter(k => k >= joined).length;
+        const played = s.playedAt.filter(k => k > windowStart && k >= joined).length;
+        return available ? played / available : 0;
+    };
+    const rounded = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)]));
+
+    // Streaks: the group's matches in a row a player played (since joining), and matches without a loss.
+    const streaksOf = (p, s) => {
+        const mine = new Set(s.playedMatches);
+        const joined = new Date(p.createdAt || 0);
+        let attendance = 0, bestAttendance = 0, run = 0;
+        for (const m of matches) {
+            if (new Date(m.kickoff) < joined) continue;
+            run = mine.has(String(m._id)) ? run + 1 : 0;
+            bestAttendance = Math.max(bestAttendance, run);
+        }
+        attendance = run;
+        let unbeaten = 0, bestUnbeaten = 0;
+        for (const r of s.form) { unbeaten = r === 'L' ? 0 : unbeaten + 1; bestUnbeaten = Math.max(bestUnbeaten, unbeaten); }
+        return { attendance, bestAttendance, unbeaten, bestUnbeaten };
+    };
 
     const history = [];
     const ops = players.map(p => {
         const id = String(p._id);
         const s = get(id);
-        const agg = peer.get(id) || { attrs: {}, raterCount: 0 };
+        const l = learned.get(id);
+        const raterCount = l?.raters.size || 0;
 
         // Concern flag: "play again" answers from the player's last 10 matches.
         const lastTen = new Set(s.playedMatches.slice(-10));
-        const recent = (recentByRatee.get(id) || []).filter(r => lastTen.has(String(r.match)));
+        const recent = (l?.all || []).filter(r => lastTen.has(String(r.match)));
 
         const target = computeRatings({
-            position: p.position,
-            selfRating: p.selfRating?.toObject ? p.selfRating.toObject() : p.selfRating,
-            peer: agg,
-            elo: s.elo,
-            matches: s.stats.matches,
-            adjustment: p.adjustment
+            skills: skills.get(id), elo: s.elo, matches: s.stats.matches, attendance: attendanceOf(p, s), raterCount, adjustment: p.adjustment
         });
 
         // New players (no matches yet) jump straight to their target. Everyone else takes one
-        // step per match, measured from where they stood when that match was first counted.
+        // step per match, measured from where they stood when that match was first counted, and
+        // can't fall more than one step in a week however many matches they played.
         const key = anchorKey(s.playedMatches);
+        const week = key ? weekOf(s.playedAt[s.playedAt.length - 1]) : null;
         const saved = p.ratingAnchor?.key ? p.ratingAnchor : null;
         const anchor = !key ? null : saved?.key === key ? saved : {
             key,
             base: p.overall ?? target.overall,
+            week,
+            weekBase: saved?.week === week ? saved.weekBase ?? saved.base : p.overall ?? target.overall,
             peer: p.peer?.attrs?.toObject ? p.peer.attrs.toObject() : { ...(p.peer?.attrs || {}) }
         };
-        let overall = anchor ? stepTowards(anchor.base, target.overall) : target.overall;
+        let overall = anchor ? nextOverall(anchor.base, anchor.weekBase ?? anchor.base, target.overall) : target.overall;
         if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
         const year = new Date().getUTCFullYear();
         const levelNow = levelOf(overall);
@@ -163,7 +210,8 @@ export const recomputeStandings = async () => {
                 updateOne: {
                     filter: { player: p._id, match, kind: 'match' },
                     update: {
-                        $set: { to: overall, resultEffect: s.lastResultEffect || 0, peer: { before: anchor.peer, after: agg.attrs, raters: agg.raterCount } },
+                        // Teammates' part is only recorded when this match's answers were counted.
+                        $set: { to: overall, style: styleOf(target.attrs, p.position, { gkRaters: l?.gkRaters.size || 0, gkAverage: l?.gkN ? l.gkSum / l.gkN : null }), resultEffect: s.lastResultEffect || 0, peer: l?.lastMatch === match ? { before: rounded(l.before), after: rounded(l.after), raters: l.lastRaters } : null },
                         // Where the match started is written once and never rewritten.
                         $setOnInsert: { from: anchor.base, at: new Date() }
                     },
@@ -181,9 +229,12 @@ export const recomputeStandings = async () => {
                         stats: s.stats,
                         form: s.form.slice(-5),
                         reliability: s.reliability,
-                        'peer.attrs': agg.attrs,
-                        'peer.raterCount': agg.raterCount,
-                        'peer.gkRaters': agg.gkRaters || 0,
+                        streaks: streaksOf(p, s),
+                        'peer.attrs': raterCount ? target.attrs : {},
+                        'peer.raterCount': raterCount,
+                        'peer.gkRaters': l?.gkRaters.size || 0,
+                        // Teammates' plain average in goal, for the Keeper crest.
+                        'peer.gkAverage': l?.gkN ? Math.round(l.gkSum / l.gkN) : null,
                         attrs: target.attrs,
                         overall,
                         ratingAnchor: anchor || { key: null, base: overall, peer: {} },

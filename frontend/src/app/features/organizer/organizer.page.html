@@ -1,203 +1,293 @@
 <div class="page">
-  <header class="mb-4 flex items-center gap-2">
-    <h1 class="page-title min-w-0 flex-1 truncate">{{ 'org.title' | t }}</h1>
-    <app-info topic="organizer" />
-    <a routerLink="/me" class="btn btn-sm btn-ghost"><app-icon name="user" [size]="18" /> {{ 'nav.me' | t }}</a>
+  <header class="page-head">
+    <h1 class="page-title">{{ 'org.title' | t }}</h1>
+    <div class="head-actions">
+      <app-info topic="organizer" />
+      <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a>
+    </div>
   </header>
 
-  @if (!data()) {
+  <!-- Each tab loads its own part the first time it opens. -->
+  <div class="seg mb-4" role="tablist">
+    @for (t of tabs; track t) {
+      <button role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="openTab(t)">
+        {{ ('org.tab_' + t) | t }}
+        @if (t === 'inbox' && (counts().disputes || 0)) { <span class="tab-count">{{ counts().disputes }}</span> }
+      </button>
+    }
+  </div>
+
+  @if (!loaded().has(tab())) {
     <div class="skeleton mb-4 h-32 !rounded-[var(--radius)]"></div>
     <app-skeleton kind="rows" [count]="6" />
-  }
+  } @else {
+    @switch (tab()) {
 
-  @if (data(); as d) {
-    <!-- Who replied -->
-    <h2 class="section-title !mt-0">{{ 'org.replies' | t }} @if (newReplies()) { <span class="chip chip-primary ms-1">{{ newReplies() }} {{ 'org.isNew' | t }}</span> }</h2>
-    <div class="card">
-      @for (r of replies.items(); track r.matchId + r.playerId) {
-        <a class="row-link !py-2.5" [class.divider]="!$first" [routerLink]="['/matches', r.matchId]">
-          <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="isNewReply(r.at) ? 'var(--primary)' : 'transparent'"></span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-bold">{{ memberName(r.playerId) }}</span>
-            <span class="block truncate text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }} · {{ i18n.duration(now - time(r.at)) }}</span>
-          </span>
-          <span class="flex shrink-0 flex-col items-end gap-0.5">
-            <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'waitlist' ? 'chip-warn' : 'chip-danger'">{{ placeLabel(r.status) | t }}</span>
-            @if (r.from) { <span class="text-[10px] font-bold muted">🔄 {{ 'org.wasBefore' | t: { x: i18n.t(placeLabel(r.from)) } }}</span> }
-          </span>
-        </a>
-      } @empty {
-        <p class="card-pad text-center text-sm muted">{{ 'org.noReplies' | t }}</p>
-      }
-      <app-pager [page]="replies.page()" [pages]="replies.pages()" (go)="replies.go($event)" />
-    </div>
-    <p class="hint">{{ 'org.repliesHint' | t }}</p>
-
-    <!-- Invite link -->
-    <h2 class="section-title">{{ 'org.invite' | t }}</h2>
-    <div class="card card-pad">
-      <div class="sunk mb-3 truncate px-3 py-2.5 font-mono text-xs" dir="ltr">{{ inviteLink() }}</div>
-      <div class="grid grid-cols-3 gap-2">
-        <button class="btn btn-sm btn-ghost" (click)="copyInvite()"><app-icon name="copy" [size]="16" /> {{ 'app.copy' | t }}</button>
-        <button class="btn btn-sm btn-primary" (click)="shareInvite()"><app-icon name="share" [size]="16" /> {{ 'app.share' | t }}</button>
-        <button class="btn btn-sm btn-danger" (click)="resetInvite()"><app-icon name="refresh" [size]="16" /> {{ 'org.resetInvite' | t }}</button>
-      </div>
-      <p class="hint">{{ 'org.inviteHint' | t }}</p>
-    </div>
-
-    <!-- Usage -->
-    <h2 class="section-title">{{ 'org.usage' | t }}</h2>
-    <div class="card card-pad">
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        @for (tile of statTiles(); track tile.label) {
-          <div class="sunk px-3 py-2.5">
-            <div class="text-xl font-black num">{{ tile.value }}</div>
-            <div class="text-[11px] font-semibold leading-tight muted">{{ tile.label | t }}</div>
-          </div>
-        }
-      </div>
-      <p class="hint">{{ 'org.usageHint' | t: { n: d.stats.matchesCounted } }}</p>
-      @if (!d.stats.pushSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">⚠ {{ 'org.pushSetupMissing' | t }}</p> }
-      @if (!d.stats.emailSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">⚠ {{ 'org.emailSetupMissing' | t }}</p> }
-    </div>
-
-    <!-- Punctuality requests -->
-    <h2 class="section-title">{{ 'org.requests' | t }} @if (d.disputes.length) { <span class="chip chip-warn ms-1">{{ d.disputes.length }}</span> }</h2>
-    <div class="card">
-      @for (r of d.disputes; track r.matchId + r.playerId) {
-        <div class="card-pad" [class.divider]="!$first">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold">{{ memberName(r.playerId) }}</span>
-            <span class="chip chip-warn">{{ r.state === 'late' ? ('match.late' | t: { n: r.minutesLate }) : ('match.noShow' | t) }}</span>
-          </div>
-          <div class="text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { day: 'numeric', month: 'short' }) }}</div>
-          <p class="sunk mt-2 px-3 py-2 text-sm">“{{ r.note }}”</p>
-          <div class="mt-2 grid grid-cols-2 gap-2">
-            <button class="btn btn-sm btn-ghost" (click)="decide(r.matchId, r.playerId, 'reject')">{{ 'org.reject' | t }}</button>
-            <button class="btn btn-sm btn-primary" (click)="decide(r.matchId, r.playerId, 'accept')">{{ 'org.accept' | t }}</button>
-          </div>
+      <!-- ── Today: last week's summary and the latest replies ── -->
+      @case ('today') {
+        <div class="mb-2 flex items-center gap-2">
+          <h2 class="section-title !my-0 flex-1">{{ 'org.summary' | t }}</h2>
+          <button class="icon-btn !h-9 !w-9" (click)="moveWeek(-1)" [attr.aria-label]="'org.prevWeek' | t"><app-icon name="back" [size]="18" /></button>
+          <button class="icon-btn !h-9 !w-9" [disabled]="!canMoveForward()" (click)="moveWeek(1)" [attr.aria-label]="'org.nextWeek' | t"><app-icon name="chevron" [size]="18" /></button>
         </div>
-      } @empty {
-        <p class="card-pad text-center text-sm muted">{{ 'org.noRequests' | t }}</p>
-      }
-    </div>
+        @if (summary(); as s) {
+          <div class="card card-pad">
+            <div class="text-sm font-bold">{{ i18n.date(s.start, { day: 'numeric', month: 'short' }) }} – {{ i18n.date(weekEnd(s.end), { day: 'numeric', month: 'short' }) }}</div>
 
-    <!-- Members -->
-    <h2 class="section-title">{{ 'org.members' | t: { n: d.members.length } }}</h2>
-    <div class="card">
-      @for (m of memberPages.items(); track m._id) {
-        <div [class.divider]="!$first">
-          <div class="flex items-center">
-          <button class="row-link min-w-0 flex-1 text-start" (click)="toggle(m)">
-            <app-avatar [url]="m.avatarUrl" [name]="m.name" [size]="2.5" />
-            <span class="min-w-0 flex-1">
-              <span class="flex items-center gap-1.5">
-                <span class="truncate font-bold">{{ m.name }}</span>
-                @if (m.role === 'organizer') { <span class="chip !py-0 text-[10px]">👑</span> }
-                @if (m.concernFlag) { <span class="chip chip-danger !py-0 text-[10px]" [title]="'org.concern' | t">⚠</span> }
-              </span>
-              <span class="text-xs muted">{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}
-                @if (m.lockedLevel) { · 🔒 {{ m.level }} }
-                · {{ activeLabel(m.usage.lastActiveAt) }}
-              </span>
-            </span>
-            <app-icon name="chevron" class="muted transition-transform" [class.rotate-90]="open() === m._id" />
-          </button>
-          <button class="me-2 flex h-11 w-11 shrink-0 items-center justify-center text-xl" [ngClass]="m.favorite ? 'text-amber-400' : 'muted'"
-                  (click)="toggleFavorite(m)" [attr.aria-pressed]="!!m.favorite"
-                  [attr.aria-label]="(m.favorite ? 'org.removeFavorite' : 'org.addFavorite') | t">{{ m.favorite ? '★' : '☆' }}</button>
-          </div>
-
-          @if (open() === m._id) {
-            <div class="px-4 pb-4 rise">
-              @if (m.concernFlag) {
-                <p class="chip chip-danger mb-3 !whitespace-normal !rounded-xl !py-2">⚠ {{ 'org.concern' | t }}</p>
-              }
-
-              <!-- Contact -->
-              <div class="mb-4 grid grid-cols-3 gap-2">
-                @if (m.contact.phone) {
-                  <a class="btn btn-sm btn-ghost" [href]="'tel:' + m.contact.phone"><app-icon name="phone" [size]="16" /> {{ 'org.call' | t }}</a>
-                  <a class="btn btn-sm btn-soft" [href]="wa(m.contact.phone)" target="_blank" rel="noopener">💬 {{ 'org.whatsapp' | t }}</a>
-                } @else {
-                  <span class="col-span-2 self-center text-xs muted">{{ 'org.noPhone' | t }}</span>
-                }
-                <a class="btn btn-sm btn-ghost" [href]="'mailto:' + m.contact.email"><app-icon name="mail" [size]="16" /></a>
+            <h3 class="sum-title">{{ 'org.sumMatches' | t }}</h3>
+            @for (m of s.matches; track m.kickoff) {
+              <div class="sum-row">
+                <span class="min-w-0 flex-1 truncate">{{ m.place }} <span class="muted">· {{ i18n.date(m.kickoff, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }}</span></span>
+                @if (m.status === 'cancelled') { <span class="chip chip-danger">{{ 'match.cancelled' | t }}</span> }
+                @else if (m.score) { <span class="display text-lg" dir="ltr">{{ m.score.a }}–{{ m.score.b }}</span> }
+                @else if (m.resultMissing) { <span class="chip chip-warn">{{ 'match.resultMissing' | t }}</span> }
               </div>
-
-              <!-- App usage -->
-              <div class="mb-4 flex flex-wrap gap-1.5">
-                <span class="chip" [ngClass]="m.usage.push ? 'chip-primary' : ''">🔔 {{ m.usage.push ? ('me.notifOn' | t) : ('me.notifOff' | t) }}</span>
-                <span class="chip" [ngClass]="m.usage.email ? 'chip-primary' : ''">✉️ {{ 'me.emails' | t }}</span>
-                @if (m.usage.google) { <span class="chip">G {{ 'org.google' | t }}</span> }
-                @if (m.usage.outOf) { <span class="chip">{{ 'org.repliedOf' | t: { a: m.usage.replies, b: m.usage.outOf } }}</span> }
-              </div>
-
-              <!-- Punctuality -->
-              <div class="mb-4 grid grid-cols-4 gap-2 text-center">
-                <div class="sunk py-2"><div class="font-black num">{{ m.reliability.onTime }}</div><div class="text-[10px] muted">{{ 'match.onTime' | t }}</div></div>
-                <div class="sunk py-2"><div class="font-black num text-amber-500">{{ m.reliability.late }}</div><div class="text-[10px] muted">⏱</div></div>
-                <div class="sunk py-2"><div class="font-black num text-rose-500">{{ m.reliability.noShow }}</div><div class="text-[10px] muted">{{ 'match.noShow' | t }}</div></div>
-                <div class="sunk py-2"><div class="font-black num">{{ m.reliability.lateDrop }}</div><div class="text-[10px] muted">↩</div></div>
-              </div>
-
-              <!-- Level: locks the player to it (and their hidden rating) until released -->
-              <div class="sunk p-3">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-bold">{{ 'org.level' | t }}</span>
-                  <span class="chip" [ngClass]="m.lockedLevel ? 'chip-warn' : ''">{{ (m.lockedLevel ? 'org.levelLocked' : 'org.levelAuto') | t }}</span>
+              @if (m.playerOfTheMatch || m.waited) {
+                <div class="-mt-1 mb-1 text-xs muted">
+                  @if (m.playerOfTheMatch) { {{ 'match.potm' | t }}: {{ m.playerOfTheMatch }} }
+                  @if (m.waited) { · {{ 'org.sumWaited' | t: { n: m.waited } }} }
                 </div>
-                <div class="taps mt-2" dir="ltr">
-                  @for (n of [1, 2, 3, 4, 5]; track n) {
-                    <button [class.on]="m.level === n" [disabled]="busy()" (click)="setLevel(m, n)">{{ n }}</button>
-                  }
-                </div>
-                <p class="hint">{{ 'org.levelHint' | t }}</p>
-                @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">🔓 {{ 'org.release' | t }}</button> }
-                <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]">📄 {{ 'org.report' | t }}</a>
-              </div>
-
-              @if (m.role !== 'organizer') {
-                <button class="btn btn-sm btn-danger btn-block mt-3" (click)="remove(m)">{{ 'org.removeMember' | t }}</button>
               }
+            } @empty { <p class="text-sm muted">{{ 'org.sumNoMatches' | t }}</p> }
+
+            <h3 class="sum-title">{{ 'org.sumPlayed' | t }}</h3>
+            <div class="flex flex-wrap gap-1.5">
+              @for (a of s.attendance; track a.playerId) { <span class="chip">{{ a.name }} · {{ a.matches }}</span> }
             </div>
+            <p class="mt-2 text-sm"><b>{{ 'org.sumMissed' | t }}</b>&nbsp;<span class="muted">{{ names(s.missed) }}</span></p>
+
+            <h3 class="sum-title">{{ 'org.sumPunctuality' | t }}</h3>
+            <p class="text-sm"><b>{{ 'org.sumLate' | t }}</b>&nbsp;<span class="muted">{{ lateList(s) }}</span></p>
+            <p class="text-sm"><b>{{ 'match.noShow' | t }}:</b>&nbsp;<span class="muted">{{ names(s.noShows) }}</span></p>
+            <p class="text-sm"><b>{{ 'org.sumLateDrops' | t }}</b>&nbsp;<span class="muted">{{ names(s.lateDrops) }}</span></p>
+
+            <h3 class="sum-title">{{ 'org.sumRatings' | t }}</h3>
+            @for (r of s.ratingRounds; track r.kickoff) {
+              <div class="sum-row"><span class="flex-1">{{ r.place }}</span><span class="text-sm font-bold num">{{ 'org.sumRated' | t: { a: r.done, b: r.total } }}</span></div>
+            } @empty { <p class="text-sm muted">{{ 'org.sumNone' | t }}</p> }
+
+            <h3 class="sum-title">{{ 'org.sumLevels' | t }}</h3>
+            <p class="text-sm"><b>▲</b>&nbsp;<span class="muted">{{ levelList(s.levelsUp) }}</span></p>
+            <p class="text-sm"><b>▼</b>&nbsp;<span class="muted">{{ levelList(s.levelsDown) }}</span></p>
+
+            @if (s.teamOfTheWeek) {
+              <h3 class="sum-title">{{ 'poll.team' | t }}</h3>
+              <p class="text-sm">{{ s.teamOfTheWeek.join(', ') }}</p>
+            }
+
+            <h3 class="sum-title">{{ 'org.sumNext' | t }}</h3>
+            @for (m of s.next; track m.kickoff) {
+              <div class="sum-row"><span class="flex-1 truncate">{{ m.place }} <span class="muted">· {{ i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</span></span>
+                <span class="text-sm font-bold num">{{ m.confirmed }}/{{ m.capacity }}</span></div>
+            } @empty { <p class="text-sm muted">{{ 'org.sumNoNext' | t }}</p> }
+
+            @if (s.newMembers.length || s.feedback) {
+              <p class="mt-3 text-sm muted">
+                @if (s.newMembers.length) { {{ 'org.sumNew' | t }} {{ s.newMembers.join(', ') }}. }
+                @if (s.feedback) { {{ 'org.sumFeedback' | t: { n: s.feedback } }} }
+              </p>
+            }
+          </div>
+          <p class="hint">{{ 'org.summaryHint' | t }}</p>
+        } @else {
+          <div class="skeleton h-40 !rounded-[var(--radius)]"></div>
+        }
+
+        <h2 class="section-title">{{ 'org.replies' | t }} @if (newReplies()) { <span class="chip chip-primary ms-1">{{ newReplies() }} {{ 'org.isNew' | t }}</span> }</h2>
+        <div class="card">
+          @for (r of replies.items(); track r.matchId + r.playerId) {
+            <a class="row-link !py-2.5" [class.divider]="!$first" [routerLink]="['/matches', r.matchId]">
+              <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="isNewReply(r.at) ? 'var(--primary)' : 'transparent'"></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-bold">{{ memberName(r.playerId) }}</span>
+                <span class="block truncate text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }} · {{ i18n.duration(now - time(r.at)) }}</span>
+              </span>
+              <span class="flex shrink-0 flex-col items-end gap-0.5">
+                <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'waitlist' ? 'chip-warn' : 'chip-danger'">{{ placeLabel(r.status) | t }}</span>
+                @if (r.from) { <span class="text-[10px] font-bold muted"><app-icon name="refresh" [size]="10" /> {{ 'org.wasBefore' | t: { x: i18n.t(placeLabel(r.from)) } }}</span> }
+              </span>
+            </a>
+          } @empty {
+            <p class="card-pad text-center text-sm muted">{{ 'org.noReplies' | t }}</p>
+          }
+          <app-pager [page]="replies.page()" [pages]="replies.pages()" (go)="replies.go($event)" />
+        </div>
+        <p class="hint">{{ 'org.repliesHint' | t }}</p>
+      }
+
+      <!-- ── Players: most recently active first ── -->
+      @case ('players') {
+        <div class="mb-3 flex flex-wrap gap-1.5">
+          @for (f of memberFilters; track f) {
+            <button class="chip" [class.chip-primary]="memberFilter() === f" (click)="memberFilter.set(f)">{{ ('org.filter_' + f) | t }} · {{ filterCount(f) }}</button>
           }
         </div>
-      }
-      <app-pager [page]="memberPages.page()" [pages]="memberPages.pages()" (go)="memberPages.go($event)" />
-    </div>
+        <div class="card">
+          @for (m of memberPages.items(); track m._id) {
+            <div [class.divider]="!$first">
+              <div class="flex items-center">
+              <button class="row-link min-w-0 flex-1 text-start" (click)="toggle(m)">
+                <app-avatar [url]="m.avatarUrl" [name]="m.name" [size]="2.5" />
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center gap-1.5">
+                    <span class="truncate font-bold">{{ m.name }}</span>
+                    @if (m.role === 'organizer') { <span class="chip !py-0 text-[10px]">{{ 'org.organizer' | t }}</span> }
+                    @if (m.concernFlag) { <span class="chip chip-danger !py-0 text-[10px]" [title]="'org.concern' | t">!</span> }
+                  </span>
+                  <span class="flex items-center gap-1.5 text-xs muted">
+                    <span>{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
+                    <app-icon name="bell" [size]="12" [class.off]="!m.usage.push" class="usage-dot" />
+                    <app-icon name="mail" [size]="12" [class.off]="!m.usage.email" class="usage-dot" />
+                    <span class="truncate">{{ activeLabel(m.usage.lastActiveAt) }}</span>
+                  </span>
+                </span>
+                <app-icon name="chevron" class="muted transition-transform" [class.rotate-90]="open() === m._id" />
+              </button>
+              <button class="me-2 flex h-11 w-11 shrink-0 items-center justify-center" [ngClass]="m.favorite ? 'gold' : 'muted'"
+                      (click)="toggleFavorite(m)" [attr.aria-pressed]="!!m.favorite"
+                      [attr.aria-label]="(m.favorite ? 'org.removeFavorite' : 'org.addFavorite') | t"><app-icon name="star" [size]="20" [class.filled]="m.favorite" /></button>
+              </div>
 
-    <!-- Settings -->
-    <h2 class="section-title">{{ 'org.settings' | t }}</h2>
-    <form class="card card-pad" (ngSubmit)="saveSettings()">
-      <label class="field"><span>{{ 'org.groupName' | t }}</span><input class="input" name="groupName" [(ngModel)]="settings.groupName" maxlength="40" /></label>
-      <div class="grid grid-cols-2 gap-3">
-        <label class="field"><span>{{ 'org.defaultCapacity' | t }}</span><input class="input num" type="number" name="cap" min="2" max="22" [(ngModel)]="settings.defaultCapacity" /></label>
-        <label class="field"><span>{{ 'org.grace' | t }}</span><input class="input num" type="number" name="grace" min="0" max="30" [(ngModel)]="settings.lateGraceMinutes" /></label>
-      </div>
-      <label class="field"><span>{{ 'org.ratingWindow' | t }}</span><input class="input num" type="number" name="window" min="12" max="168" [(ngModel)]="settings.ratingWindowHours" /></label>
-      <label class="mb-4 flex items-start gap-3">
-        <input type="checkbox" name="autoReminders" [(ngModel)]="settings.autoReminders" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
-        <span><span class="block text-sm font-semibold">🔔 {{ 'org.autoReminders' | t }}</span><span class="hint !mt-0.5 block">{{ 'org.autoRemindersHint' | t }}</span></span>
-      </label>
-      <button class="btn btn-primary btn-block" [disabled]="busy()">{{ 'app.save' | t }}</button>
-      <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testEmail()">✉️ {{ 'org.testEmail' | t }}</button>
-      <p class="hint">{{ 'org.testEmailHint' | t }}</p>
-      <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testPush()">🔔 {{ 'org.testPush' | t }}</button>
-    </form>
-
-    <!-- Feedback -->
-    <h2 class="section-title">{{ 'org.feedback' | t }}</h2>
-    <div class="card">
-      @for (f of feedback.items(); track f._id) {
-        <div class="card-pad" [class.divider]="!$first">
-          <div class="text-xs font-bold muted">{{ f.name }} · {{ i18n.date(f.at, { day: 'numeric', month: 'short' }) }}</div>
-          <p class="mt-1 text-sm">{{ f.message }}</p>
+              @if (open() === m._id) {
+                <div class="px-4 pb-4 rise">
+                  @if (m.concernFlag) {
+                    <p class="chip chip-danger mb-3 !whitespace-normal !rounded-xl !py-2">{{ 'org.concern' | t }}</p>
+                  }
+                  <div class="mb-4 grid grid-cols-3 gap-2">
+                    @if (m.contact.phone) {
+                      <a class="btn btn-sm btn-ghost" [href]="'tel:' + m.contact.phone"><app-icon name="phone" [size]="16" /> {{ 'org.call' | t }}</a>
+                      <a class="btn btn-sm btn-soft" [href]="wa(m.contact.phone)" target="_blank" rel="noopener">{{ 'org.whatsapp' | t }}</a>
+                    } @else {
+                      <span class="col-span-2 self-center text-xs muted">{{ 'org.noPhone' | t }}</span>
+                    }
+                    <a class="btn btn-sm btn-ghost" [href]="'mailto:' + m.contact.email" [attr.aria-label]="'me.emails' | t"><app-icon name="mail" [size]="16" /></a>
+                  </div>
+                  <div class="mb-4 flex flex-wrap gap-1.5">
+                    <span class="chip" [ngClass]="m.usage.push ? 'chip-primary' : 'chip-danger'"><app-icon name="bell" [size]="12" /> {{ m.usage.push ? ('me.notifOn' | t) : ('me.notifOff' | t) }}</span>
+                    <span class="chip" [ngClass]="m.usage.email ? 'chip-primary' : 'chip-danger'"><app-icon name="mail" [size]="12" /> {{ (m.usage.email ? 'org.emailOn' : 'org.emailOff') | t }}</span>
+                    @if (m.usage.google) { <span class="chip">G {{ 'org.google' | t }}</span> }
+                    @if (m.usage.outOf) { <span class="chip">{{ 'org.repliedOf' | t: { a: m.usage.replies, b: m.usage.outOf } }}</span> }
+                  </div>
+                  <div class="mb-4 grid grid-cols-4 gap-2 text-center">
+                    <div class="sunk py-2"><div class="font-black num">{{ m.reliability.onTime }}</div><div class="text-[10px] muted">{{ 'match.onTime' | t }}</div></div>
+                    <div class="sunk py-2"><div class="font-black num text-amber-500">{{ m.reliability.late }}</div><div class="text-[10px] muted">{{ 'org.late' | t }}</div></div>
+                    <div class="sunk py-2"><div class="font-black num text-rose-500">{{ m.reliability.noShow }}</div><div class="text-[10px] muted">{{ 'match.noShow' | t }}</div></div>
+                    <div class="sunk py-2"><div class="font-black num">{{ m.reliability.lateDrop }}</div><div class="text-[10px] muted">{{ 'org.lateDrop' | t }}</div></div>
+                  </div>
+                  <div class="sunk p-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-bold">{{ 'org.level' | t }}</span>
+                      <span class="chip" [ngClass]="m.lockedLevel ? 'chip-warn' : ''">{{ (m.lockedLevel ? 'org.levelLocked' : 'org.levelAuto') | t }}</span>
+                    </div>
+                    <div class="taps mt-2" dir="ltr">
+                      @for (n of [1, 2, 3, 4, 5]; track n) {
+                        <button [class.on]="m.level === n" [disabled]="busy()" (click)="setLevel(m, n)">{{ n }}</button>
+                      }
+                    </div>
+                    <p class="hint">{{ 'org.levelHint' | t }}</p>
+                    @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">{{ 'org.release' | t }}</button> }
+                    <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]"><app-icon name="edit" [size]="16" /> {{ 'org.report' | t }}</a>
+                  </div>
+                  @if (m.role !== 'organizer') {
+                    <button class="btn btn-sm btn-danger btn-block mt-3" (click)="remove(m)">{{ 'org.removeMember' | t }}</button>
+                  }
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="card-pad text-center text-sm muted">{{ 'org.noneHere' | t }}</p>
+          }
+          <app-pager [page]="memberPages.page()" [pages]="memberPages.pages()" (go)="memberPages.go($event)" />
         </div>
-      } @empty {
-        <p class="card-pad text-center text-sm muted">{{ 'org.noFeedback' | t }}</p>
+        <p class="hint">{{ 'org.membersHint' | t }}</p>
       }
-      <app-pager [page]="feedback.page()" [pages]="feedback.pages()" (go)="feedback.go($event)" />
-    </div>
+
+      <!-- ── Group: invite, usage, settings ── -->
+      @case ('group') {
+        @let d = data();
+        <h2 class="section-title !mt-0">{{ 'org.invite' | t }}</h2>
+        <div class="card card-pad">
+          <div class="sunk mb-3 truncate px-3 py-2.5 font-mono text-xs" dir="ltr">{{ inviteLink() }}</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button class="btn btn-sm btn-ghost" (click)="copyInvite()"><app-icon name="copy" [size]="16" /> {{ 'app.copy' | t }}</button>
+            <button class="btn btn-sm btn-primary" (click)="shareInvite()"><app-icon name="share" [size]="16" /> {{ 'app.share' | t }}</button>
+            <button class="btn btn-sm btn-danger" (click)="resetInvite()"><app-icon name="refresh" [size]="16" /> {{ 'org.resetInvite' | t }}</button>
+          </div>
+          <p class="hint">{{ 'org.inviteHint' | t }}</p>
+        </div>
+
+        <h2 class="section-title">{{ 'org.usage' | t }}</h2>
+        <div class="card card-pad">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            @for (tile of statTiles(); track tile.label) {
+              <div class="sunk px-3 py-2.5">
+                <div class="display text-2xl">{{ tile.value }}</div>
+                <div class="text-[11px] font-semibold leading-tight muted">{{ tile.label | t }}</div>
+              </div>
+            }
+          </div>
+          @if (d.stats) {
+            <p class="hint">{{ 'org.usageHint' | t: { n: d.stats.matchesCounted } }}</p>
+            @if (!d.stats.pushSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">{{ 'org.pushSetupMissing' | t }}</p> }
+            @if (!d.stats.emailSetup) { <p class="chip chip-warn mt-2 !whitespace-normal !rounded-xl !py-2">{{ 'org.emailSetupMissing' | t }}</p> }
+          }
+        </div>
+
+        <h2 class="section-title">{{ 'org.settings' | t }}</h2>
+        <form class="card card-pad" (ngSubmit)="saveSettings()">
+          <label class="field"><span>{{ 'org.groupName' | t }}</span><input class="input" name="groupName" [(ngModel)]="settings.groupName" maxlength="40" /></label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="field"><span>{{ 'org.defaultCapacity' | t }}</span><input class="input num" type="number" name="cap" min="2" max="22" [(ngModel)]="settings.defaultCapacity" /></label>
+            <label class="field"><span>{{ 'org.grace' | t }}</span><input class="input num" type="number" name="grace" min="0" max="30" [(ngModel)]="settings.lateGraceMinutes" /></label>
+          </div>
+          <label class="field"><span>{{ 'org.ratingWindow' | t }}</span><input class="input num" type="number" name="window" min="12" max="168" [(ngModel)]="settings.ratingWindowHours" /></label>
+          <label class="mb-4 flex items-start gap-3">
+            <input type="checkbox" name="autoReminders" [(ngModel)]="settings.autoReminders" class="mt-0.5 h-5 w-5 shrink-0" />
+            <span><span class="block text-sm font-semibold">{{ 'org.autoReminders' | t }}</span><span class="hint !mt-0.5 block">{{ 'org.autoRemindersHint' | t }}</span></span>
+          </label>
+          <button class="btn btn-primary btn-block" [disabled]="busy()">{{ 'app.save' | t }}</button>
+          <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testEmail()"><app-icon name="mail" [size]="16" /> {{ 'org.testEmail' | t }}</button>
+          <p class="hint">{{ 'org.testEmailHint' | t }}</p>
+          <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testPush()"><app-icon name="bell" [size]="16" /> {{ 'org.testPush' | t }}</button>
+        </form>
+      }
+
+      <!-- ── Inbox: punctuality requests and feedback ── -->
+      @case ('inbox') {
+        @let d = data();
+        <h2 class="section-title !mt-0">{{ 'org.requests' | t }} @if (d.disputes?.length) { <span class="chip chip-warn ms-1">{{ d.disputes!.length }}</span> }</h2>
+        <div class="card">
+          @for (r of d.disputes ?? []; track r.matchId + r.playerId) {
+            <div class="card-pad" [class.divider]="!$first">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold">{{ memberName(r.playerId) }}</span>
+                <span class="chip chip-warn">{{ r.state === 'late' ? ('match.late' | t: { n: r.minutesLate }) : ('match.noShow' | t) }}</span>
+              </div>
+              <div class="text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { day: 'numeric', month: 'short' }) }}</div>
+              <p class="sunk mt-2 px-3 py-2 text-sm">“{{ r.note }}”</p>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <button class="btn btn-sm btn-ghost" (click)="decide(r.matchId, r.playerId, 'reject')">{{ 'org.reject' | t }}</button>
+                <button class="btn btn-sm btn-primary" (click)="decide(r.matchId, r.playerId, 'accept')">{{ 'org.accept' | t }}</button>
+              </div>
+            </div>
+          } @empty {
+            <p class="card-pad text-center text-sm muted">{{ 'org.noRequests' | t }}</p>
+          }
+        </div>
+
+        <h2 class="section-title">{{ 'org.feedback' | t }}</h2>
+        <div class="card">
+          @for (f of feedback.items(); track f._id) {
+            <div class="card-pad" [class.divider]="!$first">
+              <div class="text-xs font-bold muted">{{ f.name }} · {{ i18n.date(f.at, { day: 'numeric', month: 'short' }) }}</div>
+              <p class="mt-1 text-sm">{{ f.message }}</p>
+            </div>
+          } @empty {
+            <p class="card-pad text-center text-sm muted">{{ 'org.noFeedback' | t }}</p>
+          }
+          <app-pager [page]="feedback.page()" [pages]="feedback.pages()" (go)="feedback.go($event)" />
+        </div>
+      }
+    }
   }
 </div>

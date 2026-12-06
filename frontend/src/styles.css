@@ -7,18 +7,24 @@
    light is opt-in from the Me screen.
    ============================================================ */
 :root {
-  --bg: #f4fbf6;
-  --bg-elev: #ffffff;
-  --bg-sunk: #e6f4ea;
-  --text: #0b1a12;
-  --text-muted: #4d6b5a;
-  --border: rgba(22, 101, 52, 0.12);
-  --primary: #16a34a;
-  --primary-strong: #15803d;
-  --primary-soft: rgba(22, 163, 74, 0.14);
-  --accent: #f43f5e;
-  --warn: #d97706;
-  --danger: #dc2626;
+  /* Light: ivory paper, racing green, gold for awards. */
+  --bg: #f6f1e4;
+  --bg-elev: #fffdf7;
+  --bg-sunk: #ede5cf;
+  --text: #13291f;
+  --text-muted: #5f6f64;
+  --border: rgba(29, 92, 67, 0.14);
+  --primary: #1d5c43;
+  --primary-strong: #144532;
+  --primary-soft: rgba(29, 92, 67, 0.12);
+  --on-primary: #f7f3e8;
+  --gold: #a8802a;
+  --logo-ink: #1d5c43;
+  --logo-bg: #f6f1e4;
+  --ticket: linear-gradient(160deg, #1d5c43, #13362a);
+  --accent: #b4472e;
+  --warn: #b7791f;
+  --danger: #b42318;
   --team-a: #e11d48;
   --team-b: #2563eb;
   --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06);
@@ -31,18 +37,24 @@
 
 .dark {
   /* Midnight navy; green is kept for buttons and highlights only. */
-  --bg: #0b1220;
-  --bg-elev: #131c2e;
-  --bg-sunk: #1c2740;
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.09);
-  --primary: #22c55e;
-  --primary-strong: #4ade80;
-  --primary-soft: rgba(34, 197, 94, 0.2);
-  --accent: #fb7185;
-  --warn: #f59e0b;
-  --danger: #f87171;
+  /* Dark: near-black green-grey, green cards, cream text, gold for awards. */
+  --bg: #0b1110;
+  --bg-elev: #13201c;
+  --bg-sunk: #1a2a24;
+  --text: #f2ecdc;
+  --text-muted: #9fb1a8;
+  --border: rgba(242, 236, 220, 0.08);
+  --primary: #2f9e6a;
+  --primary-strong: #5cc996;
+  --primary-soft: rgba(47, 158, 106, 0.18);
+  --on-primary: #f7f3e8;
+  --gold: #d4ad55;
+  --logo-ink: #f2ecdc;
+  --logo-bg: #13201c;
+  --ticket: linear-gradient(160deg, #1f6a4b, #13201c 75%);
+  --accent: #e9887a;
+  --warn: #e0a83c;
+  --danger: #f08a7c;
   --team-a: #fb7185;
   --team-b: #60a5fa;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
@@ -93,9 +105,41 @@
     padding-top: calc(env(safe-area-inset-top) + 0.75rem);
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1.5rem);
   }
-  .page-title {
-    @apply text-2xl font-black tracking-tight;
+  /* Scoreboard type for titles, times and scores (Arabic keeps Cairo). */
+  .page-title, .display {
+    font-family: 'Barlow Condensed', 'Cairo', system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: .01em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
   }
+  .page-title { font-size: 2rem; text-transform: uppercase; }
+  html[lang='ar'] .page-title { font-family: 'Cairo', sans-serif; font-weight: 900; font-size: 1.6rem; text-transform: none; }
+  /* Top of every screen: the title may wrap, the buttons keep their place. */
+  .page-head { @apply mb-4 flex items-center gap-2; min-height: 2.75rem; }
+  .page-head .page-title { @apply min-w-0 flex-1; overflow-wrap: anywhere; }
+  .head-actions { @apply flex shrink-0 items-center gap-1.5; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.18em]; color: var(--gold); }
+  .gold { color: var(--gold); }
+  .logo-type { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; }
+
+  /* The next match, styled like a ticket: a notch on each side where the stub tears off. */
+  .ticket { background: var(--ticket); color: #f7f3e8; position: relative; }
+  .ticket-stub { position: relative; border-top: 2px dashed var(--border); }
+  .ticket-stub::before, .ticket-stub::after {
+    content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg);
+  }
+  .ticket-stub::before { left: -11px; }
+  .ticket-stub::after { right: -11px; }
+
+  .hero-card { @apply rounded-3xl p-5; background: var(--ticket); color: #f7f3e8; }
+  .sum-title { @apply mb-1 mt-4 text-xs font-bold uppercase tracking-wider; color: var(--gold); }
+  .sum-row { @apply flex items-center gap-2 py-1 text-sm; }
+  .tab-count { @apply ms-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black; background: var(--warn); color: #1a1205; }
+  .usage-dot { color: var(--primary-strong); }
+  .usage-dot.off { color: var(--text-muted); opacity: .35; }
+  .streak-mini { @apply inline-flex items-center gap-0.5 font-bold; color: var(--gold); }
+  app-icon.filled path { fill: currentColor; }
   .section-title {
     @apply text-xs font-bold uppercase tracking-wider mb-2 mt-6;
     color: var(--text-muted);
@@ -122,8 +166,7 @@
   .btn:active:not(:disabled) { transform: scale(0.97); }
   .btn:disabled { opacity: .5; }
   .btn-sm { min-height: 2.5rem; @apply rounded-xl px-3 text-sm; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .dark .btn-primary { color: #04130c; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
   .btn-primary:hover:not(:disabled) { background: var(--primary-strong); }
   .btn-soft { background: var(--primary-soft); color: var(--primary-strong); }
   .btn-ghost { background: var(--bg-sunk); color: var(--text); }
@@ -213,14 +256,14 @@
     @apply inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-sm font-bold;
     color: var(--text);
   }
-  .pager-btn.on { background: var(--primary); color: #06210f; }
+  .pager-btn.on { background: var(--primary); color: var(--on-primary); }
   .pager-btn:disabled { opacity: .3; }
 
   /* Calendar */
   .cal-day { @apply relative flex h-12 flex-col items-center justify-center rounded-xl text-sm font-bold; }
   .cal-day.other { opacity: .35; }
   .cal-day.today { box-shadow: inset 0 0 0 2px var(--primary); }
-  .cal-day.on { background: var(--primary); color: #06210f; }
+  .cal-day.on { background: var(--primary); color: var(--on-primary); }
   .cal-dots { @apply absolute bottom-1.5 flex gap-0.5; }
   .cal-dots i, .cal-key i { @apply inline-block h-1.5 w-1.5 rounded-full; }
   .cal-key { @apply inline-flex items-center gap-1.5; }
@@ -228,7 +271,7 @@
   i.next { background: #22c55e; }
   i.past { background: #94a3b8; }
   i.off { background: #f43f5e; }
-  .cal-day.on i { box-shadow: 0 0 0 1px #06210f; }
+  .cal-day.on i { box-shadow: 0 0 0 1px var(--on-primary); }
 
   @media screen { .off-page { display: none; } }
 
@@ -299,7 +342,7 @@
   .pitch {
     @apply relative w-full overflow-hidden select-none;
     border-radius: 1.25rem;
-    border: 3px solid #15803d;
+    border: 3px solid #1d5c43;
     background-color: #1ea34d;
     background-image: repeating-linear-gradient(180deg, transparent 0 11%, rgba(0,0,0,.07) 11% 22%);
     box-shadow: inset 0 0 60px rgba(0,0,0,.25), var(--shadow);

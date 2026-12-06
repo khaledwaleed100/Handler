@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
-import { computeRatings, styleOf, levelOf, LEVEL_OVERALL } from '../services/ratingService.js';
+import { computeRatings, styleOf, levelOf, weekOf, LEVEL_OVERALL } from '../services/ratingService.js';
 
 /** One move per match, equal skills, locked self-rating, organizer levels, hidden numbers, nicknames, report. */
 let mongoServer;
@@ -52,10 +52,9 @@ afterAll(async () => {
 
 describe('Same six skills for everyone', () => {
     it('counts all six equally whatever the position', () => {
-        const peer = { attrs: { pace: 90, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 90 }, raterCount: 6, gkCount: 1e9 };
-        const overalls = ['GK', 'DEF', 'MID', 'FWD'].map(position => computeRatings({ position, peer }).overall);
-        expect(new Set(overalls)).toEqual(new Set([70]));
-        expect(computeRatings({ position: 'FWD', peer }).attrs.goalkeeping).toBe(90);
+        const skills = { pace: 90, attack: 60, passing: 60, defence: 60, physical: 60, goalkeeping: 90 };
+        expect(computeRatings({ skills }).overall).toBe(70);
+        expect(computeRatings({ skills }).attrs.goalkeeping).toBe(90);
     });
 
     it('picks a character from the strongest skill, using the position only to break ties', () => {
@@ -89,8 +88,10 @@ describe('A rating moves once per match', () => {
         const { default: Player } = await import('../models/Player.js');
         const { recomputeStandings } = await import('../services/standingsService.js');
         await Player.updateOne({ _id: people.omar.playerId }, { $set: { overall: 80 } });
-        const play = (hoursAgo) => Match.create({ createdBy: new mongoose.Types.ObjectId(), place: 'Once', kickoff: new Date(Date.now() - hoursAgo * HOUR), status: 'completed', teamA: [people.omar.playerId], teamB: [people.seif.playerId], score: { a: 0, b: 1 } });
-        const first = await play(10);
+        // Two matches in the same week (Saturday to Friday), two weeks ago, then one last week.
+        const saturday = new Date(`${weekOf(new Date(Date.now() - 14 * 24 * HOUR))}T10:00:00Z`);
+        const play = (hoursIn) => Match.create({ createdBy: new mongoose.Types.ObjectId(), place: 'Once', kickoff: new Date(+saturday + hoursIn * HOUR), status: 'completed', teamA: [people.omar.playerId], teamB: [people.seif.playerId], score: { a: 0, b: 1 } });
+        const first = await play(1);
         const seen = [];
         for (let i = 0; i < 4; i++) { await recomputeStandings(); seen.push((await member('omar')).overall); }
         expect(seen).toEqual([77, 77, 77, 77]);
@@ -100,9 +101,13 @@ describe('A rating moves once per match', () => {
         await signUp('late');
         expect((await member('omar')).overall).toBe(77);
 
-        // The next match allows the next step.
-        await play(5);
+        // Another loss the same week can't take him lower: falls are limited per week.
+        await play(30);
         await recomputeStandings();
+        await recomputeStandings();
+        expect((await member('omar')).overall).toBe(77);
+        // The next week allows the next step.
+        await play(8 * 24);
         await recomputeStandings();
         expect((await member('omar')).overall).toBe(74);
         expect(first).toBeTruthy();
@@ -135,17 +140,20 @@ describe('A rating moves once per match', () => {
         const matches = body.entries.filter(e => e.kind === 'match');
         expect(matches[0]).toMatchObject({ from: 77, to: 74, place: 'Once', result: 'L', score: '0-1' });
         expect(matches[0].resultEffect).toBeLessThan(0);
-        expect(matches[1]).toMatchObject({ from: 80, to: 77 });
+        expect(matches[1]).toMatchObject({ from: 77, to: 77 });
+        expect(matches[2]).toMatchObject({ from: 80, to: 77 });
         expect(JSON.stringify(body)).not.toMatch(/rater"|"ratee"|playAgain/);
     });
 
     it('shows players only their own level, at its best this year so it never drops', async () => {
-        // Omar was at 80 (level 5) earlier this year and has dropped to 74 (level 4).
+        // Omar was at 80 (level 5) earlier this year; now he's at 66 (level 3).
+        const { default: Player } = await import('../models/Player.js');
+        await Player.updateOne({ _id: people.omar.playerId }, { $set: { overall: 66 } });
         const me = (await request(app).get('/api/me').set(auth('omar'))).body.player;
         expect(me.myLevel).toBe(5);
         expect(me.level).toBeUndefined();
         // The organizer sees today's level, not the never-dropping one.
-        expect((await member('omar')).level).toBe(4);
+        expect((await member('omar')).level).toBe(3);
         expect((await member('omar')).myLevel).toBeUndefined();
         // Teammates see no level at all.
         const seen = [(await request(app).get(`/api/players/${people.omar.playerId}`).set(auth('seif'))).body.player,

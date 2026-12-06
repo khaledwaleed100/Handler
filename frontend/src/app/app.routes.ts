@@ -19,7 +19,13 @@ const signedOut: CanActivateFn = route => (inject(AuthService).isLoggedIn()
   ? inject(Router).parseUrl(safeReturnUrl(route.queryParamMap.get('returnUrl')))
   : true);
 
-const organizer: CanActivateFn = () => (inject(AuthService).isOrganizer() ? true : inject(Router).createUrlTree(['/home']));
+/** Waits for the session check first, so a fresh start on an organizer link isn't sent to Home. */
+const organizer: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isOrganizer()) await auth.pending();
+  return auth.isOrganizer() ? true : router.createUrlTree(['/home']);
+};
 
 /** Screens load on demand, so the first load on a phone stays small. */
 const screens: Routes = [
@@ -36,6 +42,7 @@ const screens: Routes = [
   { path: 'squad/awards', canActivate: [signedIn], loadComponent: () => import('./features/squad/awards.page').then(m => m.AwardsPage) },
   { path: 'squad/:id', canActivate: [signedIn], loadComponent: () => import('./features/squad/player.page').then(m => m.PlayerPage) },
   { path: 'vote', canActivate: [signedIn], loadComponent: () => import('./features/polls/polls.component').then(m => m.PollsComponent) },
+  { path: 'me/progress', canActivate: [signedIn], loadComponent: () => import('./features/me/progress.page').then(m => m.ProgressPage) },
   { path: 'me', canActivate: [signedIn], loadComponent: () => import('./features/me/me.page').then(m => m.MePage) },
   { path: 'organizer/report/:id', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/report.page').then(m => m.ReportPage) },
   { path: 'organizer', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/organizer.page').then(m => m.OrganizerPage) },

@@ -17,6 +17,8 @@ export interface PollCandidate {
   goals: number;
   matches: number;
   votes: number;
+  /** Weighted: each vote counts by how many of the period's matches the voter played. */
+  points?: number;
   percent: number;
 }
 
@@ -39,6 +41,12 @@ export interface Poll {
   /** Crowned players, best first (five for Team of the Week). */
   winnerIds: string[];
   candidates: PollCandidate[];
+  /** Team of the Week, picked by the app from teammates' ratings (no voting). */
+  auto?: boolean;
+  /** May I vote, and how much does my vote count? */
+  voter?: { canVote: boolean; weight: number; played: number; needed: number } | null;
+  /** Organizer only: who voted and who still can, never for whom. */
+  turnout?: { voted: { playerId: string; name: string }[]; notVoted: { playerId: string; name: string }[] };
 }
 
 export interface PollTypeStatus {

@@ -49,7 +49,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             <a class="card card-pad flex items-center gap-4 rise" [routerLink]="['/matches', m._id]">
               <div class="flex w-14 shrink-0 flex-col items-center rounded-xl py-2" style="background: var(--bg-sunk)">
                 <span class="text-[11px] font-bold uppercase muted">{{ i18n.date(m.kickoff, { month: 'short' }) }}</span>
-                <span class="text-2xl font-black leading-none num">{{ i18n.date(m.kickoff, { day: 'numeric' }) }}</span>
+                <span class="display text-3xl">{{ i18n.date(m.kickoff, { day: 'numeric' }) }}</span>
                 <span class="text-[11px] font-bold muted">{{ i18n.date(m.kickoff, { weekday: 'short' }) }}</span>
               </div>
               <div class="min-w-0 flex-1">
@@ -59,24 +59,24 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
                   @switch (m.status) {
                     @case ('upcoming') {
                       @if (m.kickedOff) {
-                        <span class="chip chip-warn">📝 {{ (auth.isOrganizer() ? 'match.resultMissing' : 'match.resultPending') | t }}</span>
+                        <span class="chip chip-warn"><app-icon name="edit" [size]="12" /> {{ (auth.isOrganizer() ? 'match.resultMissing' : 'match.resultPending') | t }}</span>
                       } @else {
                       <span class="chip">{{ 'home.spots' | t: { n: m.rsvp.confirmed.length, cap: m.capacity } }}</span>
                       @if (m.myPlace === 'confirmed') { <span class="chip chip-primary">{{ 'home.youreIn' | t }}</span> }
                       @if (m.myPlace === 'waitlist') { <span class="chip chip-warn">{{ 'match.waitlist' | t }}</span> }
-                      @if (m.teamsPublished) { <span class="chip">👕</span> }
-                      @if (m.repeatWeekly) { <span class="chip">🔁 {{ 'match.repeats' | t }}</span> }
+                      @if (m.teamsPublished) { <span class="chip" [attr.aria-label]="'match.tabTeams' | t"><app-icon name="shirt" [size]="13" /></span> }
+                      @if (m.repeatWeekly) { <span class="chip"><app-icon name="refresh" [size]="12" /> {{ 'match.repeats' | t }}</span> }
                       }
                     }
                     @case ('cancelled') { <span class="chip chip-danger">{{ 'match.cancelled' | t }}</span> }
                     @case ('completed') {
-                      @if (m.ratings?.myTaskPending) { <span class="chip chip-warn">⭐ {{ 'match.rateNow' | t }}</span> }
+                      @if (m.ratings?.myTaskPending) { <span class="chip chip-warn"><app-icon name="star" [size]="12" /> {{ 'match.rateNow' | t }}</span> }
                     }
                   }
                 </div>
               </div>
               @if (m.status === 'completed' && m.score) {
-                <div class="text-2xl font-black num" dir="ltr">
+                <div class="display text-3xl" dir="ltr">
                   <span style="color: var(--team-a)">{{ m.score.a }}</span><span class="muted">–</span><span style="color: var(--team-b)">{{ m.score.b }}</span>
                 </div>
               } @else {

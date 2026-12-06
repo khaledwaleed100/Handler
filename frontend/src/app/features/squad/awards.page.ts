@@ -39,19 +39,19 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
       } @else {
         @let d = shown()!;
         <div class="relative overflow-hidden rounded-3xl p-5 text-white"
-             style="background: radial-gradient(120% 60% at 50% 0%, #4c3a8f 0%, #1d1846 45%, #0a0a1c 100%); border: 2px solid rgba(203,213,225,.45)">
+             style="background: radial-gradient(120% 60% at 50% 0%, #1f6a4b 0%, #13201c 45%, #0b1110 100%); border: 2px solid rgba(212,173,85,.5); color: #f2ecdc">
           <div class="text-center">
-            <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #c4b5fd">{{ groupName() }}</div>
-            <div class="mt-1 text-2xl font-black">🏆 {{ 'awards.heading' | t }}</div>
+            <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #d4ad55">{{ groupName() }}</div>
+            <div class="display mt-1 text-3xl uppercase">{{ 'awards.heading' | t }}</div>
             <div class="text-xs font-semibold opacity-80">{{ ('awards.' + d.period) | t }} · {{ 'awards.matches' | t: { n: d.totalMatches } }}</div>
           </div>
           @for (list of lists(); track list.title) {
             <div class="mt-4 rounded-2xl p-3" style="background: rgba(255,255,255,.07)">
-              <div class="mb-2 text-xs font-black uppercase tracking-wider" style="color: #cbd5e1">{{ list.icon }} {{ list.title | t }}</div>
+              <div class="mb-2 text-xs font-black uppercase tracking-wider" style="color: #d4ad55">{{ list.title | t }}</div>
               @for (row of list.rows; track row.playerId; let i = $index) {
                 @let p = d.players[row.playerId];
                 <div class="flex items-center gap-3 py-1.5">
-                  <span class="w-5 text-center text-sm font-black" [style.color]="i === 0 ? '#fcd34d' : '#94a3b8'">{{ i + 1 }}</span>
+                  <span class="w-5 text-center text-sm font-black" [style.color]="i === 0 ? '#d4ad55' : '#9fb1a8'">{{ i + 1 }}</span>
                   <app-avatar [url]="p?.avatarUrl" [name]="p?.name || ''" [size]="i === 0 ? 2.75 : 2" />
                   <span class="min-w-0 flex-1 truncate font-bold" [class.text-lg]="i === 0">{{ p?.name }}</span>
                   <span class="font-black num" [class.text-xl]="i === 0">{{ list.attendance ? ('awards.ofMatches' | t: { n: row.value, total: d.totalMatches }) : row.value }}</span>
@@ -61,6 +61,23 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
               }
             </div>
           }
+          <!-- Best duo: the pair with the best win rate after 5+ matches together. -->
+          <div class="mt-4 rounded-2xl p-3" style="background: rgba(255,255,255,.07)">
+            <div class="mb-2 text-xs font-black uppercase tracking-wider" style="color: #d4ad55">{{ 'awards.duo' | t }}</div>
+            @if (d.duo; as duo) {
+              <div class="flex items-center gap-3">
+                <div class="flex -space-x-3 rtl:space-x-reverse">
+                  @for (pid of duo.players; track pid) { <app-avatar class="rounded-full ring-2 ring-[#13201c]" [url]="d.players[pid]?.avatarUrl" [name]="d.players[pid]?.name || ''" [size]="2.75" /> }
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate font-bold">{{ duoNames(duo.players) }}</div>
+                  <div class="text-xs opacity-80">{{ 'awards.duoRecord' | t: { w: duo.wins, n: duo.together } }}</div>
+                </div>
+              </div>
+            } @else {
+              <p class="text-sm opacity-70">{{ 'awards.duoNone' | t }}</p>
+            }
+          </div>
         </div>
         <button class="btn btn-soft btn-block mt-3" (click)="share()">
           <app-icon name="share" [size]="18" /> {{ 'awards.share' | t }}
@@ -103,6 +120,8 @@ export class AwardsPage implements OnInit {
     this.load();
   }
 
+  duoNames = (ids: string[]) => ids.map(id => { const p = this.shown()?.players[id]; return p ? publicName(p) : '?'; }).join(' & ');
+
   async load() {
     try {
       this.loaded.set(await this.api.leaders(this.period()));
@@ -123,6 +142,7 @@ export class AwardsPage implements OnInit {
       });
       return [`${list.icon} ${this.i18n.t(list.title)}`, ...rows].join('\n');
     });
+    if (d.duo) sections.push(`${this.i18n.t('awards.duo')}\n${this.duoNames(d.duo.players)}: ${this.i18n.t('awards.duoRecord', { w: d.duo.wins, n: d.duo.together })}`);
     const heading = this.i18n.t('awards.shareText', { group: this.groupName(), period: this.i18n.t('awards.' + d.period) });
     await this.ui.share([heading, ...sections].join('\n\n'));
   }

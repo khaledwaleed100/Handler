@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  CalendarMatch, MemberView, NotifyKind, OrganizerOverview, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -51,7 +51,7 @@ export class Api {
     match: (id: string) => this.cache.peek<MatchWithPlayers>(`/matches/${id}`),
     players: () => this.cache.peek<PublicPlayer[]>('/players'),
     player: (id: string) => this.cache.peek<PlayerProfile>(`/players/${id}`),
-    overview: () => this.cache.peek<OrganizerOverview>('/organizer/overview')
+    overview: (part: OrganizerTab) => this.cache.peek<Partial<OrganizerOverview>>(cacheKey('/organizer/overview', { part }))
   } satisfies Record<string, (...args: never[]) => Cached<unknown> | null>;
 
   /**
@@ -132,7 +132,9 @@ export class Api {
   closeRatings(id: string) { return this.post<MatchWithPlayers>(`/matches/${id}/finalize-ratings`); }
 
   // Organizer
-  overview() { return this.get<OrganizerOverview>('/organizer/overview'); }
+  overview(part: OrganizerTab) { return this.get<Partial<OrganizerOverview>>('/organizer/overview', { part }); }
+  summary(week?: string) { return firstValueFrom(this.http.get<WeeklySummary>(`${this.base}/organizer/summary`, { params: week ? { week } : {} })); }
+  progress() { return this.get<Progress>('/me/progress'); }
   updateSettings(body: Partial<GroupSettings>) { return this.put<GroupSettings>('/organizer/settings', body); }
   testEmail() { return this.post<{ ok: boolean; method: string; to: string }>('/organizer/test-email'); }
   report(playerId: string) { return this.get<PlayerReport>(`/organizer/players/${playerId}/report`); }

@@ -76,13 +76,13 @@ import { LiveService } from '../../core/services/live.service';
       @for (poll of pager.items(); track poll._id) {
         <article class="mb-8 rise scroll-mt-4" [id]="'poll-' + poll._id" [class.linked-poll]="poll._id === pollParam()">
           <div class="relative mb-3 overflow-hidden rounded-3xl p-5 text-white shadow-xl"
-               [ngClass]="poll.isActive ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500' : 'bg-gradient-to-br from-slate-600 to-slate-800'">
-            <div class="pointer-events-none absolute -end-4 -top-6 text-[110px] leading-none opacity-15">🏆</div>
+               [style.background]="poll.isActive ? 'linear-gradient(150deg, #1f6a4b, #0f2a20)' : 'linear-gradient(150deg, #2a3a34, #151d1a)'" style="border: 1px solid rgba(212,173,85,.4)">
+            <app-icon class="pointer-events-none absolute -end-3 -top-3 opacity-15" name="trophy" [size]="120" [stroke]="1.2" />
             <span class="relative rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider">
               {{ (poll.isActive ? 'poll.live' : 'poll.closed') | t }}
             </span>
-            <h2 class="relative mt-2 text-2xl font-black">{{ ('poll.' + poll.type) | t }}</h2>
-            <p class="relative text-xs font-semibold opacity-90">{{ 'poll.votes' | t: { n: poll.totalVotes } }}</p>
+            <h2 class="display relative mt-2 text-3xl uppercase">{{ ('poll.' + poll.type) | t }}</h2>
+            <p class="relative text-xs font-semibold opacity-90">{{ poll.auto ? ('poll.autoPicked' | t) : ('poll.votes' | t: { n: poll.totalVotes }) }}</p>
           </div>
 
           @let winners = winnersOf(poll);
@@ -103,7 +103,7 @@ import { LiveService } from '../../core/services/live.service';
                   <div class="mt-1 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
                   <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm font-black num">
                     <span class="rounded-full bg-black/20 px-3 py-1">⚽ {{ w.goals }}</span>
-                    <span class="rounded-full bg-black/20 px-3 py-1">🗳️ {{ w.votes }}</span>
+                    <span class="rounded-full bg-black/20 px-3 py-1">{{ 'poll.points' | t: { n: w.points ?? w.votes } }}</span>
                   </div>
                 } @else {
                   <div class="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-4">
@@ -113,11 +113,11 @@ import { LiveService } from '../../core/services/live.service';
                           <app-avatar [url]="w.avatarUrl" [name]="publicName(w)" [size]="3.5" />
                         </div>
                         <div class="mt-1 truncate text-xs font-black">{{ publicName(w) }}</div>
-                        <div class="text-[10px] font-bold opacity-90">{{ ('pos.short_' + w.position) | t }} · 🗳️ {{ w.votes }}</div>
+                        <div class="text-[10px] font-bold opacity-90">{{ ('pos.short_' + w.position) | t }}</div>
                       </div>
                     }
                   </div>
-                  <div class="mt-4 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
+                  <div class="mt-4 text-sm font-semibold opacity-90">{{ poll.auto ? ('poll.autoPicked' | t) : ('poll.congratsSub' | t: { title: titleOf(poll) }) }}</div>
                 }
               </div>
               <button class="btn btn-soft btn-block mt-2" [disabled]="sharing()" (click)="shareWinners(poll)">
@@ -126,12 +126,15 @@ import { LiveService } from '../../core/services/live.service';
             </div>
           }
 
-          @if (poll.isActive && !poll.hasVoted) {
+          @if (poll.isActive && poll.voter && !poll.voter.canVote) {
+            <p class="chip chip-warn mb-2 !whitespace-normal !rounded-xl !py-2">{{ 'poll.cantVote' | t: { n: poll.voter.needed, played: poll.voter.played } }}</p>
+          } @else if (poll.isActive && !poll.hasVoted) {
             <p class="mb-2 px-1 text-xs font-bold uppercase tracking-wider muted">
               {{ poll.picks > 1 ? ('poll.pickUpTo' | t: { n: poll.picks }) : ('poll.tapThenConfirm' | t) }}
             </p>
           }
 
+          @if (!poll.auto) {
           <div class="flex flex-col gap-2" [attr.role]="poll.picks > 1 ? 'group' : 'radiogroup'">
             @for (c of poll.candidates; track c._id; let i = $index) {
               <button type="button" [attr.role]="poll.picks > 1 ? 'checkbox' : 'radio'" class="card relative flex min-h-[4.75rem] items-center gap-3 overflow-hidden px-3.5 py-3 text-start transition"
@@ -155,7 +158,7 @@ import { LiveService } from '../../core/services/live.service';
                 <span class="relative text-end">
                   @if (showResults(poll)) {
                     <span class="block text-2xl font-black leading-none num"><span [countUp]="c.percent"></span>%</span>
-                    <span class="text-[11px] font-semibold muted">{{ 'poll.votes' | t: { n: c.votes } }}</span>
+                    <span class="text-[11px] font-semibold muted">{{ 'poll.points' | t: { n: c.points ?? c.votes } }}</span>
                   } @else if (c.avgRating !== undefined) {
                     <span class="block text-2xl font-black leading-none text-amber-500 num">{{ c.avgRating.toFixed(1) }}</span>
                     <span class="text-[10px] font-bold uppercase muted">{{ 'poll.rating' | t }}</span>
@@ -164,9 +167,22 @@ import { LiveService } from '../../core/services/live.service';
               </button>
             }
           </div>
+          }
 
           @if (showResults(poll) && poll.isActive) {
-            <p class="mt-3 text-center text-xs font-semibold muted">✅ {{ 'poll.voted' | t }}</p>
+            <p class="mt-3 text-center text-xs font-semibold muted">{{ 'poll.voted' | t }}</p>
+          }
+          @if (poll.voter?.canVote && poll.voter!.weight < 1) {
+            <p class="mt-1 text-center text-xs muted">{{ 'poll.yourWeight' | t: { w: poll.voter!.weight } }}</p>
+          }
+          <!-- Organizer: who voted and who still can (never for whom). -->
+          @if (poll.turnout && !poll.auto) {
+            <details class="card card-pad mt-3">
+              <summary class="cursor-pointer text-sm font-bold">{{ 'poll.turnout' | t: { a: poll.turnout.voted.length, b: poll.turnout.voted.length + poll.turnout.notVoted.length } }}</summary>
+              <p class="mt-2 text-sm"><b>{{ 'poll.votedList' | t }}</b>&nbsp;<span class="muted">{{ nameList(poll.turnout.voted) }}</span></p>
+              <p class="mt-1 text-sm"><b>{{ 'poll.notVotedList' | t }}</b>&nbsp;<span class="muted">{{ nameList(poll.turnout.notVoted) }}</span></p>
+              <p class="hint">{{ 'poll.turnoutHint' | t }}</p>
+            </details>
           }
 
           @if (poll.canManage && poll.isActive) {
@@ -208,7 +224,8 @@ export class PollsComponent implements OnInit, OnDestroy {
   private i18n = inject(I18n);
   private api = inject(Api);
 
-  readonly types: PollType[] = ['weekly', 'team', 'monthly'];
+  /** Team of the Week isn't voted: the app picks it. */
+  readonly types: PollType[] = ['weekly', 'monthly'];
   readonly publicName = publicName;
   status = signal<PollStatus | null>(null);
   /** The ballot being built: one player, or up to `max` for Team of the Week. */
@@ -231,6 +248,7 @@ export class PollsComponent implements OnInit, OnDestroy {
 
   /** Each award has its own card: Week = fire, Month = black and gold, Team = the pitch. */
   lookOf = (type: PollType) => LOOKS[type];
+  nameList = (rows: { name: string }[]) => (rows.length ? rows.map(r => r.name).join(', ') : this.i18n.t('org.sumNobody'));
 
   shareVote(poll: Poll) {
     this.ui.share(`🗳️ ${this.i18n.t('poll.voteText', { title: this.titleOf(poll) })}\n${this.links.url(`/vote?poll=${poll._id}`)}`);
@@ -274,7 +292,7 @@ export class PollsComponent implements OnInit, OnDestroy {
     try { this.status.set(await this.polls.getStatus()); } catch { /* optional */ }
   }
 
-  canVote = (poll: Poll) => poll.isActive && !poll.hasVoted;
+  canVote = (poll: Poll) => poll.isActive && !poll.hasVoted && !poll.auto && poll.voter?.canVote !== false;
   showResults = (poll: Poll) => poll.hasVoted || !poll.isActive;
   isPicked = (poll: Poll, c: PollCandidate) => this.picked()?.pollId === poll._id && !!this.picked()?.candidates.some(x => x._id === c._id);
   /** Crowned players in winning order. */
@@ -354,9 +372,9 @@ export class PollsComponent implements OnInit, OnDestroy {
 }
 
 const LOOKS: Record<PollType, { background: string; border: string; accent: string; emblem: string }> = {
-  weekly: { background: 'linear-gradient(145deg, #f59e0b, #ea580c 55%, #be123c)', border: 'none', accent: '#fff', emblem: '🔥' },
+  weekly: { background: 'radial-gradient(120% 80% at 50% 0%, #1f6a4b 0%, #13201c 50%, #0b1110 100%)', border: '2px solid rgba(212,173,85,.55)', accent: '#d4ad55', emblem: '' },
   monthly: { background: 'radial-gradient(130% 90% at 50% 0%, #8a6a17 0%, #231a06 45%, #060503 100%)', border: '3px double #e9c35a', accent: '#f6d77c', emblem: '👑' },
-  team: { background: 'repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 28px, transparent 28px 56px), linear-gradient(180deg, #17803f, #0f4a27)', border: '2px solid rgba(255,255,255,.7)', accent: '#fff', emblem: '⭐' }
+  team: { background: 'repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 28px, transparent 28px 56px), linear-gradient(180deg, #1f6a4b, #0f2a20)', border: '2px solid rgba(212,173,85,.55)', accent: '#d4ad55', emblem: '' }
 };
 
 /** Poll ids this phone already celebrated (so confetti plays once, not on every visit). */

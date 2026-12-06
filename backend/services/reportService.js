@@ -6,11 +6,12 @@
  */
 import Match from '../models/Match.js';
 import RatingHistory from '../models/RatingHistory.js';
-import { MIN_RATERS, levelOf, styleOf } from './ratingService.js';
+import { levelOf, styleOf } from './ratingService.js';
 
 /** Peer averages are shown only once enough people have rated that nobody can be singled out. */
 const peerChanges = (peer) => {
-    if (!peer || (peer.raters || 0) < MIN_RATERS) return null;
+    // At least 3 people answered in that match, so no single person's answer shows.
+    if (!peer || (peer.raters || 0) < 3) return null;
     const changes = Object.entries(peer.after || {})
         .map(([skill, to]) => ({ skill, from: peer.before?.[skill] ?? null, to }))
         .filter(c => c.to !== null && c.from !== c.to);

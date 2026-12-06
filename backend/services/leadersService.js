@@ -40,15 +40,48 @@ const top = (totals, key) => totals
     .slice(0, TOP)
     .map(t => ({ playerId: t.playerId, value: t[key], played: t.played }));
 
+/** Two players count as a duo once they've been on the same team this many times. */
+export const DUO_MIN_TOGETHER = 5;
+
+/**
+ * Every pair of team-mates: matches together and wins together. A no-show didn't play.
+ * Returns [{ players: [a, b], together, wins }].
+ */
+export const pairs = (matches) => {
+    const all = new Map();
+    for (const m of matches) {
+        const absent = new Set((m.attendance || []).filter(a => a.state === 'no_show').map(a => String(a.player)));
+        const a = m.score?.a ?? 0;
+        const b = m.score?.b ?? 0;
+        for (const [team, won] of [[m.teamA || [], a > b], [m.teamB || [], b > a]]) {
+            const ids = team.map(String).filter(id => !absent.has(id)).sort();
+            for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+                const key = `${ids[i]}|${ids[j]}`;
+                const p = all.get(key) || { players: [ids[i], ids[j]], together: 0, wins: 0 };
+                p.together += 1;
+                if (won) p.wins += 1;
+                all.set(key, p);
+            }
+        }
+    }
+    return [...all.values()];
+};
+
+/** The best duo: the best win rate among pairs with DUO_MIN_TOGETHER matches together; ties go to more matches. */
+export const bestDuo = (matches, keep = () => true) => pairs(matches)
+    .filter(p => p.together >= DUO_MIN_TOGETHER && p.players.every(keep))
+    .sort((x, y) => y.wins / y.together - x.wins / x.together || y.together - x.together)[0] ?? null;
+
 export const leaders = async (period) => {
     const start = periodStart(period);
     const matches = await Match.find({ status: 'completed', ...(start ? { kickoff: { $gte: start } } : {}) })
-        .select('teamA teamB stats attendance mvp ratingsFinalized').lean();
+        .select('teamA teamB score stats attendance mvp ratingsFinalized').lean();
     const members = await Player.find();
     const cards = new Map(members.map(p => [String(p._id), publicPlayer(p)]));
     // People who left the group drop off the table.
     const totals = tally(matches).filter(t => cards.has(t.playerId));
     const lists = { scorers: top(totals, 'goals'), mvps: top(totals, 'mvp'), attendance: top(totals, 'played') };
-    const shown = [...new Set(Object.values(lists).flat().map(r => r.playerId))];
-    return { period, totalMatches: matches.length, ...lists, players: Object.fromEntries(shown.map(id => [id, cards.get(id)])) };
+    const duo = bestDuo(matches, id => cards.has(id));
+    const shown = [...new Set([...Object.values(lists).flat().map(r => r.playerId), ...(duo?.players || [])])];
+    return { period, totalMatches: matches.length, ...lists, duo, players: Object.fromEntries(shown.map(id => [id, cards.get(id)])) };
 };

@@ -19,17 +19,17 @@ import { celebrate } from '../../core/celebrate';
   template: `
     @let m = match();
     <div class="card overflow-hidden">
-      <div class="p-4 text-white" style="background: linear-gradient(135deg, #22c55e, #0d9488)">
+      <div class="ticket p-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <div class="text-sm font-bold opacity-90">{{ i18n.date(m.kickoff, { weekday: 'long', day: 'numeric', month: 'short' }) }}</div>
-            <div class="text-3xl font-black num">{{ i18n.date(m.kickoff, { hour: '2-digit', minute: '2-digit' }) }}</div>
+            <div class="eyebrow !text-[#e6c77a]">{{ i18n.date(m.kickoff, { weekday: 'long', day: 'numeric', month: 'short' }) }}</div>
+            <div class="display mt-1 text-5xl">{{ i18n.date(m.kickoff, { hour: '2-digit', minute: '2-digit' }) }}</div>
             <a class="mt-1 flex items-center gap-1 truncate text-sm font-semibold underline-offset-2 hover:underline" [href]="map()" target="_blank" rel="noopener">
               <app-icon name="pin" [size]="16" /> {{ m.place }}
             </a>
           </div>
           <div class="text-end">
-            <div class="rounded-full bg-black/20 px-2.5 py-1 text-xs font-bold">{{ countdown() }}</div>
+            <div class="rounded-full px-2.5 py-1 text-xs font-bold" style="background: rgba(212,173,85,.18); color: #e6c77a">{{ countdown() }}</div>
             @if (weather(); as w) {
               <div class="mt-2 text-sm font-bold">{{ w.icon }} {{ w.temperature }}°</div>
               @if (w.rainChance >= 30) { <div class="text-xs opacity-90">💧 {{ w.rainChance }}%</div> }
@@ -38,7 +38,7 @@ import { celebrate } from '../../core/celebrate';
         </div>
       </div>
 
-      <div class="p-4">
+      <div class="ticket-stub p-4">
         <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
           <span>{{ 'home.spots' | t: { n: m.rsvp.confirmed.length, cap: m.capacity } }}</span>
           <span class="muted">

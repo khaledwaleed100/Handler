@@ -6,16 +6,39 @@
  */
 import Poll from '../models/Poll.js';
 import Match from '../models/Match.js';
+import { tapToAttr } from './ratingService.js';
 
+/** The votes. `minPlayed`: matches of the vote's period a member must have played to vote. */
 export const POLL_CONFIG = {
-    weekly: { matchesRequired: 3, candidateLimit: 5, picks: 1, title: 'Player of the Week' },
-    monthly: { matchesRequired: 12, candidateLimit: 5, picks: 1, title: 'Player of the Month' },
-    // Ten best performers; each voter picks up to five; the five most-voted make the team.
-    team: { matchesRequired: 3, candidateLimit: 10, picks: 5, title: 'Team of the Week' }
+    weekly: { matchesRequired: 3, candidateLimit: 5, picks: 1, minPlayed: 1, title: 'Player of the Week' },
+    monthly: { matchesRequired: 12, candidateLimit: 5, picks: 1, minPlayed: 6, title: 'Player of the Month' }
 };
+/** Team of the Week isn't voted: the app picks the five best-rated players of each week. */
+export const TEAM_SIZE = 5;
 
 /** How many players one voter picks (and how many are crowned) in this kind of poll. */
-export const picksFor = (type) => POLL_CONFIG[type]?.picks || 1;
+export const picksFor = (type) => (type === 'team' ? TEAM_SIZE : POLL_CONFIG[type]?.picks || 1);
+
+/** Matches each player played in these matches (a no-show didn't play). */
+export const playedCounts = (matches) => {
+    const counts = new Map();
+    for (const m of matches) {
+        const absent = new Set((m.attendance || []).filter(a => a.state === 'no_show').map(a => String(a.player)));
+        for (const id of [...(m.teamA || []), ...(m.teamB || [])].map(String)) if (!absent.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return counts;
+};
+
+/**
+ * Who may vote and how much their vote counts: at least `minPlayed` of the period's matches,
+ * weighted by matches played ÷ the most anyone played. Returns { canVote, weight, played, needed }.
+ */
+export const voterStanding = (type, counts, playerId) => {
+    const played = counts.get(String(playerId)) || 0;
+    const most = Math.max(1, ...counts.values());
+    const needed = POLL_CONFIG[type]?.minPlayed ?? 1;
+    return { canVote: played >= needed, weight: Math.round((played / most) * 100) / 100, played, needed };
+};
 
 export const isValidPollType = (type) => Object.prototype.hasOwnProperty.call(POLL_CONFIG, type);
 
@@ -77,16 +100,19 @@ export const rankCandidates = (matches, limit) => {
         .slice(0, limit);
 };
 
+/** Each candidate's points: the sum of the weights of the votes they got. */
+export const pointsOf = (poll) => {
+    const points = new Map();
+    for (const vote of poll.votes) points.set(String(vote.playerId), (points.get(String(vote.playerId)) || 0) + (vote.weight ?? 1));
+    return points;
+};
+
 /**
- * Picks the top `count` candidates: most votes first, ties broken by the higher
+ * Picks the top `count` candidates: most points first, ties broken by the higher
  * average rating. Empty when nobody voted.
  */
 export const pickWinners = (poll, count = 1) => {
-    const counts = new Map();
-    for (const vote of poll.votes) {
-        const pid = String(vote.playerId);
-        counts.set(pid, (counts.get(pid) || 0) + 1);
-    }
+    const counts = pointsOf(poll);
     if (counts.size === 0) return [];
 
     const ratingOf = (pid) => poll.candidateStats.find(s => String(s.playerId) === pid)?.avgRating || 0;
@@ -104,23 +130,21 @@ export const pickWinner = (poll) => pickWinners(poll, 1)[0] ?? null;
  * Converts a populated Poll into what the phone needs.
  * Never reveals who voted for whom: only whether *this* user voted, and for whom.
  */
-export const serializePoll = (poll, viewerId, canManage = false) => {
+export const serializePoll = (poll, viewerId, canManage = false, voter = null) => {
     const viewer = String(viewerId);
     // Counted in people, so percentages mean "share of voters who picked this player".
     const totalVotes = new Set(poll.votes.map(vote => String(vote.userId))).size;
     const myVotes = poll.votes.filter(vote => String(vote.userId) === viewer).map(vote => String(vote.playerId));
     const winnerIds = poll.winners?.length ? poll.winners.map(String) : poll.winner ? [String(poll.winner)] : [];
 
-    const countByPlayer = new Map();
-    for (const vote of poll.votes) {
-        const pid = String(vote.playerId);
-        countByPlayer.set(pid, (countByPlayer.get(pid) || 0) + 1);
-    }
+    const points = pointsOf(poll);
+    const totalPoints = [...points.values()].reduce((s, x) => s + x, 0);
 
     const candidates = poll.candidates.filter(Boolean).map(player => {
         const pid = String(player._id);
         const snap = poll.candidateStats.find(s => String(s.playerId) === pid) || {};
-        const votes = countByPlayer.get(pid) || 0;
+        const votes = poll.votes.filter(v => String(v.playerId) === pid).length;
+        const score = Math.round((points.get(pid) || 0) * 10) / 10;
         return {
             _id: pid,
             name: player.name,
@@ -130,7 +154,8 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
             goals: snap.goals || 0,
             matches: snap.matches || 0,
             votes,
-            percent: totalVotes ? Math.round((votes / totalVotes) * 100) : 0
+            points: score,
+            percent: totalPoints ? Math.round(((points.get(pid) || 0) / totalPoints) * 100) : 0
         };
     });
 
@@ -140,6 +165,10 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
         type: poll.type,
         isActive: poll.isActive,
         createdAt: poll.createdAt,
+        auto: !!poll.auto,
+        week: poll.week || null,
+        // May this person vote, and how much does their vote count?
+        voter: voter ? { canVote: voter.canVote, weight: voter.weight, played: voter.played, needed: voter.needed } : null,
         closedAt: poll.closedAt,
         canManage,
         picks: picksFor(poll.type),
@@ -152,4 +181,33 @@ export const serializePoll = (poll, viewerId, canManage = false) => {
         // Members get them by name: the stored order is the performance ranking.
         candidates: canManage ? candidates : [...candidates].sort((a, b) => a.name.localeCompare(b.name))
     };
+};
+
+// ── Team of the Week ──────────────────────────────────────────────────────
+
+/** How teammates rated a player in these answers, on 0-100 (all skills together). */
+const ratedScore = (answers) => {
+    const values = answers.flatMap(r => Object.values(r.scores || {}).filter(Boolean).map(tapToAttr));
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+};
+
+/**
+ * The five best-rated players of a week's matches. Ties: Player of the Match wins, then goals,
+ * then matches played. ratings: [{ match, ratee, scores }]. Doesn't change anyone's rating.
+ */
+export const rankTeamOfWeek = (matches, ratings, size = TEAM_SIZE) => {
+    const played = playedCounts(matches);
+    const rows = [...played.keys()].map(id => {
+        const mine = ratings.filter(r => String(r.ratee) === id);
+        return {
+            playerId: id,
+            score: ratedScore(mine),
+            mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === id).length,
+            goals: matches.reduce((n, m) => n + ((m.stats || []).find(s => String(s.player) === id)?.goals || 0), 0),
+            matches: played.get(id)
+        };
+    }).filter(r => r.score !== null);
+    return rows
+        .sort((a, b) => b.score - a.score || b.mvp - a.mvp || b.goals - a.goals || b.matches - a.matches)
+        .slice(0, size);
 };

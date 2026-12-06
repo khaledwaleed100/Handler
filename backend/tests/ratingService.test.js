@@ -1,7 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
 import {
-    aggregatePeerRatings, assignRatings, computeRatings, eloDeltas, eloToSkill, hasConcern,
-    levelOf, robustMean, stepTowards, tapToAttr, MIN_RATERS
+    assignRatings, computeRatings, eloDeltas, eloToSkill, hasConcern, learnSkills, levelOf, nextOverall,
+    raterWeights, robustMean, startSkills, stepTowards, tapToAttr, weekOf, ANSWER, MIN_RATERS
 } from '../services/ratingService.js';
 
 const allScores = (s) => ({ pace: s, attack: s, passing: s, defence: s, physical: s });
@@ -22,28 +22,35 @@ describe('robustMean', () => {
     });
 });
 
-describe('aggregatePeerRatings', () => {
-    it('ignores one revenge rating among fair ones', () => {
-        const ratings = ['r1', 'r2', 'r3', 'r4', 'r5'].map((rater, i) => ({
-            rater, ratee: 'x', scores: allScores(i === 0 ? 1 : 4), playAgain: true
-        }));
-        const agg = aggregatePeerRatings(ratings).get('x');
-        expect(agg.raterCount).toBe(5);
-        expect(agg.attrs.pace).toBe(tapToAttr(4));
+describe('Below / Average / Above answers', () => {
+    const answers = (...taps) => taps.map((t, i) => ({ rater: `r${i}`, scores: allScores(t) }));
+
+    it('counts old 1-5 taps as the nearest answer', () => {
+        expect([1, 2, 3, 4, 5].map(tapToAttr)).toEqual([53, 53, 65, 77, 77]);
     });
 
-    it('leaves attributes nobody rated empty', () => {
-        const agg = aggregatePeerRatings([{ rater: 'r1', ratee: 'x', scores: { pace: 3 } }]).get('x');
-        expect(agg.attrs.pace).toBe(65);
-        expect(agg.attrs.goalkeeping).toBeNull();
+    it('moves a skill a fifth of the way towards what teammates said', () => {
+        const at65 = { ...startSkills(), pace: 65 };
+        expect(learnSkills(at65, answers(4, 4, 4, 4)).pace).toBeCloseTo(67.4);
+        expect(learnSkills(at65, answers(3, 3, 3, 3)).pace).toBe(65);
+        // One "below" among four is mostly ignored; two make a small dent.
+        expect(learnSkills(at65, answers(2, 3, 3, 3)).pace).toBe(65);
+        expect(learnSkills(at65, answers(2, 2, 3, 3)).pace).toBeCloseTo(63.8);
+        // A skill nobody answered doesn't move.
+        expect(learnSkills(at65, [{ rater: 'r', scores: { attack: 4 } }]).pace).toBe(65);
     });
 
-    it('counts distinct raters, not ratings', () => {
-        const ratings = [
-            { rater: 'r1', ratee: 'x', scores: allScores(3) },
-            { rater: 'r1', ratee: 'x', scores: allScores(3) }
-        ];
-        expect(aggregatePeerRatings(ratings).get('x').raterCount).toBe(1);
+    it('settles where the answers point, and never beyond', () => {
+        let s = startSkills();
+        for (let i = 0; i < 60; i++) s = learnSkills(s, answers(4, 4, 4, 4));
+        expect(Math.round(s.attack)).toBe(ANSWER.above);
+    });
+
+    it('lets raters who keep disagreeing with everyone count for less', () => {
+        const ratings = ['x', 'y', 'z'].flatMap(ratee => ['a', 'b', 'c', 'd'].map(rater => ({ rater, ratee, scores: allScores(rater === 'd' ? 2 : 4) })));
+        const weight = raterWeights(ratings);
+        expect(weight('a')).toBe(1);
+        expect(weight('d')).toBeLessThan(0.7);
     });
 });
 
@@ -94,58 +101,48 @@ describe('Elo', () => {
 
 describe('computeRatings', () => {
     const maxSelf = { pace: 99, attack: 99, passing: 99, defence: 99, physical: 99, goalkeeping: 99 };
+    const steady = (value) => Object.fromEntries(['pace', 'attack', 'passing', 'defence', 'physical', 'goalkeeping'].map(a => [a, value]));
 
-    it('a self-rating of 99 alone cannot reach the top', () => {
-        const r = computeRatings({ position: 'FWD', selfRating: maxSelf });
-        expect(r.overall).toBeLessThanOrEqual(80);
+    it('a self-rating of 99 alone cannot reach the top, and goalkeeping starts at 50', () => {
+        const r = computeRatings({ skills: startSkills(maxSelf) });
+        expect(r.overall).toBeLessThanOrEqual(76);
+        expect(r.attrs.goalkeeping).toBe(50);
         expect(r.provisional).toBe(true);
+        expect(computeRatings({ skills: startSkills(maxSelf), raterCount: MIN_RATERS }).provisional).toBe(false);
     });
 
-    it('peer ratings take over from the self-rating', () => {
-        const peerAttrs = { pace: 50, attack: 50, passing: 50, defence: 50, physical: 50, goalkeeping: null };
-        const r = computeRatings({ position: 'FWD', selfRating: maxSelf, peer: { attrs: peerAttrs, raterCount: 6 } });
-        expect(r.attrs.attack).toBe(50);
-        expect(r.provisional).toBe(false);
-    });
-
-    it('stays provisional until enough different people have rated', () => {
-        const peer = { attrs: { pace: 70 }, raterCount: MIN_RATERS - 1 };
-        expect(computeRatings({ position: 'MID', peer }).provisional).toBe(true);
-    });
-
-    it('results pull the overall towards real performance', () => {
-        const winner = computeRatings({ position: 'MID', elo: 1200, matches: 10 });
-        const loser = computeRatings({ position: 'MID', elo: 800, matches: 10 });
-        expect(winner.overall).toBeGreaterThan(loser.overall);
+    it('settles on the level the answers describe', () => {
+        const settled = (answer, attendance = 1, elo = 1000) => computeRatings({ skills: steady(answer), elo, matches: 20, attendance }).overall;
+        expect([settled(ANSWER.below), settled(ANSWER.average), settled(ANSWER.above)]).toEqual([57, 67, 77]);
+        expect([settled(ANSWER.below), settled(ANSWER.average), settled(ANSWER.above)].map(levelOf)).toEqual([2, 3, 5]);
+        // Coming to every match is worth 3 points; coming to half, 1.5.
+        expect(settled(ANSWER.average) - settled(ANSWER.average, 0)).toBe(3);
+        expect(settled(ANSWER.average, 0.5)).toBe(66);
+        // A long losing streak (Elo 800) costs at most 5 points.
+        expect(settled(ANSWER.above) - settled(ANSWER.above, 1, 800)).toBe(5);
     });
 
     it('the organizer adjustment fades out over 5 matches', () => {
-        const fresh = computeRatings({ position: 'MID', matches: 2, adjustment: { value: 5, matchesAtSet: 2 } });
-        const faded = computeRatings({ position: 'MID', matches: 7, adjustment: { value: 5, matchesAtSet: 2 } });
-        const none = computeRatings({ position: 'MID', matches: 7 });
-        expect(fresh.overall - computeRatings({ position: 'MID', matches: 2 }).overall).toBe(5);
-        expect(faded.overall).toBe(none.overall);
+        const fresh = computeRatings({ matches: 2, adjustment: { value: 5, matchesAtSet: 2 } });
+        const faded = computeRatings({ matches: 7, adjustment: { value: 5, matchesAtSet: 2 } });
+        expect(fresh.overall - computeRatings({ matches: 2 }).overall).toBe(5);
+        expect(faded.overall).toBe(computeRatings({ matches: 7 }).overall);
+    });
+});
+
+describe('nextOverall and weeks', () => {
+    it('rises up to 3 per match but falls at most 3 in a week', () => {
+        expect(nextOverall(65, 65, 80)).toBe(68);
+        expect(nextOverall(65, 65, 50)).toBe(62);
+        // Second bad match in the same week: already 3 below the week's start, so no further.
+        expect(nextOverall(62, 65, 50)).toBe(62);
+        expect(nextOverall(62, 65, 70)).toBe(65);
     });
 
-    it('team results are only a fifth of the rating, so teammates\' ratings decide', () => {
-        const peer = (tap) => ({ attrs: Object.fromEntries(['pace', 'attack', 'passing', 'defence', 'physical', 'goalkeeping'].map(a => [a, tapToAttr(tap)])), raterCount: 10, gkCount: 40 });
-        const settled = (tap, elo = 1000) => computeRatings({ peer: peer(tap), elo, matches: 20 }).overall;
-        // Where a player settles when everyone always gives the same taps and results are average.
-        expect(settled(3)).toBe(64);
-        expect(settled(4)).toBe(75);
-        expect(settled(5)).toBe(87);
-        expect([settled(2), settled(3), settled(4), settled(5)].map(levelOf)).toEqual([1, 3, 4, 5]);
-        // A long losing streak (Elo 800) costs a player rated "good" at most 5 points.
-        expect(settled(4) - settled(4, 800)).toBe(5);
-    });
-
-    it('starts goalkeeping at 50 for everyone and lets only teammates move it, slowly', () => {
-        expect(computeRatings({ selfRating: maxSelf }).attrs.goalkeeping).toBe(50);
-        expect(computeRatings({ selfRating: { goalkeeping: 30 } }).attrs.goalkeeping).toBe(50);
-        const after = (tap, n) => computeRatings({ selfRating: maxSelf, peer: { attrs: { goalkeeping: tapToAttr(tap) }, raterCount: 6, gkCount: n } }).attrs.goalkeeping;
-        expect([after(4, 4), after(4, 20), after(4, 40)]).toEqual([59, 70, 74]);
-        expect([after(1, 4), after(1, 20)]).toEqual([46, 40]);
-        expect(after(2, 40)).toBe(50);
+    it('starts weeks on Saturday, Cairo time', () => {
+        expect(weekOf('2026-12-04T18:00:00Z')).toBe('2026-11-28'); // Friday 8 pm
+        expect(weekOf('2026-12-05T10:00:00Z')).toBe('2026-12-05'); // Saturday
+        expect(weekOf('2026-12-04T22:30:00Z')).toBe('2026-12-05'); // already Saturday in Cairo
     });
 });
 

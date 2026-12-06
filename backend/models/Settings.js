@@ -14,7 +14,9 @@ const settingsSchema = new mongoose.Schema({
     // Day-before and 2-hours-before match reminders, sent without the organizer doing anything.
     autoReminders: { type: Boolean, default: true },
     // Rating rules the stored numbers were calculated with (see ratingService.RULES_VERSION).
-    ratingRules: { type: Number, default: 0 }
+    ratingRules: { type: Number, default: 0 },
+    // The last week whose summary was sent to the organizer (its Saturday).
+    lastSummaryWeek: { type: String, default: null }
 }, { timestamps: true });
 
 const Settings = mongoose.model('Settings', settingsSchema);

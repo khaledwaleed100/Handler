@@ -21,22 +21,22 @@ import { IconComponent } from './icon.component';
       <!-- Centring lives out here: margins on the captured box would shift the saved picture. -->
       <div class="pop mx-auto max-w-sm">
         <div #card class="relative overflow-hidden rounded-3xl text-white"
-             style="background: radial-gradient(120% 70% at 50% 0%, #1f8a5b 0%, #0b3b36 38%, #07141f 75%); border: 1px solid rgba(110,231,183,.35)">
+             style="background: radial-gradient(120% 70% at 50% 0%, #1f6a4b 0%, #13201c 40%, #0b1110 78%); border: 2px solid rgba(212,173,85,.5); color: #f2ecdc">
           <!-- floodlight beams -->
           <div class="pointer-events-none absolute inset-0" style="background: conic-gradient(from 150deg at 12% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg), conic-gradient(from 186deg at 88% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg)"></div>
           <div class="relative px-6 pb-6 pt-5 text-center">
-            <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #6ee7b7">{{ groupName() }}</div>
+            <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #d4ad55">{{ groupName() }}</div>
             <div class="mt-1 text-sm font-black uppercase tracking-[0.3em]">{{ 'match.potm' | t }}</div>
-            <div class="mx-auto mt-4 w-fit p-[5px]" style="background: linear-gradient(160deg, #6ee7b7, #0ea5e9); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
-              <div class="flex h-32 w-28 items-center justify-center" style="background: #07141f; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
+            <div class="mx-auto mt-4 w-fit p-[5px]" style="background: linear-gradient(160deg, #e6c77a, #a8802a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
+              <div class="flex h-32 w-28 items-center justify-center" style="background: #0b1110; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
                 <app-avatar [url]="p.avatarUrl" [name]="publicName(p)" [size]="5.5" />
               </div>
             </div>
             <div class="mt-3 text-3xl font-black uppercase leading-tight">{{ publicName(p) }}</div>
-            <div class="mt-1 text-xs font-bold uppercase tracking-wider" style="color: #6ee7b7">{{ ('pos.' + p.position) | t }}</div>
+            <div class="mt-1 text-xs font-bold uppercase tracking-wider" style="color: #d4ad55">{{ ('pos.' + p.position) | t }}</div>
             <div class="mt-3 flex flex-wrap justify-center gap-2 text-sm font-black">
               @if (stats().goals) { <span class="rounded-full px-3 py-1" style="background: rgba(255,255,255,.12)">{{ 'match.nGoals' | t: { n: stats().goals } }}</span> }
-              @if (won()) { <span class="rounded-full px-3 py-1" style="background: rgba(110,231,183,.22)">{{ 'match.wonMatch' | t }}</span> }
+              @if (won()) { <span class="rounded-full px-3 py-1" style="background: rgba(212,173,85,.22)">{{ 'match.wonMatch' | t }}</span> }
             </div>
             <div class="mt-4 border-t pt-3" style="border-color: rgba(255,255,255,.15)">
               @if (m.score) {
