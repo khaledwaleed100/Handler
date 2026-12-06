@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CacheService } from '../cache.service';
 
 export type PollType = 'weekly' | 'monthly' | 'team' | 'teamMonth';
 
@@ -96,6 +97,7 @@ const MAX_BACKOFF_MS = 120_000;
 export class PollService {
   private http = inject(HttpClient);
   private api = `${environment.apiUrl}/polls`;
+  private cache = inject(CacheService);
 
   readonly polls = signal<Poll[]>([]);
   readonly loaded = signal(false);
@@ -115,12 +117,20 @@ export class PollService {
   // ── Reads ───────────────────────────────────────────────────────────────
   refresh(): Promise<void> {
     if (this.inflight) return this.inflight;
+    // Opening the app: show the votes saved on this phone straight away while the fresh ones load.
+    if (!this.loaded()) {
+      const saved = this.cache.peek<Poll[]>('/polls');
+      if (saved && !saved.stale) { this.polls.set(saved.data); this.loaded.set(true); this.lastUpdated.set(saved.at); }
+      const live = this.cache.peek<LiveAwards>('/polls/live');
+      if (live && !live.stale && !this.live()) this.live.set(live.data);
+    }
 
     this.inflight = firstValueFrom(this.http.get<Poll[]>(this.api))
       .then(fresh => {
         // Never let a stale response erase an optimistic vote that is still in flight.
         const local = new Map(this.polls().map(p => [p._id, p]));
         this.polls.set(fresh.map(p => (this.pendingVoteIds.has(p._id) && local.get(p._id)) || p));
+        this.cache.put('/polls', fresh);
         this.loaded.set(true);
         this.lastUpdated.set(Date.now());
         this.connectionIssue.set(false);
@@ -137,7 +147,7 @@ export class PollService {
   /** This week's and this month's teams so far. */
   readonly live = signal<LiveAwards | null>(null);
   refreshLive(): Promise<void> {
-    return firstValueFrom(this.http.get<LiveAwards>(`${this.api}/live`)).then(l => this.live.set(l));
+    return firstValueFrom(this.http.get<LiveAwards>(`${this.api}/live`)).then(l => { this.live.set(l); this.cache.put('/polls/live', l); });
   }
 
   /** Finished votes and teams older than a day, a page at a time. */

@@ -15,7 +15,13 @@ const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
  * What survives closing the app: only group data every member already sees.
  * Organizer screens (members' phone numbers and emails) stay in memory only.
  */
-const KEEP_ON_PHONE = [/^\/home$/, /^\/matches\?scope=(upcoming|past)$/, /^\/players$/];
+const KEEP_ON_PHONE = [
+  /^\/home$/, /^\/matches\?scope=(upcoming|past)$/, /^\/players$/, /^\/me\/progress$/, /^\/leaders\?period=\w+$/,
+  /^\/polls$/, /^\/polls\/live$/, /^\/matches\/[a-f0-9]{24}$/, /^\/players\/[a-f0-9]{24}$/
+];
+/** Single matches and profiles add up: only the most recently opened ones are kept on the phone. */
+const ONE_OF_MANY = /^\/(matches|players)\/[a-f0-9]{24}$/;
+const KEEP_RECENT = 15;
 
 /**
  * The last answer for each screen, so screens open instantly and refresh in the background
@@ -69,7 +75,9 @@ export class CacheService {
 
   private save() {
     if (!this.owner) return;
-    const kept = Object.fromEntries([...this.memory].filter(([key]) => KEEP_ON_PHONE.some(r => r.test(key))));
+    const all = [...this.memory].filter(([key]) => KEEP_ON_PHONE.some(r => r.test(key)));
+    const recent = new Set(all.filter(([key]) => ONE_OF_MANY.test(key)).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_RECENT).map(([key]) => key));
+    const kept = Object.fromEntries(all.filter(([key]) => !ONE_OF_MANY.test(key) || recent.has(key)));
     try {
       localStorage.setItem(PREFIX + this.owner, JSON.stringify(kept));
     } catch { /* full or blocked: memory still works */ }

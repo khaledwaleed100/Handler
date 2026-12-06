@@ -51,6 +51,8 @@ export class Api {
     match: (id: string) => this.cache.peek<MatchWithPlayers>(`/matches/${id}`),
     players: () => this.cache.peek<PublicPlayer[]>('/players'),
     player: (id: string) => this.cache.peek<PlayerProfile>(`/players/${id}`),
+    progress: () => this.cache.peek<Progress>('/me/progress'),
+    leaders: (period: AwardPeriod) => this.cache.peek<Leaders>(cacheKey('/leaders', { period })),
     overview: (part: OrganizerTab) => this.cache.peek<Partial<OrganizerOverview>>(cacheKey('/organizer/overview', { part }))
   } satisfies Record<string, (...args: never[]) => Cached<unknown> | null>;
 

@@ -126,10 +126,14 @@ export class AwardsPage implements OnInit {
   duoNames = (ids: string[]) => ids.map(id => { const p = this.shown()?.players[id]; return p ? publicName(p) : '?'; }).join(' & ');
 
   async load() {
+    const period = this.period();
+    const saved = this.api.cached.leaders(period);
+    if (this.api.showNow(saved)) this.loaded.set(saved.data);
     try {
-      this.loaded.set(await this.api.leaders(this.period()));
+      const fresh = await this.api.leaders(period);
+      if (this.period() === period) this.loaded.set(fresh);
     } catch (err) {
-      this.ui.error(err);
+      if (saved) this.loaded.set(saved.data); else this.ui.error(err);
     }
   }
 

@@ -44,11 +44,11 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
                 <span class="block truncate font-semibold">{{ r.place }}</span>
                 <span class="text-xs muted">{{ i18n.date(r.kickoff, { day: 'numeric', month: 'short' }) }}</span>
               </span>
-              <span class="text-sm font-bold num">
+              <span class="shrink-0 whitespace-nowrap text-sm font-bold num">
                 @if (r.mvp) { 👑 }
                 @if (r.goals) { ⚽{{ r.goals }} }
               </span>
-              <span class="w-12 text-end font-black num" dir="ltr">{{ r.score }}</span>
+              <span class="min-w-[3.25rem] shrink-0 whitespace-nowrap text-end font-black num" dir="ltr">{{ r.score }}</span>
             </a>
           } @empty {
             <p class="card-pad text-center text-sm muted">{{ 'squad.noRecent' | t }}</p>

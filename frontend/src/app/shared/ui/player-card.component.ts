@@ -1,10 +1,11 @@
 import { BadgesComponent } from './badges.component';
 import { TiltDirective } from './tilt.directive';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ATTRIBUTES, PublicPlayer } from '../../core/models';
 import { CharacterComponent, STYLE_COLOURS } from './character.component';
-import { TPipe } from '../../core/i18n/i18n.service';
+import { I18n, TPipe } from '../../core/i18n/i18n.service';
+import { HintService } from './hint-sheet.component';
 import { ratingTier } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
 import { CountUpDirective } from './count-up.directive';
@@ -23,7 +24,7 @@ import { IconComponent } from './icon.component';
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
-        <div class="relative">
+        <div class="relative shrink-0">
           <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="3" />
           @if (player().overall !== undefined) {
             <span class="absolute -bottom-1 -end-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-black text-white ring-2 ring-[var(--bg-elev)] num"
@@ -32,17 +33,22 @@ import { IconComponent } from './icon.component';
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
-            <span class="truncate font-bold">{{ player().name }}</span>
-            @if (player().provisional) { <span class="chip !px-1.5 !py-0 text-[10px]">{{ 'card.provisional' | t }}</span> }
-          </div>
-          <div class="mt-0.5 flex items-center gap-2 text-xs muted">
-            <span class="font-bold">{{ ('pos.short_' + player().position) | t }}</span>
-            <span class="num">{{ player().stats.goals }} <app-icon name="ball" [size]="11" /> · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
-            @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><span class="flame lit" [style.--flame]="1 + (player().streaks!.attendance > 20 ? 20 : player().streaks!.attendance) * 0.03"><app-icon name="flame" [size]="11" /></span>{{ player().streaks!.attendance }}</span> }
+            <span class="line-clamp-2 break-words font-bold leading-tight">{{ player().name }}</span>
+            @if (player().provisional) { <span class="chip shrink-0 !px-1.5 !py-0 text-[10px]">{{ 'card.provisional' | t }}</span> }
           </div>
           <div class="mt-0.5 text-xs font-bold" [style.color]="colour()">{{ ('style.' + player().style) | t }}</div>
+          <!-- Goals, matches and a running streak as icons with numbers, so they always fit on one line. -->
+          <div class="mt-0.5 flex items-center gap-2.5 whitespace-nowrap text-xs font-semibold muted num">
+            <span class="inline-flex items-center gap-1" [title]="'card.goals' | t"><app-icon name="ball" [size]="12" />{{ player().stats.goals }}</span>
+            <span class="inline-flex items-center gap-1" [title]="'card.matches' | t"><app-icon name="calendar" [size]="12" />{{ player().stats.matches }}</span>
+            @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><span class="flame lit" [style.--flame]="1 + (player().streaks!.attendance > 20 ? 20 : player().streaks!.attendance) * 0.03"><app-icon name="flame" [size]="11" /></span>{{ player().streaks!.attendance }}</span> }
+          </div>
         </div>
-        <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" [tier]="shownTier()" />
+        <!-- The crest with the position under it. -->
+        <div class="flex w-12 shrink-0 flex-col items-center gap-0.5">
+          <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" [tier]="shownTier()" />
+          <span class="text-[10px] font-black uppercase muted">{{ ('pos.short_' + player().position) | t }}</span>
+        </div>
         <!-- Room for five results even when there are fewer, so the crests stay in one column. -->
         <div class="flex w-12 shrink-0 justify-end gap-0.5">
           @for (r of player().form.slice(-5); track $index) {
@@ -90,13 +96,15 @@ import { IconComponent } from './icon.component';
           <div><div class="text-xl font-black num text-amber-500">{{ player().stats.mvp }}</div><div class="text-[11px] muted">{{ 'card.mvps' | t }}</div></div>
         </div>
 
-        @if (player().earned?.length) {
-          <div class="divider px-4 pt-4"><app-badges [earned]="player().earned" /></div>
-        }
-        @if (player().badges.length || player().form.length) {
-          <div class="divider flex flex-wrap items-center gap-2 p-4">
+        @if (player().earned?.length || player().badges.length || player().form.length) {
+          <!-- Badges as tappable medals (green ones are streaks still going), then recent form. -->
+          <div class="divider flex flex-wrap items-center gap-x-1 gap-y-2 p-4">
+            <app-badges [earned]="player().earned" />
             @for (b of player().badges; track b) {
-              <span class="chip chip-primary"><app-icon [name]="badgeIcon[b]" [size]="13" /> {{ ('badge.' + b) | t: { n: badgeCount(b) } }}</span>
+              <button type="button" class="medal-btn" [attr.aria-label]="('badge.' + b) | t: { n: badgeCount(b) }" (click)="explain(b)">
+                <span class="medal medal-md m-live"><app-icon [name]="badgeIcon[b]" [size]="15" /></span>
+                @if (b === 'streak' || b === 'unbeaten') { <span class="medal-count num">{{ badgeCount(b) }}</span> }
+              </button>
             }
             @if (player().form.length) {
               <span class="ms-auto flex items-center gap-1">
@@ -112,6 +120,8 @@ import { IconComponent } from './icon.component';
     }`
 })
 export class PlayerCardComponent {
+  private hints = inject(HintService);
+  private i18n = inject(I18n);
   player = input.required<PublicPlayer>();
   variant = input<'row' | 'full'>('row');
 
@@ -124,5 +134,11 @@ export class PlayerCardComponent {
 
   readonly badgeIcon: Record<string, string> = { reliable: 'clock', mvp: 'trophy', scorer: 'ball', veteran: 'shield', streak: 'flame', unbeaten: 'shield' };
   /** The number shown in a badge: Player of the Match wins, or the length of a streak. */
+  explain(b: string) {
+    this.hints.show({
+      icon: this.badgeIcon[b], medal: 'live', title: this.i18n.t('badge.' + b, { n: this.badgeCount(b) }),
+      sub: this.i18n.t('live'), text: this.i18n.t('badgeHint.' + b)
+    });
+  }
   badgeCount = (b: string) => (b === 'streak' ? this.player().streaks?.attendance : b === 'unbeaten' ? this.player().streaks?.unbeaten : this.player().stats.mvp) ?? 0;
 }

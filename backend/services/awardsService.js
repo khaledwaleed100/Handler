@@ -55,11 +55,18 @@ export const weekFinalAt = (week) => at(new Date(Date.parse(`${week}T00:00:00Z`)
 
 /**
  * The best-rated players of some matches, from teammates' answers so far (all skills together).
+ * Playing more counts: each player's average is pulled toward the group's average as if they had
+ * played SHRINK_MATCHES more average matches, so one great game weighs less than three good ones
+ * (1 match: two-thirds of the way; 3 matches: 40%). `score` stays the plain average shown to people.
+ * When the period had 2 or more matches, players who played at least 2 of them always come
+ * first; someone who played once only gets in when there aren't enough of those.
  * Ties: Player of the Match wins, then goals, then matches played.
  */
+export const SHRINK_MATCHES = 2;
+export const PREFER_MATCHES = 2;
 export const rankPlayers = (matches, ratings, { size = TEAM_SIZE, minMatches = 1 } = {}) => {
     const played = playedCounts(matches);
-    return [...played.keys()]
+    const rows = [...played.keys()]
         .filter(id => played.get(id) >= minMatches)
         .map(id => {
             const values = ratings.filter(r => String(r.ratee) === id).flatMap(r => Object.values(r.scores || {}).filter(Boolean).map(tapToAttr));
@@ -71,8 +78,13 @@ export const rankPlayers = (matches, ratings, { size = TEAM_SIZE, minMatches = 1
                 matches: played.get(id)
             };
         })
-        .filter(r => r.score !== null)
-        .sort((a, b) => b.score - a.score || b.mvp - a.mvp || b.goals - a.goals || b.matches - a.matches)
+        .filter(r => r.score !== null);
+    const mean = rows.length ? rows.reduce((s, r) => s + r.score, 0) / rows.length : 0;
+    const fair = (r) => (r.score * r.matches + mean * SHRINK_MATCHES) / (r.matches + SHRINK_MATCHES);
+    const need = Math.min(PREFER_MATCHES, matches.length);
+    const regular = (r) => (r.matches >= need ? 1 : 0);
+    return rows
+        .sort((a, b) => regular(b) - regular(a) || fair(b) - fair(a) || b.mvp - a.mvp || b.goals - a.goals || b.matches - a.matches)
         .slice(0, size);
 };
 

@@ -1,7 +1,7 @@
 <div class="page">
   <header class="mb-4 flex items-center gap-2">
     <a routerLink="/matches" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
-    <h1 class="min-w-0 flex-1 truncate text-lg font-black">{{ match()?.place }}</h1>
+    <h1 class="line-clamp-2 min-w-0 flex-1 break-words text-lg font-black leading-tight">{{ match()?.place }}</h1>
     <app-info topic="match" />
     @if (isOrg() && match(); as m) {
       @if (m.status === 'upcoming') {

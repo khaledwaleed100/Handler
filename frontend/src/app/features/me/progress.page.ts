@@ -111,6 +111,9 @@ export class ProgressPage implements OnInit {
   tierName = (tier: number) => tierName(k => this.i18n.t(k), tier);
 
   async ngOnInit() {
-    try { this.data.set(await this.api.progress()); } catch (err) { this.ui.error(err); }
+    // The saved copy shows at once; the fresh one replaces it (or stays when offline).
+    const saved = this.api.cached.progress();
+    if (this.api.showNow(saved)) this.data.set(saved.data);
+    try { this.data.set(await this.api.progress()); } catch (err) { if (saved) this.data.set(saved.data); else this.ui.error(err); }
   }
 }

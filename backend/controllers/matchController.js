@@ -412,7 +412,9 @@ export const submitRatings = async (req, res) => {
         const scores = {};
         for (const a of ATTRIBUTES) {
             const val = v.int(r.scores?.[a], { min: 1, max: 5, field: a, required: true });
-            if (val !== undefined) scores[a] = val;
+            // Only three answers: below average (2), average (3), above average (4). An old copy
+            // of the app could still send 1 or 5: they're saved as below and above.
+            if (val !== undefined) scores[a] = Math.min(4, Math.max(2, val));
         }
         return { match: match._id, rater: me, ratee, scores, playAgain: v.bool(r.playAgain, 'Play again') };
     });

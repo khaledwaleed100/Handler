@@ -4,7 +4,8 @@ const SHOW_AT = 60; // px the circle must travel before letting go refreshes
 
 /**
  * Pull down from the top of the screen to refresh, like native apps:
- * `<div class="page" [pullToRefresh]="reload">` where `reload` returns a promise.
+ * `<div class="page" [pullToRefresh]="reload">` where `reload` returns a promise. Screens without
+ * their own get the app-wide one on <main>, which opens the screen afresh.
  * Touch only; the football bounces until the promise settles.
  */
 @Directive({ selector: '[pullToRefresh]' })
@@ -14,6 +15,8 @@ export class PullToRefreshDirective {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const zone = inject(NgZone);
+    // Screens can have their own; the app-wide one (on <main>) leaves those to them.
+    host.setAttribute('data-ptr', '');
     const circle = document.createElement('div');
     circle.className = 'ptr';
     circle.setAttribute('aria-hidden', 'true');
@@ -41,6 +44,7 @@ export class PullToRefreshDirective {
     const onStart = (e: TouchEvent) => {
       // Only from the very top, one finger, and not while a sheet or dialog is open.
       if (busy || window.scrollY > 0 || e.touches.length !== 1 || document.querySelector('.sheet-backdrop')) return;
+      if ((e.target as Element | null)?.closest?.('[data-ptr]') !== host) return;
       startY = e.touches[0].clientY;
     };
     const onMove = (e: TouchEvent) => {
@@ -61,7 +65,9 @@ export class PullToRefreshDirective {
       circle.classList.remove('dragging', 'ready');
       circle.classList.add('spinning');
       circle.style.transform = `translate(-50%, ${SHOW_AT}px)`;
-      zone.run(() => Promise.resolve().then(() => this.action()()))
+      // The ball bounces at least a moment, so a quick refresh still reads as one.
+      const minimum = new Promise(r => setTimeout(r, 600));
+      zone.run(() => Promise.all([Promise.resolve().then(() => this.action()()), minimum]))
         .catch(() => undefined)
         .finally(() => { busy = false; reset(); });
     };

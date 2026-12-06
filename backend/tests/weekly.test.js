@@ -113,6 +113,10 @@ describe('Weekly and monthly awards', () => {
         const { runAwards, weekFinalAt } = await import('../services/awardsService.js');
         const { weekOf } = await import('../services/ratingService.js');
         const week = weekOf(new Date(Date.now() - 7 * DAY));
+        // Only this test's match in that week (earlier tests may have left some there).
+        const { weekRange } = await import('../services/summaryService.js');
+        const { start, end } = weekRange(week);
+        await Match.deleteMany({ kickoff: { $gte: start, $lt: end } });
         const match = await Match.create(completed({ kickoff: new Date(`${week}T16:00:00Z`), teamA: teamA.map(id), teamB: teamB.map(id), score: { a: 3, b: 2 } }));
         await rateAll(match, order);
         const before = (await Player.find().select('overall').lean()).map(p => p.overall);
@@ -180,6 +184,32 @@ describe('Weekly and monthly awards', () => {
         expect(rankPlayers(matches, ratings, { minMatches: 6 }).map(r => r.playerId).sort()).toEqual(['a', 'b', 'c']);
         // 1 January 9 am in Cairo is 7 am UTC.
         expect(monthRange('2026-12').finalAt.toISOString()).toBe('2027-01-01T07:00:00.000Z');
+    });
+
+    it('puts a player who played more ahead of a slightly better one-match player', async () => {
+        const { rankPlayers } = await import('../services/awardsService.js');
+        const m = (a) => ({ teamA: a, teamB: ['z'], score: { a: 1, b: 0 }, attendance: [] });
+        // "once": 1 match, rated above average; "often": 3 matches, above twice and average once.
+        const matches = [m(['once', 'often']), m(['often']), m(['often'])];
+        const r = (ratee, pace) => ({ ratee, scores: { pace } });
+        const ratings = [r('once', 4), r('often', 4), r('often', 4), r('often', 3), r('z', 2), r('z', 2)];
+        const ranked = rankPlayers(matches, ratings);
+        expect(ranked.map(x => x.playerId)).toEqual(['often', 'z', 'once']);
+        // The plain average is still what people see.
+        expect(ranked[2].score).toBeGreaterThan(ranked[0].score);
+    });
+
+    it('puts everyone who played 2+ of the week matches before anyone who played once', async () => {
+        const { rankPlayers } = await import('../services/awardsService.js');
+        const m = (a) => ({ teamA: a, teamB: ['z'], score: { a: 1, b: 0 }, attendance: [] });
+        const matches = [m(['star', 'twice']), m(['twice'])];
+        const r = (ratee, pace) => ({ ratee, scores: { pace } });
+        // "star" played once and was rated top on everything; "twice" and "z" were rated low.
+        const ranked = rankPlayers(matches, [r('star', 5), r('twice', 1), r('twice', 2), r('z', 1)]);
+        expect(ranked.map(x => x.playerId).sort()).toEqual(['star', 'twice', 'z']);
+        expect(ranked.at(-1).playerId).toBe('star');
+        // A week with one match: everyone counts the same.
+        expect(rankPlayers([m(['star'])], [r('star', 5), r('z', 1)])[0].playerId).toBe('star');
     });
 });
 

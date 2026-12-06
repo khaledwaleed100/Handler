@@ -118,7 +118,7 @@ import { LiveService } from '../../core/services/live.service';
             <span class="status-chip relative" [class.live]="poll.isActive">{{ chipOf(poll) | t }}</span>
             @if (poll.isActive && poll.closesAt) { <span class="relative ms-2 text-xs font-semibold opacity-80">{{ 'poll.closesIn' | t: { t: i18n.duration(closesIn(poll)) } }}</span> }
             <h2 class="display relative mt-2 text-3xl uppercase">{{ ('poll.' + poll.type) | t }}</h2>
-            <p class="relative text-xs font-semibold opacity-90">{{ periodLabel(poll) }} · {{ poll.auto ? ('poll.autoPicked' | t) : ('poll.votes' | t: { n: poll.totalVotes }) }}</p>
+            <p class="relative text-xs font-semibold opacity-90">{{ periodLabel(poll) }} · {{ poll.auto ? ('poll.autoPicked' | t) : ((poll.totalVotes === 1 ? 'poll.voteOne' : 'poll.voteMany') | t: { n: poll.totalVotes }) }}</p>
             @if (voteWindow(poll); as v) { <p class="relative mt-0.5 text-xs font-semibold" style="color: #e6c77a">{{ v }}</p> }
           </div>
 
@@ -141,7 +141,7 @@ import { LiveService } from '../../core/services/live.service';
                   <div class="mt-1 text-sm font-semibold opacity-90">{{ 'poll.congratsSub' | t: { title: titleOf(poll) } }}</div>
                   <div class="mt-4 flex flex-wrap justify-center gap-2 text-sm font-black num">
                     <span class="rounded-full bg-black/20 px-3 py-1">⚽ {{ w.goals }}</span>
-                    <span class="rounded-full bg-black/20 px-3 py-1">{{ 'poll.points' | t: { n: w.points ?? w.votes } }}</span>
+                    <span class="rounded-full bg-black/20 px-3 py-1">{{ tally(w) }}</span>
                   </div>
                 } @else {
                   <div class="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-4">
@@ -209,7 +209,7 @@ import { LiveService } from '../../core/services/live.service';
                 <span class="relative text-end">
                   @if (showResults(poll)) {
                     <span class="block text-2xl font-black leading-none num"><span [countUp]="c.percent"></span>%</span>
-                    <span class="text-[11px] font-semibold muted">{{ 'poll.points' | t: { n: c.points ?? c.votes } }}</span>
+                    <span class="block whitespace-nowrap text-[11px] font-semibold muted">{{ tally(c) }}</span>
                   } @else if (c.avgRating !== undefined) {
                     <span class="block text-2xl font-black leading-none text-amber-500 num">{{ c.avgRating.toFixed(1) }}</span>
                     <span class="text-[10px] font-bold uppercase muted">{{ 'poll.rating' | t }}</span>
@@ -392,6 +392,11 @@ export class PollsComponent implements OnInit, OnDestroy {
 
   canVote = (poll: Poll) => poll.isActive && !poll.hasVoted && !poll.auto && poll.voter?.canVote !== false;
   showResults = (poll: Poll) => poll.hasVoted || !poll.isActive;
+  /** "3 votes", plus the weighted points when they differ ("3 votes · 2.5 pts"). */
+  tally = (c: { votes: number; points?: number }) => {
+    const votes = this.i18n.t(c.votes === 1 ? 'poll.voteOne' : 'poll.voteMany', { n: c.votes });
+    return c.points !== undefined && c.points !== c.votes ? `${votes} · ${this.i18n.t('poll.points', { n: c.points })}` : votes;
+  };
   isPicked = (poll: Poll, c: PollCandidate) => this.picked()?.pollId === poll._id && !!this.picked()?.candidates.some(x => x._id === c._id);
   /** Crowned players in winning order. */
   winnersOf = (poll: Poll) => poll.winnerIds.map(id => poll.candidates.find(c => c._id === id)).filter((c): c is PollCandidate => !!c);

@@ -1,6 +1,8 @@
+import { HintSheetComponent } from './shared/ui/hint-sheet.component';
+import { PullToRefreshDirective } from './shared/ui/pull-to-refresh.directive';
 import { LevelUpComponent } from './shared/ui/level-up.component';
 import { startScrollReveal } from './core/reveal';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -23,7 +25,7 @@ import { loadingScreen } from './core/loading-screen';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PullToRefreshDirective],
   template: `
     @if (showNav()) {
       <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
@@ -38,12 +40,14 @@ import { loadingScreen } from './core/loading-screen';
         </div>
       </nav>
     }
-    <main class="md:pt-[var(--tabbar-h)]">
-      <router-outlet />
+    <main class="md:pt-[var(--tabbar-h)]" [pullToRefresh]="reopen">
+      <!-- Pulling down on a screen without its own refresh opens it again, which loads it fresh. -->
+      @if (outlet()) { <router-outlet /> }
     </main>
     <app-overlays />
     <app-info-sheet />
     <app-level-up />
+    <app-hint-sheet />
   `
 })
 export class AppComponent {
@@ -55,6 +59,16 @@ export class AppComponent {
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
   showNav = computed(() => this.auth.isLoggedIn() && !/^\/(login|join|forgot)|\/rate$/.test(this.url()));
+
+  outlet = signal(true);
+  /** Opens the current screen again (not the whole app), unless someone is typing in it. */
+  readonly reopen = async () => {
+    const field = document.activeElement as HTMLInputElement | null;
+    if (field?.value && /^(INPUT|TEXTAREA)$/.test(field.tagName)) return;
+    this.outlet.set(false);
+    await new Promise(r => setTimeout(r));
+    this.outlet.set(true);
+  };
 
   /** True when coming back to the app is about to reload it for a new version. */
   private reloadsOnReturn = () => false;
