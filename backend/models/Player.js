@@ -55,7 +55,11 @@ const playerSchema = new mongoose.Schema({
     ratingAnchor: { key: { type: String, default: null }, base: Number, week: String, weekBase: Number, peer: mongoose.Schema.Types.Mixed },
     rising: { type: Boolean, default: false },
     // Best level reached this calendar year. It's what the player sees, so it never goes down.
-    bestLevel: { year: Number, level: Number },
+    bestLevel: { year: Number, level: Number, tier: Number },
+    // Badges earned for good (see services/badgeService.js): tier 1-3 is bronze, silver, gold.
+    earned: [{ key: String, tier: Number, n: Number, at: Date, _id: false }],
+    // Set after the first count, so badges from before the feature existed don't each send a notification.
+    badgesCounted: { type: Boolean, default: false },
     // Matches in a row: group matches played since joining, and matches without a loss (with bests).
     streaks: { attendance: { type: Number, default: 0 }, bestAttendance: { type: Number, default: 0 }, unbeaten: { type: Number, default: 0 }, bestUnbeaten: { type: Number, default: 0 } },
 

@@ -46,6 +46,15 @@ const OUTFIELD = ['pace', 'attack', 'passing', 'defence', 'physical'];
 // attendance is Core, mostly Above is Legend.
 export const LEVEL_OVERALL = { 1: 52, 2: 59, 3: 65, 4: 70, 5: 76 };
 export const levelOf = (overall) => (overall < 56 ? 1 : overall < 62 ? 2 : overall < 68 ? 3 : overall < 73 ? 4 : 5);
+/** Each level has three steps (I, II, III), so 15 tiers in all. A locked level sits on its middle step. */
+const LEVEL_BANDS = { 1: [50, 56], 2: [56, 62], 3: [62, 68], 4: [68, 73], 5: [73, 80] };
+export const stepOf = (overall) => {
+    const [lo, hi] = LEVEL_BANDS[levelOf(overall)];
+    return Math.min(3, Math.max(1, 1 + Math.floor((3 * (overall - lo)) / (hi - lo))));
+};
+/** 1-15: (level - 1) * 3 + step. */
+export const tierOf = (overall) => (levelOf(overall) - 1) * 3 + stepOf(overall);
+export const levelOfTier = (tier) => Math.ceil(tier / 3);
 
 /** The character players see instead of numbers: their strongest skill. */
 const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };

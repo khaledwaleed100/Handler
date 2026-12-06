@@ -1,3 +1,5 @@
+import { BadgesComponent } from '../../shared/ui/badges.component';
+import { tierName } from '../../shared/ui/character.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -24,7 +26,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -57,6 +59,7 @@ export class MePage implements OnInit {
   feedbackText = '';
 
   player = computed(() => this.auth.player());
+  tierLabel = (tier: number) => tierName(k => this.i18n.t(k), tier);
   others = computed(() => this.squad().filter(p => p._id !== this.player()?._id));
   othersPages = new Paged(() => this.others());
   nameOf = (id: string) => this.squad().find(p => p._id === id)?.name ?? '…';

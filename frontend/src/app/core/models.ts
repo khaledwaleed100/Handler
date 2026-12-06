@@ -8,6 +8,13 @@ export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 
 export type Attributes = Record<Attribute, number>;
 export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'streak' | 'unbeaten';
+/** Badges earned for good, in the order they're listed. */
+export const BADGE_KEYS = ['goals', 'hatTrick', 'topScorer', 'potm', 'totw', 'potw', 'potmo', 'matches', 'streak', 'unbeaten', 'fullMonth', 'cleanSheet', 'duo', 'quick'] as const;
+export type BadgeKey = typeof BADGE_KEYS[number];
+/** tier: 1 bronze, 2 silver, 3 gold. n: how many so far. */
+export interface EarnedBadge { key: BadgeKey; tier: 1 | 2 | 3; n: number }
+/** A team's name: the animal of its most common crest and its strongest skill. */
+export interface TeamName { animal: PlayerStyle; trait: Attribute }
 export type Result = 'W' | 'D' | 'L';
 
 export interface PlayerStats {
@@ -34,13 +41,17 @@ export interface PublicPlayer {
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
+  earned?: EarnedBadge[];
   /** Matches in a row: played (attendance) and without a loss (unbeaten). */
   streaks?: { attendance: number; unbeaten: number };
   overall?: number;
   level?: number;
+  /** 1-15: level and its step (organizer only). */
+  tier?: number;
   lockedLevel?: number | null;
   /** Only on yourself: your level as you see it (best this year, never drops). */
   myLevel?: number;
+  myTier?: number;
   provisional?: boolean;
   attrs?: Attributes;
 }
@@ -139,6 +150,7 @@ export interface Match {
   teamsPublished: boolean;
   teamA: string[];
   teamB: string[];
+  teamNames?: { a: TeamName; b: TeamName } | null;
   score: { a: number; b: number } | null;
   stats: { player: string; goals: number }[];
   mvp: string | null;
@@ -191,6 +203,8 @@ export interface RatingTask {
 export interface Home {
   groupName: string;
   next: MatchWithPlayers | null;
+  /** Match day after kick-off: the match being played, or today's result. */
+  today?: MatchWithPlayers | null;
   todo: {
     rate: { matchId: string; place: string; kickoff: string; closesAt: string; count: number }[];
     disputes?: number;
@@ -280,7 +294,8 @@ export interface WeeklySummary {
 /** My private progress page. */
 export interface Progress {
   level: number;
-  milestones: { level: number; at: string }[];
+  tier?: number;
+  milestones: { level: number; tier?: number; at: string }[];
   style: PlayerStyle;
   crests: { style: PlayerStyle; at: string }[];
   streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };

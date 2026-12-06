@@ -1,3 +1,5 @@
+import { teamTitle } from '../../core/team-names';
+import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { MatchWithPlayers } from '../../core/models';
@@ -14,13 +16,13 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-mvp-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, AvatarComponent, IconComponent],
+  imports: [TPipe, AvatarComponent, IconComponent, TiltDirective],
   template: `
     @let m = match();
     @if (player(); as p) {
       <!-- Centring lives out here: margins on the captured box would shift the saved picture. -->
       <div class="pop mx-auto max-w-sm">
-        <div #card class="relative overflow-hidden rounded-3xl text-white"
+        <div #card appTilt class="relative overflow-hidden rounded-3xl text-white"
              style="background: radial-gradient(120% 70% at 50% 0%, #1f6a4b 0%, #13201c 40%, #0b1110 78%); border: 2px solid rgba(212,173,85,.5); color: #f2ecdc">
           <!-- floodlight beams -->
           <div class="pointer-events-none absolute inset-0" style="background: conic-gradient(from 150deg at 12% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg), conic-gradient(from 186deg at 88% -6%, transparent 0 8deg, rgba(255,255,255,.10) 14deg, transparent 24deg)"></div>
@@ -40,7 +42,7 @@ import { IconComponent } from './icon.component';
             </div>
             <div class="mt-4 border-t pt-3" style="border-color: rgba(255,255,255,.15)">
               @if (m.score) {
-                <div class="text-lg font-black num" dir="ltr">{{ 'match.teamA' | t }} {{ m.score.a }} – {{ m.score.b }} {{ 'match.teamB' | t }}</div>
+                <div class="text-lg font-black num" dir="ltr">{{ teamName('a') }} {{ m.score.a }} – {{ m.score.b }} {{ teamName('b') }}</div>
               }
               <div class="mt-1 text-xs font-semibold opacity-80">{{ m.place }} · {{ i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }}</div>
             </div>
@@ -56,6 +58,7 @@ export class MvpCardComponent {
   i18n = inject(I18n);
   private ui = inject(Ui);
   match = input.required<MatchWithPlayers>();
+  teamName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.match().teamNames, which);
   groupName = input('');
   card = viewChild<ElementRef<HTMLElement>>('card');
   readonly publicName = publicName;

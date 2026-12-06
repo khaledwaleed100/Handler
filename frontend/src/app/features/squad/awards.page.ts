@@ -1,3 +1,4 @@
+import { TiltDirective } from '../../shared/ui/tilt.directive';
 import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-awards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, InfoButtonComponent, BackdropComponent],
+  imports: [RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, InfoButtonComponent, BackdropComponent, TiltDirective],
   template: `
     <div class="page">
       <app-backdrop />
@@ -40,7 +41,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <p class="card card-pad text-center muted">{{ 'awards.empty' | t }}</p>
       } @else {
         @let d = shown()!;
-        <div class="relative overflow-hidden rounded-3xl p-5 text-white"
+        <div appTilt class="relative overflow-hidden rounded-3xl p-5 text-white"
              style="background: radial-gradient(120% 60% at 50% 0%, #1f6a4b 0%, #13201c 45%, #0b1110 100%); border: 2px solid rgba(212,173,85,.5); color: #f2ecdc">
           <div class="text-center">
             <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #d4ad55">{{ groupName() }}</div>

@@ -1,3 +1,5 @@
+import { LevelUpComponent } from './shared/ui/level-up.component';
+import { startScrollReveal } from './core/reveal';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
@@ -21,7 +23,7 @@ import { loadingScreen } from './core/loading-screen';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent],
   template: `
     @if (showNav()) {
       <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
@@ -41,6 +43,7 @@ import { loadingScreen } from './core/loading-screen';
     </main>
     <app-overlays />
     <app-info-sheet />
+    <app-level-up />
   `
 })
 export class AppComponent {
@@ -62,6 +65,7 @@ export class AppComponent {
       if (!document.hidden) queueMicrotask(() => { if (!this.reloadsOnReturn()) loadingScreen()?.greet(this.greeting()); });
     });
     inject(LiveService); // live updates while signed in
+    startScrollReveal();
     this.runLoadingScreen();
     // Once the session is confirmed, make sure this phone gets this person's notifications.
     const push = inject(PushService);

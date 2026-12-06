@@ -1,3 +1,5 @@
+import { BadgesComponent } from './badges.component';
+import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ATTRIBUTES, PublicPlayer } from '../../core/models';
@@ -17,7 +19,7 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent, IconComponent],
+  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent, IconComponent, TiltDirective, BadgesComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
@@ -36,11 +38,11 @@ import { IconComponent } from './icon.component';
           <div class="mt-0.5 flex items-center gap-2 text-xs muted">
             <span class="font-bold">{{ ('pos.short_' + player().position) | t }}</span>
             <span class="num">{{ player().stats.goals }} <app-icon name="ball" [size]="11" /> · {{ player().stats.matches }} {{ 'card.matches' | t }}</span>
-            @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><app-icon name="flame" [size]="11" />{{ player().streaks!.attendance }}</span> }
+            @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><span class="flame lit" [style.--flame]="1 + (player().streaks!.attendance > 20 ? 20 : player().streaks!.attendance) * 0.03"><app-icon name="flame" [size]="11" /></span>{{ player().streaks!.attendance }}</span> }
           </div>
           <div class="mt-0.5 text-xs font-bold" [style.color]="colour()">{{ ('style.' + player().style) | t }}</div>
         </div>
-        <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" />
+        <app-character [style]="player().style" [size]="2.75" [level]="shownLevel()" [tier]="shownTier()" />
         <!-- Room for five results even when there are fewer, so the crests stay in one column. -->
         <div class="flex w-12 shrink-0 justify-end gap-0.5">
           @for (r of player().form.slice(-5); track $index) {
@@ -49,7 +51,7 @@ import { IconComponent } from './icon.component';
         </div>
       </div>
     } @else {
-      <div class="card overflow-hidden">
+      <div class="card overflow-hidden" appTilt>
         <div class="relative p-5 text-white" [ngClass]="player().overall !== undefined ? 'tier-' + tier() : ''"
              [style.background]="player().overall !== undefined ? null : colour()">
           <div class="absolute inset-0 bg-gradient-to-b from-white/10 to-black/20"></div>
@@ -61,7 +63,7 @@ import { IconComponent } from './icon.component';
               @if (player().realName) { <div class="truncate text-xs opacity-90">({{ player().realName }})</div> }
               <div class="text-sm font-bold opacity-90">{{ ('pos.' + player().position) | t }}</div>
             </div>
-            <app-character [style]="player().style" [size]="4.75" [level]="shownLevel()" />
+            <app-character [style]="player().style" [size]="4.75" [level]="shownLevel()" [tier]="shownTier()" />
           </div>
           <div class="relative mt-3 text-sm font-bold">{{ ('style.' + player().style) | t }} · <span class="opacity-90">{{ ('styleHint.' + player().style) | t }}</span></div>
           @if (player().provisional) {
@@ -88,6 +90,9 @@ import { IconComponent } from './icon.component';
           <div><div class="text-xl font-black num text-amber-500">{{ player().stats.mvp }}</div><div class="text-[11px] muted">{{ 'card.mvps' | t }}</div></div>
         </div>
 
+        @if (player().earned?.length) {
+          <div class="divider px-4 pt-4"><app-badges [earned]="player().earned" /></div>
+        }
         @if (player().badges.length || player().form.length) {
           <div class="divider flex flex-wrap items-center gap-2 p-4">
             @for (b of player().badges; track b) {
@@ -114,6 +119,7 @@ export class PlayerCardComponent {
   colour = computed(() => STYLE_COLOURS[this.player().style]);
   /** Level border: the organizer sees everyone's, a player only their own (best this year). */
   shownLevel = computed(() => this.player().myLevel ?? this.player().level ?? 0);
+  shownTier = computed(() => this.player().myTier ?? this.player().tier ?? 0);
   attrs = computed(() => ATTRIBUTES.map(key => ({ key, value: this.player().attrs?.[key] ?? 60 })));
 
   readonly badgeIcon: Record<string, string> = { reliable: 'clock', mvp: 'trophy', scorer: 'ball', veteran: 'shield', streak: 'flame', unbeaten: 'shield' };

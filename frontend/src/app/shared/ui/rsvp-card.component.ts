@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { TiltDirective } from './tilt.directive';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -15,10 +16,11 @@ import { celebrate } from '../../core/celebrate';
 @Component({
   selector: 'app-rsvp-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, IconComponent],
+  imports: [NgClass, RouterLink, TPipe, IconComponent, TiltDirective],
   template: `
     @let m = match();
-    <div class="card overflow-hidden">
+    <div class="card overflow-hidden" appTilt>
+      @if (!compact()) {
       <div class="ticket p-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
@@ -37,17 +39,18 @@ import { celebrate } from '../../core/celebrate';
           </div>
         </div>
       </div>
+      }
 
-      <div class="ticket-stub p-4">
+      <div class="p-4" [class.ticket-stub]="!compact()">
         <div class="mb-1.5 flex items-center justify-between text-sm font-bold">
-          <span>{{ 'home.spots' | t: { n: m.rsvp.confirmed.length, cap: m.capacity } }}</span>
+          <span [class.count-pop]="bump()">{{ 'home.spots' | t: { n: m.rsvp.confirmed.length, cap: m.capacity } }}</span>
           <span class="muted">
             @if (spotsLeft() > 0) { {{ 'home.spotsLeft' | t: { n: spotsLeft() } }} }
             @else if (m.rsvp.waitlist.length) { {{ 'home.waiting' | t: { n: m.rsvp.waitlist.length } }} }
             @else { {{ 'home.full' | t }} }
           </span>
         </div>
-        <div class="progress mb-4"><div [style.width.%]="(m.rsvp.confirmed.length / m.capacity) * 100"></div></div>
+        <div class="progress mb-4" [class.bump]="bump()"><div [style.width.%]="(m.rsvp.confirmed.length / m.capacity) * 100"></div></div>
 
         @if (m.status === 'upcoming') {
           @if (m.myRsvp) {
@@ -88,9 +91,13 @@ export class RsvpCardComponent implements OnInit {
 
   match = input.required<MatchWithPlayers>();
   showLink = input(true);
+  /** Match day: the match-day card above shows the time and place, so only the replies are shown. */
+  compact = input(false);
   changed = output<MatchWithPlayers>();
 
   busy = signal(false);
+  /** Someone just joined: the bar and the count bounce once. */
+  bump = signal(false);
   weather = signal<Forecast | null>(null);
 
   /** Every spot is taken: "I'm in" becomes "Join the waitlist". */
@@ -105,6 +112,23 @@ export class RsvpCardComponent implements OnInit {
     return ms > 0 ? this.i18n.t('home.kickoffIn', { t: this.i18n.duration(ms) }) : this.i18n.t('home.startedAgo', { t: this.i18n.duration(ms) });
   });
   map = computed(() => mapLink(this.match()));
+
+  constructor() {
+    let last: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const n = this.match().rsvp.confirmed.length;
+      if (last !== null && n > last) {
+        untracked(() => this.bump.set(false));
+        // Restart the animation on the next frame.
+        requestAnimationFrame(() => this.bump.set(true));
+        clearTimeout(timer);
+        timer = setTimeout(() => this.bump.set(false), 800);
+      }
+      last = n;
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
 
   async ngOnInit() {
     this.weather.set(await this.weatherService.forecastAt(this.match().kickoff));

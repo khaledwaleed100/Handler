@@ -1,3 +1,4 @@
+import { nameTeams, teamTitle } from '../../core/team-names';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -271,7 +272,10 @@ export class MatchPage implements OnInit {
     // No ratings in what goes to the group, and everyone under their own name.
     const names = (ids: string[]) => ids.map(id => (p[id] ? publicName(p[id]) : '?')).join(this.i18n.lang() === 'ar' ? '، ' : ', ');
     const when = this.i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const text = `⚽ ${m.place} · ${when}\n\n🔴 ${this.i18n.t('match.teamA')}: ${names(this.draftA())}\n🔵 ${this.i18n.t('match.teamB')}: ${names(this.draftB())}`;
+    // Names from the draft as it stands (the saved names may be for older teams).
+    const draft = nameTeams(this.draftA().map(id => p[id]).filter(Boolean), this.draftB().map(id => p[id]).filter(Boolean)) ?? m.teamNames;
+    const title = (w: 'a' | 'b') => teamTitle((k, x) => this.i18n.t(k, x), draft, w);
+    const text = `⚽ ${m.place} · ${when}\n\n🔴 ${title('a')}: ${names(this.draftA())}\n🔵 ${title('b')}: ${names(this.draftB())}`;
 
     let files: File[] | undefined;
     const pitch = this.pitch();
@@ -372,6 +376,7 @@ export class MatchPage implements OnInit {
   }
 
   name = (id: string) => this.players()[id]?.name ?? this.i18n.t('card.formerPlayer');
+  teamName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.match()?.teamNames, which);
   time = (iso: string | null) => (iso ? this.i18n.date(iso, { hour: '2-digit', minute: '2-digit' }) : '');
   side = (id: string) => (this.match()?.teamA.includes(id) ? 'A' : this.match()?.teamB.includes(id) ? 'B' : '');
 }

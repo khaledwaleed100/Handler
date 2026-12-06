@@ -11,9 +11,9 @@ import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { meView, ownLevel, publicPlayer } from '../services/views.js';
+import { meView, ownLevel, ownTier, publicPlayer } from '../services/views.js';
 import Poll from '../models/Poll.js';
-import { levelOf, styleOf } from '../services/ratingService.js';
+import { levelOfTier, styleOf, tierOf } from '../services/ratingService.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { publicKey } from '../services/pushService.js';
@@ -302,12 +302,12 @@ export const getProgress = async (req, res) => {
         Poll.countDocuments({ type: 'team', winners: player._id }),
         Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean()
     ]);
-    // Levels only ever go up here: the first time each new best was reached this year.
+    // Tiers only ever go up here: the first time each new best step was reached this year.
     const milestones = [];
     let best = 0;
     for (const h of history.filter(x => new Date(x.at) >= since)) {
-        const level = levelOf(h.to);
-        if (level > best) { best = level; milestones.push({ level, at: h.at }); }
+        const tier = tierOf(h.to);
+        if (tier > best) { best = tier; milestones.push({ level: levelOfTier(tier), tier, at: h.at }); }
     }
     const crests = [];
     for (const h of history) if (h.style && !crests.some(c => c.style === h.style)) crests.push({ style: h.style, at: h.at });
@@ -320,6 +320,7 @@ export const getProgress = async (req, res) => {
     const playedThisYear = matches.filter(m => [...m.teamA, ...m.teamB].some(x => String(x) === me)).length;
     res.json({
         level: ownLevel(player),
+        tier: ownTier(player),
         milestones,
         style: styleOf(player.attrs, player.position, player.peer),
         crests,

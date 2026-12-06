@@ -1,7 +1,7 @@
 import Poll from '../models/Poll.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
-import { closeVote, inHistory, liveAwards, shownNow, SHOWN_FOR } from '../services/awardsService.js';
+import { closeVote, inHistory, liveAwards, periodOf, reasonsFor, shownNow, SHOWN_FOR } from '../services/awardsService.js';
 import { httpError } from '../utils/httpError.js';
 import { isId } from '../utils/validate.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
@@ -29,10 +29,17 @@ const turnout = async (poll, counts) => {
     };
 };
 
+/** The dates an award covers, and for the organizer, why each player made a team. */
+const extras = async (poll, req) => ({
+    period: periodOf(poll.week),
+    opensAt: poll.isActive || poll.closesAt ? poll.createdAt : null,
+    ...(poll.auto && isOrganizer(req) ? { why: await reasonsFor(poll) } : {})
+});
+
 const serialize = async (poll, req) => {
-    if (poll.auto) return serializePoll(poll, req.user._id, isOrganizer(req));
+    if (poll.auto) return { ...serializePoll(poll, req.user._id, isOrganizer(req)), ...(await extras(poll, req)) };
     const counts = await countsFor(poll);
-    const out = serializePoll(poll, req.user._id, isOrganizer(req), req.player ? voterStanding(poll.type, counts, req.player._id) : null);
+    const out = { ...serializePoll(poll, req.user._id, isOrganizer(req), req.player ? voterStanding(poll.type, counts, req.player._id) : null), ...(await extras(poll, req)) };
     return isOrganizer(req) ? { ...out, turnout: await turnout(poll, counts) } : out;
 };
 
@@ -118,7 +125,7 @@ export const getHistory = async (req, res) => {
     const page = Math.min(pages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
     const polls = await Poll.find(filter).populate('candidates', CANDIDATE_FIELDS)
         .sort({ closedAt: -1, _id: -1 }).skip((page - 1) * HISTORY_PAGE).limit(HISTORY_PAGE);
-    res.json({ items: polls.map(p => serializePoll(p, req.user._id, isOrganizer(req))), page, pages });
+    res.json({ items: await Promise.all(polls.map(async p => ({ ...serializePoll(p, req.user._id, isOrganizer(req)), ...(await extras(p, req)) }))), page, pages });
 };
 
 // @route GET /api/polls/live  — this week's and this month's teams so far

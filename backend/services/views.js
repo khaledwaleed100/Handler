@@ -13,7 +13,9 @@
  */
 import Player from '../models/Player.js';
 import User from '../models/User.js';
-import { MIN_RATERS, eloToSkill, levelOf, styleOf } from './ratingService.js';
+import { MIN_RATERS, eloToSkill, levelOf, levelOfTier, styleOf, tierOf } from './ratingService.js';
+import { shownBadges } from './badgeService.js';
+import { teamNamesFor } from './teamNames.js';
 import { rsvpLists } from './matchService.js';
 import { publicKey } from './pushService.js';
 
@@ -28,9 +30,8 @@ export const badgesFor = (p) => {
     const r = p.reliability || {};
     const counted = (r.onTime || 0) + (r.late || 0) + (r.noShow || 0);
     if (counted >= 5 && (r.onTime || 0) / counted >= 0.9 && (r.lateDrop || 0) <= 1) b.push('reliable');
-    if ((s.mvp || 0) >= 1) b.push('mvp');
+    // Player of the Match and matches played are earned badges now (see badgeService).
     if ((s.matches || 0) >= 5 && (s.goals || 0) / s.matches >= 1) b.push('scorer');
-    if ((s.matches || 0) >= 25) b.push('veteran');
     // Streaks: 3 or more in a row (the number is shown with the badge).
     if ((p.streaks?.attendance || 0) >= 3) b.push('streak');
     if ((p.streaks?.unbeaten || 0) >= 3) b.push('unbeaten');
@@ -52,16 +53,21 @@ export const publicPlayer = (doc, { numbers = false } = {}) => {
         stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p),
+        // Earned for good: { key, tier (1 bronze, 2 silver, 3 gold), n }.
+        earned: shownBadges(p),
         streaks: { attendance: p.streaks?.attendance || 0, unbeaten: p.streaks?.unbeaten || 0 },
-        ...(numbers ? { overall: p.overall, level: levelOf(p.overall), lockedLevel: p.lockedLevel ?? null, provisional: p.provisional, attrs: p.attrs } : {})
+        ...(numbers ? { overall: p.overall, level: levelOf(p.overall), tier: tierOf(p.overall), lockedLevel: p.lockedLevel ?? null, provisional: p.provisional, attrs: p.attrs } : {})
     };
 };
 
 /** The level a player sees for themselves: their best this year, or today's if that's higher. */
-export const ownLevel = (p) => {
-    const now = levelOf(p.overall ?? 60);
-    return p.bestLevel?.year === new Date().getUTCFullYear() ? Math.max(p.bestLevel.level || 0, now) : now;
+export const ownTier = (p) => {
+    const now = tierOf(p.overall ?? 60);
+    const b = p.bestLevel;
+    if (b?.year !== new Date().getUTCFullYear()) return now;
+    return Math.max(now, b.tier || 0, b.level ? (b.level - 1) * 3 + 1 : 0);
 };
+export const ownLevel = (p) => levelOfTier(ownTier(p));
 
 /** What a player sees about themselves. */
 export const selfPlayer = (doc, { numbers = false } = {}) => {
@@ -71,6 +77,7 @@ export const selfPlayer = (doc, { numbers = false } = {}) => {
         ...publicPlayer(p, { numbers }),
         rising: !!p.rising,
         myLevel: ownLevel(p),
+        myTier: ownTier(p),
         reliability: p.reliability,
         ...(numbers ? {
             selfRating: p.selfRating,
@@ -84,7 +91,7 @@ export const organizerPlayer = (doc, user) => {
     const p = plain(doc);
     const u = plain(user) || {};
     // The organizer works with today's level (`level`), not the player's never-dropping one.
-    const { myLevel, ...self } = selfPlayer(p, { numbers: true });
+    const { myLevel, myTier, ...self } = selfPlayer(p, { numbers: true });
     return {
         ...self,
         role: u.role,
@@ -106,11 +113,14 @@ const loadPlayerCards = async (matches, numbers) => {
         for (const s of m.stats || []) ids.add(String(s.player));
         if (m.mvp) ids.add(String(m.mvp));
     }
-    const players = await Player.find({ _id: { $in: [...ids] } });
-    return Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers })]));
+    const players = (await Player.find({ _id: { $in: [...ids] } })).map(plain);
+    return {
+        cards: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers })])),
+        byId: new Map(players.map(p => [String(p._id), p]))
+    };
 };
 
-const matchSummary = (m, viewer) => {
+const matchSummary = (m, viewer, byId = null) => {
     const me = viewer.player ? String(viewer.player._id) : null;
     const lists = rsvpLists(m);
     const showTeams = m.teamsPublished || viewer.isOrganizer;
@@ -134,6 +144,8 @@ const matchSummary = (m, viewer) => {
         teamsPublished: m.teamsPublished,
         teamA: showTeams ? m.teamA.map(String) : [],
         teamB: showTeams ? m.teamB.map(String) : [],
+        // Names from each side's crests and strongest skill (two words each, no numbers).
+        teamNames: showTeams && byId ? teamNamesFor(m, byId) : null,
         score: m.status === 'completed' ? m.score : null,
         stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,
@@ -159,12 +171,14 @@ const matchSummary = (m, viewer) => {
 
 export const matchView = async (match, viewer) => {
     const m = plain(match);
-    return { ...matchSummary(m, viewer), players: await loadPlayerCards([m], viewer.isOrganizer) };
+    const { cards, byId } = await loadPlayerCards([m], viewer.isOrganizer);
+    return { ...matchSummary(m, viewer, byId), players: cards };
 };
 
 export const matchListView = async (matches, viewer) => {
     const list = matches.map(plain);
-    return { matches: list.map(m => matchSummary(m, viewer)), players: await loadPlayerCards(list, viewer.isOrganizer) };
+    const { cards, byId } = await loadPlayerCards(list, viewer.isOrganizer);
+    return { matches: list.map(m => matchSummary(m, viewer, byId)), players: cards };
 };
 
 export const meView = async (user, player) => ({

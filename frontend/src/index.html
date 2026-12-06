@@ -33,7 +33,7 @@
     html.quick #splash { display: none; }
     html.dark body { background: #0b1110; }
     html:not(.dark) body { background: #f6f1e4; }
-    #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(212,173,85,.22)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+    #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(47,158,106,.28)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     #splash.welcome #splash-logo { transform: scale(1.12); }
     #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .4; }
     #splash-pct { font: 700 26px 'Barlow Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-top: 12px; color: #d4ad55; }
@@ -58,10 +58,10 @@
         <linearGradient id="splash-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9e6a"/><stop offset="1" stop-color="#1f6a4b"/></linearGradient>
         <clipPath id="splash-wave"><path id="splash-wave-path" transform="translate(0 270)" d="M0 0q32 -16 64 0t64 0t64 0t64 0t64 0t64 0V320H0Z"/></clipPath>
       </defs>
-      <g class="empty"><circle cx="128" cy="128" r="120"/><path transform="translate(44 44) scale(3.5) skewX(-10) translate(4 0)" stroke-width="1.2" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z"/></g>
+      <g class="empty"><rect x="4" y="4" width="248" height="248" rx="58"/><path transform="translate(36 36) scale(3.8) skewX(-10) translate(4 0)" stroke-width="1" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z"/></g>
       <g id="splash-colour">
-        <circle id="splash-tile" cx="128" cy="128" r="120" fill="#2f9e6a" stroke="#d4ad55" stroke-width="10"/>
-        <path transform="translate(44 44) scale(3.5) skewX(-10) translate(4 0)" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z" fill="#f7f3e8"/>
+        <rect id="splash-tile" x="4" y="4" width="248" height="248" rx="58" fill="#2f9e6a"/>
+        <path transform="translate(36 36) scale(3.8) skewX(-10) translate(4 0)" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z" fill="#f7f3e8"/>
       </g>
     </svg>
     <div id="splash-pct">0%</div>

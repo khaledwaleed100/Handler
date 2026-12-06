@@ -13,6 +13,8 @@ import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
 import { runDueJobs } from './services/schedulerService.js';
 import { applyNewRules } from './services/standingsService.js';
+import { removeOldTeamVotes } from './services/awardsService.js';
+import { refreshBadges } from './services/badgeService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -39,7 +41,7 @@ const PORT = process.env.PORT || 3000;
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-connectDB().then(applyNewRules).catch(err => console.error('Applying new rating rules failed:', err.message));
+connectDB().then(applyNewRules).then(removeOldTeamVotes).then(() => refreshBadges()).catch(err => console.error('Start-up updates failed:', err.message));
 
 // CORS: in production the frontend is served by this same server, so only
 // the configured FRONTEND_URL (if any) and local development are allowed.

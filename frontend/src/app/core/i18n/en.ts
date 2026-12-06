@@ -5,6 +5,35 @@ export const en = {
   pos: { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward', short_GK: 'GK', short_DEF: 'DEF', short_MID: 'MID', short_FWD: 'FWD' },
   attr: { pace: 'Pace', attack: 'Attack', passing: 'Passing', defence: 'Defence', physical: 'Physical', goalkeeping: 'Goalkeeping', short_pace: 'PAC', short_attack: 'ATT', short_passing: 'PAS', short_defence: 'DEF', short_physical: 'PHY', short_goalkeeping: 'GK' },
   badge: { reliable: 'Reliable', mvp: 'MVP ×{n}', scorer: 'Scorer', veteran: 'Veteran', streak: '{n} in a row', unbeaten: 'Unbeaten {n}' },
+  earned: {
+    title: 'Badges', all: 'All badges', none: 'No badges yet. They come with goals, awards and turning up.', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', notYet: 'Not yet',
+    public: 'Everyone can see badges. Bronze, silver and gold come with more.',
+    goals: 'Goals', goalsHint: '1, 10 and 50 goals',
+    hatTrick: 'Hat-trick', hatTrickHint: '3 goals in one match: 1, 3 and 5 times',
+    topScorer: 'Top scorer', topScorerHint: 'Most goals in a month: 1, 3 and 6 months',
+    potm: 'Player of the Match', potmHint: '1, 5 and 10 times',
+    totw: 'Team of the Week', totwHint: '1, 5 and 10 times',
+    potw: 'Player of the Week', potwHint: '1, 3 and 5 times',
+    potmo: 'Player of the Month', potmoHint: '1, 2 and 3 times',
+    matches: 'Matches', matchesHint: '25, 50 and 100 matches',
+    streak: 'Never misses', streakHint: '5, 10 and 20 matches in a row',
+    unbeaten: 'Unbeaten', unbeatenHint: '5, 10 and 15 matches without a loss',
+    fullMonth: 'Full month', fullMonthHint: 'Every match of a month: 1, 3 and 6 months',
+    cleanSheet: 'Clean sheet', cleanSheetHint: 'In goal and nothing let in: 1, 5 and 10 times',
+    duo: 'Dynamic duo', duoHint: '10, 25 and 50 matches with the same teammate',
+    quick: 'First to say yes', quickHint: 'First "I\'m in" for a match: 5, 15 and 30 times'
+  },
+  tname: {
+    format: '{trait} {animal}',
+    rocket: 'Cheetahs', finisher: 'Sharks', playmaker: 'Foxes', wall: 'Rhinos', engine: 'Bulls', keeper: 'Gorillas',
+    pace: 'Swift', attack: 'Deadly', passing: 'Clever', defence: 'Iron', physical: 'Mighty', goalkeeping: 'Safe'
+  },
+  matchDay: {
+    title: 'Match day', kickoffIn: 'Kick-off in', playing: 'Playing now', since: 'Started {t} ago', result: 'Today\'s result', waitResult: 'Waiting for the result',
+    directions: 'Directions', lineup: 'Who\'s in', waiting: 'Waiting list', teamsSoon: 'Teams come out before kick-off', rate: 'Rate your teammates',
+    scorers: 'Goals', potm: 'Player of the Match', h: 'h', m: 'm', s: 's'
+  },
+  levelUp: { newLevel: 'New level!', newStep: 'Step up!', reached: 'You reached {name}', hint: 'Only you see this, and it stays with you all year.', ok: 'Nice' },
   card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
   auth: {
@@ -87,6 +116,7 @@ export const en = {
   },
 
   poll: {
+    weekDates: '{from} – {to}', voteWindow: 'Vote: {from} → {to}', whyTitle: 'Why they made the team (only you see this)', whySkills: 'Teammates rated them above average in {skills}', whyGoals: '{n} goals', whyGoal: '1 goal', whyPlayed: 'played {n} of {of}, won {w}', whyHint: 'From teammates\' answers that week, as averages. Nobody\'s single answer shows.',
     tabNow: 'This week', tabHistory: 'History', liveTeam: 'Team of the Week so far', liveTeamMonth: 'Team of the Month so far', liveChip: 'Live', finalChip: 'Final', openChip: 'Vote open', winnerChip: 'Winner', afterMatches: 'After {n} matches · final on Friday', afterMatchesMonth: 'After {n} matches this month · players need {min} to be in', closesIn: 'Closes in {t}', noHistory: 'Nothing here yet.', weekOf: 'Week of {d}', teamMonth: 'Team of the Month', notYet: 'Not enough rated matches yet.', shareText: 'Share as a message', autoPicked: 'Picked from teammates\' ratings', points: '{n} pts', cantVote: 'Only players who played at least {n} of these matches can vote. You played {played}.', yourWeight: 'Your vote counts {w}: it\'s weighted by the matches you played.', turnout: '{a} of {b} have voted', votedList: 'Voted:', notVotedList: 'Not yet:', turnoutHint: 'Only you see this. Nobody, including you, sees who voted for whom.', title: 'Vote', subtitle: 'Vote for the standout players. One go per poll.', live: 'Live', closed: 'Closed', weekly: 'Player of the Week', monthly: 'Player of the Month', team: 'Team of the Week',
     votes: '{n} votes', tapThenConfirm: 'Tap a player, then confirm', yourPick: 'Your pick', confirmVote: 'Confirm vote', voted: 'Your vote is in. Results update live.',
     you: 'You', winner: 'Winner', rating: 'rating', none: 'No vote open right now', noneHint: 'You\'ll get a notification when one opens.',
@@ -108,7 +138,7 @@ export const en = {
   info: {
     open: 'What is this?', gotIt: 'Got it',
     crests: { title: 'What the crests mean', text: 'A crest shows what a player does best, as seen by teammates. Every crest is a strength. It can change as you play.' },
-    levels: { title: 'The five levels', text: 'The border and the marks under a crest show the level. You only see your own level, and teammates can\'t see it. It shows your best this year, so it never drops.' },
+    levels: { title: 'The five levels', text: 'The frame\'s metal shows the level: iron, bronze, silver, gold, then emerald for Legend. Each level has three steps (I, II, III), shown by 1 to 3 gems on top. You only see your own, and teammates can\'t see it. It shows your best this year, so it never drops.' },
     home: { title: 'Home', text: 'Your next match and what you still need to do.\nTap "I\'m in" or "Can\'t make it". You can change your answer until kick-off.\nIf the match is full, join the waitlist. When someone drops out, the first person waiting gets the spot and a notification.\nThe calendar icon shows all matches.' },
     matches: { title: 'Matches', text: 'Upcoming: matches you can still answer.\nPast: results and matches that already started.\nTap a match for players, teams and result.\nThe calendar icon shows all matches by month.' },
     match: { title: 'Match', text: 'Players: who is in, who is waiting and who can\'t come.\nOn the waitlist, the number shows your turn. You move up by yourself when a spot opens.\nAnswers close at kick-off.\nDropping out less than 24 hours before the match is noted in your punctuality.\nAfter the match you rate a few teammates and vote for the Player of the Match.' },

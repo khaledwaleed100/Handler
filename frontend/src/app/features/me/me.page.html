@@ -10,16 +10,20 @@
   @if (player(); as p) {
     <app-player-card [player]="p" variant="full" class="block rise" />
 
-    @if (p.rising) { <p class="card card-pad mt-3 flex items-center gap-3 font-bold pop"><app-icon name="rise" class="gold" /> {{ 'me.rising' | t }}</p> }
+    @if (p.rising) { <p class="card card-pad mt-3 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
     <p class="hint">{{ 'me.characterHint' | t }}</p>
     @if (p.myLevel) {
-      <p class="hint"><b>{{ 'me.level' | t }}: {{ ('level.' + p.myLevel) | t }}</b> · {{ 'me.levelHint' | t }}</p>
+      <p class="hint"><b>{{ 'me.level' | t }}: {{ p.myTier ? tierLabel(p.myTier) : (('level.' + p.myLevel) | t) }}</b> · {{ 'me.levelHint' | t }}</p>
     }
     <a routerLink="/me/progress" class="card card-pad mt-3 flex items-center gap-3">
       <app-icon name="flame" class="gold" />
       <span class="min-w-0 flex-1"><span class="block font-bold">{{ 'prog.title' | t }}</span><span class="text-xs muted">{{ 'prog.teaser' | t }}</span></span>
       <app-icon name="chevron" class="muted" />
     </a>
+
+    <h2 class="section-title">{{ 'earned.title' | t }}</h2>
+    <app-badges [earned]="p.earned" mode="all" />
+    <p class="hint">{{ 'earned.public' | t }}</p>
 
     <!-- Punctuality -->
     <h2 class="section-title" id="punctuality">{{ 'me.punctuality' | t }}</h2>

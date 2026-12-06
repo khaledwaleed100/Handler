@@ -1,3 +1,4 @@
+import { TiltDirective } from '../../shared/ui/tilt.directive';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -5,7 +6,7 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Progress } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { CharacterComponent } from '../../shared/ui/character.component';
+import { CharacterComponent, tierName } from '../../shared/ui/character.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
@@ -16,7 +17,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent],
+  imports: [RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent, TiltDirective],
   template: `
     <div class="page">
       <header class="page-head">
@@ -25,11 +26,11 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
       </header>
 
       @if (data(); as p) {
-        <div class="hero-card flex items-center gap-4 rise">
-          <app-character [style]="p.style" [size]="5" [level]="p.level" />
+        <div class="hero-card flex items-center gap-4 rise" appTilt>
+          <app-character [style]="p.style" [size]="5" [level]="p.level" [tier]="p.tier" />
           <div class="min-w-0">
             <div class="text-xs font-bold uppercase tracking-widest gold">{{ 'me.level' | t }}</div>
-            <div class="display text-4xl">{{ ('level.' + p.level) | t }}</div>
+            <div class="display text-4xl">{{ p.tier ? tierName(p.tier) : (('level.' + p.level) | t) }}</div>
             <div class="text-sm opacity-80">{{ ('style.' + p.style) | t }} · {{ ('styleHint.' + p.style) | t }}</div>
           </div>
         </div>
@@ -38,7 +39,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <h2 class="section-title">{{ 'prog.streaks' | t }}</h2>
         <div class="grid grid-cols-2 gap-2">
           <div class="card card-pad">
-            <app-icon name="flame" class="gold" />
+            <span class="flame gold" [class.lit]="(p.streaks.attendance || 0) >= 3" [style.--flame]="flame(p.streaks.attendance)"><app-icon name="flame" /></span>
             <div class="display mt-1 text-4xl">{{ p.streaks.attendance || 0 }}</div>
             <div class="text-xs font-bold">{{ 'prog.attendanceStreak' | t }}</div>
             <div class="text-xs muted">{{ 'prog.best' | t: { n: p.streaks.bestAttendance || 0 } }}</div>
@@ -74,8 +75,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <div class="card">
           @for (m of p.milestones; track m.level) {
             <div class="row-link !py-2.5" [class.divider]="!$first">
-              <app-character [style]="p.style" [size]="2.25" [level]="m.level" />
-              <span class="flex-1 font-bold">{{ ('level.' + m.level) | t }}</span>
+              <app-character [style]="p.style" [size]="2.25" [level]="m.level" [tier]="m.tier" />
+              <span class="flex-1 font-bold">{{ m.tier ? tierName(m.tier) : (('level.' + m.level) | t) }}</span>
               <span class="text-xs muted">{{ i18n.date(m.at, { day: 'numeric', month: 'short' }) }}</span>
             </div>
           } @empty {
@@ -105,6 +106,9 @@ export class ProgressPage implements OnInit {
   private ui = inject(Ui);
   i18n = inject(I18n);
   data = signal<Progress | null>(null);
+  /** The flame grows with the streak: full size at 20 in a row. */
+  flame = (n = 0) => 1 + Math.min(n, 20) * 0.045;
+  tierName = (tier: number) => tierName(k => this.i18n.t(k), tier);
 
   async ngOnInit() {
     try { this.data.set(await this.api.progress()); } catch (err) { this.ui.error(err); }

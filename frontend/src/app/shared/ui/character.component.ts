@@ -77,14 +77,25 @@ const CRESTS: Record<PlayerStyle, { shield: string; accent: string; parts: Part[
   ] }
 };
 
-/** Levels 1-5: the crest's border metal and how many chevrons sit under it. */
-const LEVELS: Record<number, { metal: string; width: number }> = {
-  1: { metal: '#64748b', width: 2.5 },
-  2: { metal: '#b0703c', width: 4 },
-  3: { metal: '#d1d5db', width: 4 },
-  4: { metal: '#eab308', width: 4.5 },
-  5: { metal: '#facc15', width: 5.5 }
+/** Levels 1-5: the frame's metal (iron, bronze, silver, gold, and emerald trimmed with gold for Legend). */
+const LEVELS: Record<number, { metal: string; width: number; trim?: string; gem: string }> = {
+  1: { metal: '#7b8494', width: 4, gem: '#3ddc97' },
+  2: { metal: '#b0703c', width: 5, gem: '#3ddc97' },
+  3: { metal: '#d1d5db', width: 5, gem: '#3ddc97' },
+  4: { metal: '#eab308', width: 5.5, gem: '#3ddc97' },
+  5: { metal: '#2f9e6a', width: 5, trim: '#e6c77a', gem: '#f5e3a8' }
 };
+/** Where the 1-3 gems sit on the frame's top edge, for steps I, II and III. */
+const GEMS: Record<number, [number, number][]> = {
+  1: [[50, 3]],
+  2: [[38, 6.2], [62, 6.2]],
+  3: [[50, 3], [29, 8.6], [71, 8.6]]
+};
+const ROMAN = ['', 'I', 'II', 'III'];
+
+/** "Core II" for a tier (1-15). */
+export const tierName = (t: (key: string) => string, tier: number) =>
+  `${t('level.' + Math.ceil(tier / 3))} ${ROMAN[((tier - 1) % 3) + 1]}`;
 
 let nextId = 0;
 
@@ -113,10 +124,16 @@ let nextId = 0;
           <g class="c-shine" [class.c-fast]="lvl() === 5"><rect x="-34" y="-10" width="16" height="130" fill="#fff" opacity=".2" transform="skewX(-18)" /></g>
         </g>
       }
+      @if (border().trim) {
+        <path [attr.d]="shield" fill="none" [attr.stroke]="border().trim" [attr.stroke-width]="border().width + 3.5" stroke-linejoin="round" />
+      }
       <path [attr.d]="shield" fill="none" [attr.stroke]="border().metal" [attr.stroke-width]="border().width" stroke-linejoin="round" />
-      @for (x of chevrons(); track $index) {
-        <path [attr.d]="'M' + (x - 4.5) + ' 112L' + x + ' 106.5L' + (x + 4.5) + ' 112'" fill="none" [attr.stroke]="border().metal"
-              stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- The step (I, II, III): gems set in the top of the frame. -->
+      @for (g of gems(); track $index) {
+        <g class="c-gem" [style.animation-delay]="$index * 0.35 + 's'">
+          <path [attr.d]="'M' + g[0] + ' ' + (g[1] - 9) + 'l7.5 9-7.5 9-7.5-9Z'" [attr.fill]="border().gem" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+          <path [attr.d]="'M' + g[0] + ' ' + (g[1] - 9) + 'l7.5 9h-15Z'" fill="#fff" opacity=".35" />
+        </g>
       }
     </svg>`
 })
@@ -125,18 +142,23 @@ export class CharacterComponent {
   style = input.required<PlayerStyle>();
   /** Width and height in rem. */
   size = input(3);
-  /** 1-5 draws the level border; 0 or nothing shows the crest alone. */
+  /** 1-5 draws the level frame; 0 or nothing shows the crest alone. */
   level = input<number | null | undefined>(0);
+  /** 1-15: the level frame plus its step as 1-3 gems (takes the place of `level`). */
+  tier = input<number | null | undefined>(0);
 
   readonly shield = SHIELD;
   readonly inner = INNER;
   readonly clipId = `crest-${++nextId}`;
 
   crest = computed(() => CRESTS[this.style()] ?? CRESTS.playmaker);
-  lvl = computed(() => (LEVELS[this.level() ?? 0] ? this.level()! : 0));
-  border = computed(() => LEVELS[this.lvl()] ?? { metal: '#334155', width: 2 });
-  chevrons = computed(() => Array.from({ length: this.lvl() }, (_, i) => 50 + (i - (this.lvl() - 1) / 2) * 11));
-  label = computed(() => this.i18n.t('style.' + this.style()) + (this.lvl() ? ` · ${this.i18n.t('level.' + this.lvl())}` : ''));
+  private t = computed(() => { const t = this.tier() ?? 0; return t >= 1 && t <= 15 ? Math.round(t) : 0; });
+  lvl = computed(() => (this.t() ? Math.ceil(this.t() / 3) : LEVELS[this.level() ?? 0] ? this.level()! : 0));
+  step = computed(() => (this.t() ? ((this.t() - 1) % 3) + 1 : 0));
+  border = computed(() => LEVELS[this.lvl()] ?? { metal: '#334155', width: 2, gem: '' });
+  gems = computed(() => GEMS[this.step()] ?? []);
+  label = computed(() => this.i18n.t('style.' + this.style()) +
+    (this.t() ? ` · ${tierName(k => this.i18n.t(k), this.t())}` : this.lvl() ? ` · ${this.i18n.t('level.' + this.lvl())}` : ''));
 
   colour(c?: 'E' | 'D' | 'A') {
     return c === 'E' ? LIGHT : c === 'D' ? DARK : c === 'A' ? this.crest().accent : 'none';

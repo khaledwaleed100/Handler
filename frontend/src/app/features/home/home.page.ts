@@ -1,3 +1,4 @@
+import { MatchDayComponent } from '../../shared/ui/match-day.component';
 import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { LogoComponent } from '../../shared/ui/logo.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -22,7 +23,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, BackdropComponent],
+  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, BackdropComponent, MatchDayComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <app-backdrop />
@@ -50,9 +51,15 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         <div class="skeleton mb-2 mt-6 h-3 w-16"></div>
         <app-skeleton kind="rows" [count]="1" />
       } @else if (home(); as h) {
-        <h2 class="section-title !mt-0">{{ 'home.nextMatch' | t }}</h2>
+        @if (dayMatch(); as d) {
+          <app-match-day [match]="d" class="mb-3 block" />
+        }
+        @if (!(h.next && dayMatch() === h.next)) {
+          <h2 class="section-title" [class.!mt-0]="!dayMatch()">{{ 'home.nextMatch' | t }}</h2>
+        }
         @if (h.next) {
-          <app-rsvp-card [match]="h.next" (changed)="onRsvp($event)" />
+          <!-- On match day the big card above already shows when and where: just the replies here. -->
+          <app-rsvp-card [match]="h.next" [compact]="dayMatch() === h.next" (changed)="onRsvp($event)" />
         } @else {
           <div class="card card-pad text-center">
             <div class="text-4xl">🏟️</div>
@@ -122,6 +129,13 @@ export class HomePage implements OnInit {
   savedAt = signal<number | null>(null);
 
   firstName = computed(() => (this.auth.user()?.name || '').split(' ')[0]);
+  /** Match day: today's match after kick-off, or the next one when it kicks off today. */
+  dayMatch = computed(() => {
+    const h = this.home();
+    if (!h) return null;
+    if (h.today) return h.today;
+    return h.next && new Date(h.next.kickoff).toDateString() === new Date().toDateString() ? h.next : null;
+  });
   nothingToDo = computed(() => {
     const t = this.home()?.todo;
     return !!t && !t.rate.length && !t.disputes && !(t.needResult?.length) && this.polls.pendingVotes() === 0;

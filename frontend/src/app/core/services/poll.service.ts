@@ -56,6 +56,12 @@ export interface Poll {
   week?: string | null;
   /** When an open vote closes by itself. */
   closesAt?: string | null;
+  /** When the vote opened (votes only). */
+  opensAt?: string | null;
+  /** The dates the award covers. */
+  period?: { start: string; end: string; kind: 'week' | 'month' } | null;
+  /** Organizer only: why each player made the team (plain facts, never who rated what). */
+  why?: Record<string, { skills: string[]; goals: number; mvp: number; played: number; of: number; wins: number }>;
   /** May I vote, and how much does my vote count? */
   voter?: { canVote: boolean; weight: number; played: number; needed: number } | null;
   /** Organizer only: who voted and who still can, never for whom. */

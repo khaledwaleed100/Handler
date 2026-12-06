@@ -1,7 +1,8 @@
+import { nameTeams, teamTitle } from '../../core/team-names';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Position, PublicPlayer } from '../../core/models';
-import { TPipe } from '../../core/i18n/i18n.service';
+import { Position, PublicPlayer, TeamName } from '../../core/models';
+import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
 import { CharacterComponent } from './character.component';
@@ -26,11 +27,11 @@ interface Slot { id: string; side: Side }
     @if (showStrength() && hasNumbers() && !sharing()) {
       <div class="mb-3">
         <div class="mb-1.5 flex items-center justify-between text-xs font-bold">
-          <span style="color: var(--team-a)">{{ 'match.teamA' | t }} · {{ 'match.strength' | t: { n: strength().a } }}</span>
+          <span style="color: var(--team-a)">{{ sideName('a') }} · {{ 'match.strength' | t: { n: strength().a } }}</span>
           <span class="chip" [ngClass]="strength().balance >= 95 ? 'chip-primary' : strength().balance >= 88 ? 'chip-warn' : 'chip-danger'">
             {{ 'match.balance' | t: { n: strength().balance } }}
           </span>
-          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: strength().b } }} · {{ 'match.teamB' | t }}</span>
+          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: strength().b } }} · {{ sideName('b') }}</span>
         </div>
         <div class="flex h-2 overflow-hidden rounded-full" style="background: var(--bg-sunk)">
           <div class="h-full transition-all duration-500" style="background: var(--team-a)" [style.width.%]="strength().shareA"></div>
@@ -47,9 +48,9 @@ interface Slot { id: string; side: Side }
         <div class="pitch-box bottom"></div>
       </div>
       <div class="pitch-vs">{{ 'match.vs' | t }}</div>
-      <span class="pitch-label start-3 top-3" [style.background]="'color-mix(in srgb, var(--team-a) 80%, black)'">{{ 'match.teamA' | t }}</span>
+      <span class="pitch-label start-3 top-3" [style.background]="'color-mix(in srgb, var(--team-a) 80%, black)'">{{ sideName('a') }}</span>
       <span class="pitch-label bottom-3 end-3" [ngClass]="landscape() ? 'md:bottom-auto md:top-3' : ''"
-            [style.background]="'color-mix(in srgb, var(--team-b) 80%, black)'">{{ 'match.teamB' | t }}</span>
+            [style.background]="'color-mix(in srgb, var(--team-b) 80%, black)'">{{ sideName('b') }}</span>
 
       <div class="absolute inset-0 z-10 flex flex-col px-1 py-8" [ngClass]="landscape() ? 'md:flex-row md:px-10 md:py-4' : ''">
         <!-- Team A half: back line (GK + DEF) near its goal, front line (MID + FWD) near halfway -->
@@ -155,6 +156,7 @@ export class PitchComponent {
   private ui = inject(Ui);
   readonly el = inject(ElementRef<HTMLElement>);
 
+  private i18n = inject(I18n);
   teamA = input<string[]>([]);
   teamB = input<string[]>([]);
   bench = input<string[]>([]);
@@ -164,6 +166,11 @@ export class PitchComponent {
   showStrength = input(false);
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
+  /** Names sent with the match; without them (the organizer's draft) they're worked out here. */
+  teamNames = input<{ a: TeamName; b: TeamName } | null | undefined>(null);
+  private names = computed(() => this.teamNames() ?? nameTeams(
+    this.teamA().map(id => this.players()[id]).filter(Boolean), this.teamB().map(id => this.players()[id]).filter(Boolean)));
+  sideName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.names(), which);
 
   changed = output<{ teamA: string[]; teamB: string[] }>();
 

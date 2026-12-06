@@ -151,14 +151,17 @@ describe('A rating moves once per match', () => {
         await Player.updateOne({ _id: people.omar.playerId }, { $set: { overall: 66 } });
         const me = (await request(app).get('/api/me').set(auth('omar'))).body.player;
         expect(me.myLevel).toBe(5);
+        expect(Math.ceil(me.myTier / 3)).toBe(5);
         expect(me.level).toBeUndefined();
         // The organizer sees today's level, not the never-dropping one.
         expect((await member('omar')).level).toBe(3);
         expect((await member('omar')).myLevel).toBeUndefined();
+        expect((await member('omar')).myTier).toBeUndefined();
+        expect((await member('omar')).tier).toBe(9); // 66: Core, top step
         // Teammates see no level at all.
         const seen = [(await request(app).get(`/api/players/${people.omar.playerId}`).set(auth('seif'))).body.player,
             ...(await request(app).get('/api/players').set(auth('seif'))).body];
-        for (const p of seen) for (const field of ['level', 'myLevel', 'lockedLevel']) expect(p[field]).toBeUndefined();
+        for (const p of seen) for (const field of ['level', 'myLevel', 'lockedLevel', 'tier', 'myTier']) expect(p[field]).toBeUndefined();
     });
 });
 

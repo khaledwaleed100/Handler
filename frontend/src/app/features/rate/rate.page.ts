@@ -42,7 +42,7 @@ interface Answer {
       }
 
       @if (state() === 'finished') {
-        <div class="card card-pad mt-10 text-center pop">
+        <div class="card card-pad mt-10 text-center rise">
           <div class="text-5xl">🙌</div>
           <p class="mt-3 font-bold">{{ 'rate.done' | t }}</p>
           <a routerLink="/home" class="btn btn-primary btn-block mt-5">{{ 'nav.home' | t }}</a>

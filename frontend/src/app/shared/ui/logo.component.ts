@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 /**
  * The Handler's logo: a bold H, slanted forward like a sprint. Two forms:
  *  - mono:  the H alone (headers, small places)
- *  - badge: the H in a green circle with a gold ring (sign-in, app icon); `icon` is the same
+ *  - badge: the H on a green tile, like the app icon (sign-in); `icon` is the same
  */
 @Component({
   selector: 'app-logo',
@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   template: `
     <svg [attr.width]="size()" [attr.height]="size()" [attr.viewBox]="kind() === 'mono' ? '0 0 48 48' : '0 0 64 64'" aria-hidden="true">
       @if (kind() !== 'mono') {
-        <circle cx="32" cy="32" r="30" fill="#1f6a4b" stroke="var(--gold)" stroke-width="2.5" />
+        <rect width="64" height="64" rx="15" fill="#1f6a4b" />
       }
       <g [attr.transform]="place()">
         <path transform="skewX(-10) translate(4 0)" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z" [attr.fill]="kind() === 'mono' ? 'var(--logo-ink)' : '#f7f3e8'" />
@@ -24,5 +24,5 @@ export class LogoComponent {
   /** Pixels. */
   size = input(32);
   /** The H fills most of the circle. */
-  place = computed(() => (this.kind() === 'mono' ? '' : 'translate(11 11) scale(.875)'));
+  place = computed(() => (this.kind() === 'mono' ? '' : 'translate(9 9) scale(.95)'));
 }

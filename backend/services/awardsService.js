@@ -19,10 +19,12 @@ import PeerRating from '../models/PeerRating.js';
 import User from '../models/User.js';
 import { playedCounts, pickWinners, picksFor, POLL_CONFIG, TEAM_SIZE } from './pollService.js';
 import { tapToAttr, weekOf } from './ratingService.js';
+import { ATTRIBUTES } from '../models/Player.js';
 import { weekRange } from './summaryService.js';
 import { notifyEveryone, notifyPlayers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 import { publicPlayer } from './views.js';
+import { refreshBadges } from './badgeService.js';
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -207,7 +209,10 @@ export const runAwards = async (now = new Date()) => {
         await closeVote(poll, now);
         changed++;
     }
-    if (changed) broadcast('polls');
+    if (changed) {
+        broadcast('polls');
+        await refreshBadges(now).catch(err => console.error('Badges:', err.message));
+    }
     return changed;
 };
 
@@ -219,9 +224,54 @@ export const finishWeekIfDone = async (match, now = new Date()) => {
     const left = await Match.exists({ status: 'upcoming', kickoff: { $gte: start, $lt: end } });
     if (left) return null;
     const done = await finishWeek(week, now);
-    if (done.team || done.vote) broadcast('polls');
+    if (done.team || done.vote) {
+        broadcast('polls');
+        await refreshBadges(now).catch(err => console.error('Badges:', err.message));
+    }
     return done;
 };
+
+/**
+ * For the organizer: why each player made a team, in plain words. Skills teammates mostly rated
+ * above average (never who rated what), goals, Player of the Match, matches played and won.
+ */
+export const reasonsFor = async (poll) => {
+    const matches = await Match.find({ _id: { $in: poll.matchesIncluded } }).select('teamA teamB score stats mvp attendance ratingsFinalized').lean();
+    const ratings = await PeerRating.find({ match: { $in: matches.map(m => m._id) } }).select('ratee scores').lean();
+    const played = playedCounts(matches);
+    const out = {};
+    for (const id of (poll.winners || []).map(String)) {
+        const mine = ratings.filter(r => String(r.ratee) === id);
+        const skills = ATTRIBUTES.map(a => {
+            const v = mine.filter(r => r.scores?.[a]).map(r => tapToAttr(r.scores[a]));
+            return { skill: a, avg: v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0 };
+        }).filter(s => s.avg >= 71).sort((x, y) => y.avg - x.avg).slice(0, 3).map(s => s.skill);
+        const wins = matches.filter(m => {
+            const a = m.score?.a ?? 0; const b = m.score?.b ?? 0;
+            return (m.teamA.map(String).includes(id) && a > b) || (m.teamB.map(String).includes(id) && b > a);
+        }).length;
+        out[id] = {
+            skills,
+            goals: matches.reduce((n, m) => n + ((m.stats || []).find(s => String(s.player) === id)?.goals || 0), 0),
+            mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === id).length,
+            played: played.get(id) || 0,
+            of: matches.length,
+            wins
+        };
+    }
+    return out;
+};
+
+/** The period an award covers: a week (Saturday to Friday) or a month. */
+export const periodOf = (period) => {
+    if (!period) return null;
+    if (period.length === 7) { const r = monthRange(period); return { start: r.start, end: r.end, kind: 'month' }; }
+    const r = weekRange(period);
+    return { start: r.start, end: r.end, kind: 'week' };
+};
+
+/** Votes made with the old method (people voted for a Team of the Week). The app picks it now. */
+export const removeOldTeamVotes = async () => (await Poll.deleteMany({ type: 'team', auto: { $ne: true } })).deletedCount;
 
 /** On the Vote screen now: open votes, and results from the last 24 hours. Older ones are in History. */
 export const shownNow = (now = new Date()) => ({ $or: [{ isActive: true }, { closedAt: { $gte: new Date(+now - SHOWN_FOR) } }] });

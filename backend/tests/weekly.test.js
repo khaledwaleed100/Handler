@@ -274,3 +274,32 @@ describe('Organizer page in tabs', () => {
         expect((await request(app).get('/api/organizer/overview?part=today').set(auth('omar'))).status).toBe(403);
     });
 });
+
+describe('Award dates, reasons and the old Team of the Week votes', () => {
+    it('gives every award its dates, and the organizer (only) why each player made the team', async () => {
+        const { default: Poll } = await import('../models/Poll.js');
+        const team = await Poll.findOne({ type: 'team', auto: true });
+        const get = async (key) => {
+            const { body } = await request(app).get('/api/polls/history').set(auth(key));
+            const now = (await request(app).get('/api/polls').set(auth(key))).body;
+            return [...body.items, ...now].find(p => p._id === String(team._id));
+        };
+        const boss = await get('boss');
+        expect(new Date(boss.period.start).getUTCDay()).toBe(5); // Saturday 00:00 in Cairo is Friday evening UTC
+        expect(boss.period.kind).toBe('week');
+        const why = boss.why[team.winners[0]];
+        expect(why).toEqual(expect.objectContaining({ skills: expect.any(Array), played: expect.any(Number), wins: expect.any(Number) }));
+        expect(why.skills.length).toBeGreaterThan(0);
+        expect((await get('ali')).why).toBeUndefined();
+    });
+
+    it('deletes old Team of the Week results that people voted for, and keeps the app-picked ones', async () => {
+        const { default: Poll } = await import('../models/Poll.js');
+        const { removeOldTeamVotes } = await import('../services/awardsService.js');
+        await Poll.create({ createdBy: new mongoose.Types.ObjectId(), title: 'Team of the Week', type: 'team', isActive: false, closedAt: new Date() });
+        const kept = await Poll.countDocuments({ type: 'team', auto: true });
+        expect(await removeOldTeamVotes()).toBe(1);
+        expect(await Poll.countDocuments({ type: 'team' })).toBe(kept);
+        expect(await Poll.countDocuments({ type: 'weekly' })).toBeGreaterThan(0);
+    });
+});

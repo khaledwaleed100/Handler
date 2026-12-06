@@ -46,7 +46,13 @@ const CRESTS: { style: PlayerStyle; skill: string }[] = [
             <p class="mt-1 text-sm muted">{{ 'info.levels.text' | t }}</p>
             <div class="mt-3 grid grid-cols-5 gap-1 text-center text-xs font-bold">
               @for (n of [1, 2, 3, 4, 5]; track n) {
-                <div class="flex flex-col items-center gap-1"><app-character [style]="'rocket'" [size]="3.25" [level]="n" />{{ ('level.' + n) | t }}</div>
+                <div class="flex flex-col items-center gap-1"><app-character [style]="'rocket'" [size]="3.25" [tier]="n * 3 - 2" />{{ ('level.' + n) | t }}</div>
+              }
+            </div>
+            <!-- The three steps of one level. -->
+            <div class="mt-3 flex justify-center gap-5 text-center text-xs font-bold">
+              @for (s of [1, 2, 3]; track s) {
+                <div class="flex flex-col items-center gap-1"><app-character [style]="'playmaker'" [size]="3" [tier]="6 + s" />{{ ('level.3' | t) + ' ' + ['I', 'II', 'III'][s - 1] }}</div>
               }
             </div>
           }

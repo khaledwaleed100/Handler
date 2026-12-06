@@ -5,7 +5,7 @@ const SHOW_AT = 60; // px the circle must travel before letting go refreshes
 /**
  * Pull down from the top of the screen to refresh, like native apps:
  * `<div class="page" [pullToRefresh]="reload">` where `reload` returns a promise.
- * Touch only; the circle spins until the promise settles.
+ * Touch only; the football bounces until the promise settles.
  */
 @Directive({ selector: '[pullToRefresh]' })
 export class PullToRefreshDirective {
@@ -17,7 +17,10 @@ export class PullToRefreshDirective {
     const circle = document.createElement('div');
     circle.className = 'ptr';
     circle.setAttribute('aria-hidden', 'true');
-    circle.innerHTML = '<span class="ptr-arrow">↓</span>';
+    // A football: it rolls as you pull, and bounces while the page refreshes.
+    circle.innerHTML = '<svg class="ptr-ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">'
+      + '<circle cx="12" cy="12" r="9.2" /><path d="M12 7.6l3.1 2.3-1.2 3.6h-3.8l-1.2-3.6z" fill="currentColor" />'
+      + '<path d="M12 2.8v4.8M15.1 9.9l4.4-1.4M13.9 13.5l2.7 3.8M10.1 13.5l-2.7 3.8M8.9 9.9L4.5 8.5" /></svg>';
     document.body.appendChild(circle);
 
     let startY: number | null = null;

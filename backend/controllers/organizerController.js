@@ -309,6 +309,9 @@ export const getLeaders = async (req, res) => {
 };
 
 // @route GET /api/home  — everything the Home tab needs in one request
+/** How long after kick-off Home keeps showing the match (playing, then its result). */
+const TODAY_FOR = 14 * 3600 * 1000;
+
 export const home = async (req, res) => {
     await finalizeDueMatches();
     runDueJobs(); // in the background: reminders and emails must never slow a screen down
@@ -318,6 +321,8 @@ export const home = async (req, res) => {
 
     const next = await Match.findOne({ status: 'upcoming', kickoff: { $gt: new Date() } }).sort({ kickoff: 1 });
     if (next) await markSeen(next, req.player); // Home shows the next match, so it counts as seen.
+    // Match day, after kick-off: the match being played, or today's result (shown for 14 hours).
+    const today = await Match.findOne({ status: { $in: ['upcoming', 'completed'] }, kickoff: { $lte: new Date(), $gt: new Date(Date.now() - TODAY_FOR) } }).sort({ kickoff: -1 });
 
     const toRate = me ? await Match.find({
         status: 'completed',
@@ -348,6 +353,7 @@ export const home = async (req, res) => {
     res.json({
         groupName: settings.groupName,
         next: next ? await matchView(next, viewer) : null,
+        today: today ? await matchView(today, viewer) : null,
         todo
     });
 };

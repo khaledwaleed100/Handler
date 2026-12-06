@@ -10,9 +10,10 @@ import Match from '../models/Match.js';
 import PeerRating from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
+import { refreshBadges } from './badgeService.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, learnSkills,
-    levelOf, nextOverall, raterWeights, startSkills, styleOf, tapToAttr, weekOf
+    levelOf, levelOfTier, tierOf, nextOverall, raterWeights, startSkills, styleOf, tapToAttr, weekOf
 } from './ratingService.js';
 
 const emptyState = () => ({
@@ -200,8 +201,11 @@ export const recomputeStandings = async () => {
         let overall = anchor ? nextOverall(anchor.base, anchor.weekBase ?? anchor.base, target.overall) : target.overall;
         if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
         const year = new Date().getUTCFullYear();
-        const levelNow = levelOf(overall);
-        const bestLevel = { year, level: p.bestLevel?.year === year ? Math.max(p.bestLevel.level || 0, levelNow) : levelNow };
+        // Best tier this year (older records only have a level: they count from its first step).
+        const tierNow = tierOf(overall);
+        const before = p.bestLevel?.year === year ? Math.max(p.bestLevel.tier || 0, p.bestLevel.level ? (p.bestLevel.level - 1) * 3 + 1 : 0) : 0;
+        const bestTier = Math.max(before, tierNow);
+        const bestLevel = { year, level: Math.max(levelOfTier(bestTier), levelOf(overall)), tier: bestTier };
 
         // A locked player's rating isn't moved by matches, so their past lines stay as they were.
         if (anchor && !p.lockedLevel) {
@@ -251,6 +255,8 @@ export const recomputeStandings = async () => {
 
     await Player.bulkWrite(ops);
     if (history.length) await RatingHistory.bulkWrite(history);
+    // New badges (and their notifications) follow from the new numbers.
+    await refreshBadges().catch(err => console.error('Badges:', err.message));
 };
 
 /** On start: if the rating rules changed since the numbers were stored, recalculate everyone once. */
