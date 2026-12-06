@@ -23,13 +23,16 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
   imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <header class="mb-4 flex items-center gap-2">
-        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'nav.matches' | t }}</h1>
-        <app-info topic="matches" />
-        <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
-        @if (auth.isOrganizer()) {
-          <button class="btn btn-sm btn-primary" (click)="openCreate()"><app-icon name="plus" [size]="18" /> {{ 'match.newMatch' | t }}</button>
-        }
+      <header class="page-head">
+        <h1 class="page-title">{{ 'nav.matches' | t }}</h1>
+        <div class="head-actions">
+          <app-info topic="matches" />
+          <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
+          @if (auth.isOrganizer()) {
+            <!-- A round button, so the title keeps its room on a phone. -->
+            <button class="icon-btn btn-primary" (click)="openCreate()" [attr.aria-label]="'match.newMatch' | t" [title]="'match.newMatch' | t"><app-icon name="plus" /></button>
+          }
+        </div>
       </header>
 
       <div class="seg mb-4">
@@ -44,7 +47,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         @if (!l.matches.length) {
           <div class="card card-pad text-center muted">{{ 'match.none' | t }}</div>
         }
-        <div class="flex flex-col gap-3">
+        <div class="stagger flex flex-col gap-3">
           @for (m of l.matches; track m._id) {
             <a class="card card-pad flex items-center gap-4 rise" [routerLink]="['/matches', m._id]">
               <div class="flex w-14 shrink-0 flex-col items-center rounded-xl py-2" style="background: var(--bg-sunk)">

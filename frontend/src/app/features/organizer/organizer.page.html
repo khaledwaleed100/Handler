@@ -1,32 +1,50 @@
 <div class="page">
   <header class="page-head">
-    <h1 class="page-title">{{ 'org.title' | t }}</h1>
+    @if (section() !== 'hub') {
+      <button class="icon-btn" (click)="backToHub()" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></button>
+    }
+    <h1 class="page-title">{{ (section() === 'hub' ? 'org.title' : 'org.tab_' + section()) | t }}</h1>
     <div class="head-actions">
       <app-info topic="organizer" />
-      <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a>
+      @if (section() === 'hub') { <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a> }
     </div>
   </header>
 
-  <!-- Each tab loads its own part the first time it opens. -->
-  <div class="seg mb-4" role="tablist">
-    @for (t of tabs; track t) {
-      <button role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" (click)="openTab(t)">
-        {{ ('org.tab_' + t) | t }}
-        @if (t === 'inbox' && (counts().disputes || 0)) { <span class="tab-count">{{ counts().disputes }}</span> }
-      </button>
+  @if (section() === 'hub') {
+    <!-- The hub: what needs you, then one tile per area. Each opens its own screen; Back returns here. -->
+    @if (hub(); as h) {
+      @if (h.counts.missingResults || h.counts.disputes) {
+        <a class="card card-pad mb-3 flex items-center gap-3 rise" style="border-color: color-mix(in srgb, var(--gold) 45%, transparent)"
+           [routerLink]="h.counts.disputes ? '/organizer' : '/matches'" [queryParams]="h.counts.disputes ? { tab: 'inbox' } : { }">
+          <app-icon name="bell" class="gold" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-bold">{{ 'org.needsYou' | t }}</span>
+            <span class="block text-sm muted">
+              @if (h.counts.missingResults) { {{ 'org.missingResults' | t: { n: h.counts.missingResults } }} }
+              @if (h.counts.missingResults && h.counts.disputes) { · }
+              @if (h.counts.disputes) { {{ 'org.openRequests' | t: { n: h.counts.disputes } }} }
+            </span>
+          </span>
+          <app-icon name="chevron" class="muted" />
+        </a>
+      }
+      <div class="stagger grid grid-cols-2 gap-2">
+        @for (t of tiles(); track t.key) {
+          <a class="hub-tile" [routerLink]="t.link ?? '/organizer'" [queryParams]="t.link ? {} : { tab: t.key }">
+            <span class="flex items-center justify-between gap-2"><span class="text-sm font-bold muted">{{ ('org.tile_' + t.key) | t }}</span><app-icon [name]="t.icon" [size]="18" class="gold" /></span>
+            <span class="flex items-end gap-2">
+              <span class="display text-3xl">{{ t.value }}</span>
+              @if (t.badge) { <span class="status-chip live mb-1">{{ t.badge | t }}</span> }
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="grid grid-cols-2 gap-2">@for (n of [1, 2, 3, 4, 5, 6]; track n) { <div class="skeleton h-24 !rounded-[var(--radius)]"></div> }</div>
     }
-  </div>
-
-  @if (!loaded().has(tab())) {
-    <div class="skeleton mb-4 h-32 !rounded-[var(--radius)]"></div>
-    <app-skeleton kind="rows" [count]="6" />
-  } @else {
-    @switch (tab()) {
-
-      <!-- ── Today: last week's summary and the latest replies ── -->
-      @case ('today') {
+  } @else if (section() === 'summary') {
         <div class="mb-2 flex items-center gap-2">
-          <h2 class="section-title !my-0 flex-1">{{ 'org.summary' | t }}</h2>
+          <span class="flex-1"></span>
           <button class="icon-btn !h-9 !w-9" (click)="moveWeek(-1)" [attr.aria-label]="'org.prevWeek' | t"><app-icon name="back" [size]="18" /></button>
           <button class="icon-btn !h-9 !w-9" [disabled]="!canMoveForward()" (click)="moveWeek(1)" [attr.aria-label]="'org.nextWeek' | t"><app-icon name="chevron" [size]="18" /></button>
         </div>
@@ -93,7 +111,13 @@
           <div class="skeleton h-40 !rounded-[var(--radius)]"></div>
         }
 
-        <h2 class="section-title">{{ 'org.replies' | t }} @if (newReplies()) { <span class="chip chip-primary ms-1">{{ newReplies() }} {{ 'org.isNew' | t }}</span> }</h2>
+  } @else if (!loaded().has(part())) {
+    <div class="skeleton mb-4 h-32 !rounded-[var(--radius)]"></div>
+    <app-skeleton kind="rows" [count]="6" />
+  } @else {
+    @switch (section()) {
+      @case ('replies') {
+        
         <div class="card">
           @for (r of replies.items(); track r.matchId + r.playerId) {
             <a class="row-link !py-2.5" [class.divider]="!$first" [routerLink]="['/matches', r.matchId]">
@@ -113,7 +137,7 @@
           <app-pager [page]="replies.page()" [pages]="replies.pages()" (go)="replies.go($event)" />
         </div>
         <p class="hint">{{ 'org.repliesHint' | t }}</p>
-      }
+            }
 
       <!-- ── Players: most recently active first ── -->
       @case ('players') {

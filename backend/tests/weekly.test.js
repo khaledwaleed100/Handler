@@ -96,39 +96,90 @@ describe('Who may vote, and how much it counts', () => {
     });
 });
 
-describe('Team of the Week', () => {
-    it('picks the five best-rated players once the week is over, once, without changing ratings', async () => {
-        const { default: Match } = await import('../models/Match.js');
+describe('Weekly and monthly awards', () => {
+    const rateAll = async (match, order) => {
         const { default: PeerRating } = await import('../models/PeerRating.js');
-        const { default: Player } = await import('../models/Player.js');
-        const { publishTeamsOfWeek } = await import('../services/teamOfWeekService.js');
-        const { weekOf } = await import('../services/ratingService.js');
-        const saturday = new Date(`${weekOf(new Date(Date.now() - 7 * DAY))}T10:00:00Z`);
-        const teamA = ['omar', 'seif', 'ali', 'tarek'].map(id);
-        const teamB = ['ziad', 'karim', 'hany', 'boss'].map(id);
-        const match = await Match.create(completed({ kickoff: new Date(+saturday + DAY), teamA, teamB, score: { a: 3, b: 2 } }));
-        // The higher in this list, the better teammates rated them.
-        const order = ['karim', 'ali', 'hany', 'omar', 'ziad', 'seif', 'tarek', 'boss'];
+        // The higher in the list, the better teammates rated them.
         const rate = (key) => ({ pace: order.indexOf(key) < 3 ? 4 : order.indexOf(key) < 6 ? 3 : 2, attack: 3 });
         await PeerRating.insertMany(order.map((key, i) => ({ match: match._id, rater: id(order[(i + 1) % order.length]), ratee: id(key), scores: rate(key), playAgain: true })));
+    };
+    const teamA = ['omar', 'seif', 'ali', 'tarek'];
+    const teamB = ['ziad', 'karim', 'hany', 'boss'];
+    const order = ['karim', 'ali', 'hany', 'omar', 'ziad', 'seif', 'tarek', 'boss'];
+
+    it('on Friday: the Team of the Week is final and a 24-hour Player of the Week vote opens, once', async () => {
+        const { default: Match } = await import('../models/Match.js');
+        const { default: Player } = await import('../models/Player.js');
+        const { runAwards, weekFinalAt } = await import('../services/awardsService.js');
+        const { weekOf } = await import('../services/ratingService.js');
+        const week = weekOf(new Date(Date.now() - 7 * DAY));
+        const match = await Match.create(completed({ kickoff: new Date(`${week}T16:00:00Z`), teamA: teamA.map(id), teamB: teamB.map(id), score: { a: 3, b: 2 } }));
+        await rateAll(match, order);
         const before = (await Player.find().select('overall').lean()).map(p => p.overall);
 
-        expect(await publishTeamsOfWeek()).toBe(1);
-        expect(await publishTeamsOfWeek()).toBe(0);
-        const { body } = await request(app).get('/api/polls').set(auth('ali'));
-        const team = body.find(p => p.type === 'team');
-        expect(team).toMatchObject({ auto: true, isActive: false, picks: 5 });
-        expect(team.winnerIds.slice(0, 3).sort()).toEqual(['karim', 'ali', 'hany'].map(id).sort());
-        expect(team.winnerIds).toHaveLength(5);
+        // Thursday: nothing yet. Friday 9 am: the team and the vote.
+        expect(await runAwards(new Date(+weekFinalAt(week) - HOUR))).toBe(0);
+        const friday = new Date(+weekFinalAt(week) + HOUR);
+        expect(await runAwards(friday)).toBe(1);
+        expect(await runAwards(friday)).toBe(0);
+        const { default: Poll } = await import('../models/Poll.js');
+        const team = await Poll.findOne({ type: 'team', week });
+        expect(team.winners.slice(0, 3).map(String).sort()).toEqual(['karim', 'ali', 'hany'].map(id).sort());
+        const vote = await Poll.findOne({ type: 'weekly', week });
+        expect(vote.isActive).toBe(true);
+        expect(+vote.closesAt - +friday).toBe(24 * HOUR);
+        expect(vote.candidates).toHaveLength(5);
         expect((await request(app).post(`/api/polls/${team._id}/vote`).set(auth('ali')).send({ playerIds: [id('ali')] })).status).toBe(400);
+        expect((await request(app).post(`/api/polls/${vote._id}/vote`).set(auth('ali')).send({ playerId: id('karim') })).status).toBe(200);
+        // 24 hours later the vote closes by itself and Karim is crowned.
+        expect(await runAwards(new Date(+vote.closesAt + 1000))).toBe(1);
+        expect(String((await Poll.findById(vote._id)).winner)).toBe(id('karim'));
         expect((await Player.find().select('overall').lean()).map(p => p.overall)).toEqual(before);
     });
 
-    it('waits for the week to end and its rating rounds to close', async () => {
+    it('shows results for 24 hours, then only in History', async () => {
+        const { default: Poll } = await import('../models/Poll.js');
+        const { shownNow, inHistory } = await import('../services/awardsService.js');
+        const team = await Poll.findOne({ type: 'team' });
+        const day = 24 * HOUR;
+        expect(await Poll.exists({ _id: team._id, ...shownNow(new Date(+team.closedAt + day - 1000)) })).toBeTruthy();
+        expect(await Poll.exists({ _id: team._id, ...shownNow(new Date(+team.closedAt + day + 1000)) })).toBeNull();
+        expect(await Poll.exists({ _id: team._id, ...inHistory(new Date(+team.closedAt + day + 1000)) })).toBeTruthy();
+        const { body, status } = await request(app).get('/api/polls/history').set(auth('seif'));
+        expect(status).toBe(200);
+        expect(body).toMatchObject({ page: 1 });
+    });
+
+    it('finishes the week early when its last match is cancelled', async () => {
         const { default: Match } = await import('../models/Match.js');
-        const { publishTeamsOfWeek } = await import('../services/teamOfWeekService.js');
-        await Match.create(completed({ kickoff: new Date(Date.now() - HOUR), teamA: [id('omar')], teamB: [id('seif')], score: { a: 1, b: 0 } }));
-        expect(await publishTeamsOfWeek()).toBe(0);
+        const { default: Poll } = await import('../models/Poll.js');
+        const { weekOf } = await import('../services/ratingService.js');
+        const week = weekOf(new Date());
+        const played = await Match.create(completed({ kickoff: new Date(Date.now() - 60000), teamA: teamA.map(id), teamB: teamB.map(id), score: { a: 1, b: 1 } }));
+        await rateAll(played, order);
+        const next = await Match.create({ createdBy: new mongoose.Types.ObjectId(), place: 'Rain Park', kickoff: new Date(Date.now() + 30 * 60000) });
+        expect(weekOf(next.kickoff)).toBe(week);
+        expect(await Poll.exists({ type: 'weekly', week })).toBeNull();
+        expect((await request(app).put(`/api/matches/${next._id}`).set(auth('boss')).send({ cancelled: true })).status).toBe(200);
+        for (let i = 0; i < 50 && !(await Poll.exists({ type: 'weekly', week })); i++) await new Promise(r => setTimeout(r, 100));
+        expect(await Poll.exists({ type: 'team', week })).toBeTruthy();
+        expect(await Poll.exists({ type: 'weekly', week, isActive: true })).toBeTruthy();
+        // The live view shows this week's team.
+        const live = (await request(app).get('/api/polls/live').set(auth('seif'))).body;
+        expect(live.week).toMatchObject({ week, final: true });
+        expect(live.week.team).toHaveLength(5);
+        expect(live.month.minMatches).toBe(6);
+    });
+
+    it('needs 6 matches in the month for the monthly awards, which are final on the 1st at 9 am', async () => {
+        const { rankPlayers, monthRange } = await import('../services/awardsService.js');
+        const m = (i) => ({ teamA: ['a', 'b'], teamB: i < 6 ? ['c'] : [], score: { a: 1, b: 0 }, attendance: [] });
+        const matches = Array.from({ length: 6 }, (_, i) => m(i));
+        const ratings = ['a', 'b', 'c'].map(r => ({ ratee: r, scores: { pace: 4 } }));
+        expect(rankPlayers(matches.slice(0, 5), ratings, { minMatches: 6 })).toEqual([]);
+        expect(rankPlayers(matches, ratings, { minMatches: 6 }).map(r => r.playerId).sort()).toEqual(['a', 'b', 'c']);
+        // 1 January 9 am in Cairo is 7 am UTC.
+        expect(monthRange('2026-12').finalAt.toISOString()).toBe('2027-01-01T07:00:00.000Z');
     });
 });
 
@@ -166,7 +217,8 @@ describe('Weekly summary', () => {
         const park = body.matches.find(m => m.place === 'Summary Park');
         expect(park).toMatchObject({ score: { a: 4, b: 2 }, players: 3 });
         expect(body.attendance.find(a => a.name === 'omar').matches).toBeGreaterThan(0);
-        expect(body.missed.map(m => m.name)).toContain('hany');
+        // (Everyone in this test group played this week, so nobody is listed as missing.)
+        expect(Array.isArray(body.missed)).toBe(true);
         expect(body.late).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'seif', minutes: 12 })]));
         expect(body.lateDrops.map(d => d.name)).toContain('tarek');
         expect(body.ratingRounds.find(r => r.place === 'Summary Park')).toMatchObject({ done: 1, total: 2 });

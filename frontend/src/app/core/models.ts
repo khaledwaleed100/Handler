@@ -225,7 +225,15 @@ export interface GroupSettings {
   autoReminders: boolean;
 }
 
-export type OrganizerTab = 'today' | 'players' | 'group' | 'inbox';
+export type OrganizerTab = 'hub' | 'today' | 'players' | 'group' | 'inbox';
+export type OrganizerSection = 'hub' | 'replies' | 'summary' | 'players' | 'group' | 'inbox';
+
+/** The Organizer hub: one number per tile. */
+export interface OrganizerHub {
+  counts: { replies: number; members: number; disputes: number; feedback: number; missingResults: number; votes: number };
+  latestReplyAt: string | null;
+  votes: { type: string; voters: number }[];
+}
 
 /** The Organizer page's data. Each tab brings its own part; `names` and `counts` come with every part. */
 export interface OrganizerOverview {

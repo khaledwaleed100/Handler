@@ -1,3 +1,4 @@
+import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { LogoComponent } from '../../shared/ui/logo.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -21,9 +22,10 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent],
+  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, BackdropComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
+      <app-backdrop />
       <header class="mb-5">
         <div class="flex items-center gap-2">
           <app-logo kind="mono" [size]="30" />
@@ -63,7 +65,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         }
 
         <h2 class="section-title">{{ 'home.todo' | t }}</h2>
-        <div class="flex flex-col gap-2">
+        <div class="stagger flex flex-col gap-2">
           @for (r of h.todo.rate; track r.matchId) {
             <a class="card card-pad flex items-center gap-3 rise" [routerLink]="['/matches', r.matchId, 'rate']">
               <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)">⭐</span>

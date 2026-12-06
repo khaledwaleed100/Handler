@@ -81,11 +81,30 @@ const usageStats = async (players, users) => {
     };
 };
 
-// @route GET /api/organizer/overview?part=today|players|group|inbox
+/** The Organizer hub: one number per tile, and what needs the organizer now. */
+const hubCounts = async () => {
+    const now = new Date();
+    const [replies, members, disputes, feedback, missingResults, votes] = await Promise.all([
+        recentReplies(),
+        Player.countDocuments(),
+        Match.countDocuments({ 'attendance.dispute.state': 'pending' }),
+        Feedback.countDocuments(),
+        Match.countDocuments({ status: 'upcoming', kickoff: { $lte: now } }),
+        Poll.find({ isActive: true }).select('type votes').lean()
+    ]);
+    return {
+        counts: { replies: replies.length, members, disputes, feedback, missingResults, votes: votes.length },
+        latestReplyAt: replies[0]?.at ?? null,
+        votes: votes.map(v => ({ type: v.type, voters: new Set(v.votes.map(x => String(x.userId))).size }))
+    };
+};
+
+// @route GET /api/organizer/overview?part=hub|today|players|group|inbox
 // Each tab of the Organizer page asks only for its own part; with no part, everything comes back.
 export const overview = async (req, res) => {
     const part = req.query.part;
-    if (part && !['today', 'players', 'group', 'inbox'].includes(part)) throw httpError(400, 'Invalid part');
+    if (part && !['hub', 'today', 'players', 'group', 'inbox'].includes(part)) throw httpError(400, 'Invalid part');
+    if (part === 'hub') return res.json(await hubCounts());
     const want = (k) => !part || part === k;
     const needPlayers = want('players') || want('group');
     const [settings, players, names, feedback, disputeMatches, disputeCount] = await Promise.all([

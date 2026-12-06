@@ -14,7 +14,8 @@ import { rsvpLists } from './matchService.js';
 import { notifyUsers } from './pushService.js';
 
 export const ALERT_GAP_MS = 15 * 60 * 1000;
-const RECENT_MS = 7 * 24 * 3600 * 1000;
+/** The Replies list keeps the last day; older replies drop off by themselves. */
+const RECENT_MS = 24 * 3600 * 1000;
 const LABELS = { confirmed: 'In', waitlist: 'Waitlist', out: "Can't make it" };
 
 /** The organizer accounts and their player ids (their own replies aren't news to them). */
@@ -36,12 +37,13 @@ const firstNames = async (ids) => {
 /** Latest replies on matches that are coming up or recent, newest first. */
 export const recentReplies = async (limit = 200) => {
     const { playerIds } = await organizerIds();
-    const matches = await Match.find({ kickoff: { $gte: new Date(Date.now() - RECENT_MS) } })
+    const since = new Date(Date.now() - RECENT_MS);
+    const matches = await Match.find({ 'rsvps.at': { $gte: since } })
         .select('place kickoff capacity rsvps').lean();
     return matches
         .flatMap(m => {
             const waiting = new Set(rsvpLists(m).waitlist);
-            return ownReplies(m, playerIds).map(r => ({
+            return ownReplies(m, playerIds).filter(r => r.at >= since).map(r => ({
                 matchId: String(m._id), place: m.place, kickoff: m.kickoff, playerId: String(r.player),
                 status: waiting.has(String(r.player)) ? 'waitlist' : r.status,
                 from: r.from === 'confirmed' ? 'in' : r.from || null, // set when it's a changed answer

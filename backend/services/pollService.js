@@ -17,7 +17,7 @@ export const POLL_CONFIG = {
 export const TEAM_SIZE = 5;
 
 /** How many players one voter picks (and how many are crowned) in this kind of poll. */
-export const picksFor = (type) => (type === 'team' ? TEAM_SIZE : POLL_CONFIG[type]?.picks || 1);
+export const picksFor = (type) => (type === 'team' || type === 'teamMonth' ? TEAM_SIZE : POLL_CONFIG[type]?.picks || 1);
 
 /** Matches each player played in these matches (a no-show didn't play). */
 export const playedCounts = (matches) => {
@@ -167,6 +167,7 @@ export const serializePoll = (poll, viewerId, canManage = false, voter = null) =
         createdAt: poll.createdAt,
         auto: !!poll.auto,
         week: poll.week || null,
+        closesAt: poll.closesAt || null,
         // May this person vote, and how much does their vote count?
         voter: voter ? { canVote: voter.canVote, weight: voter.weight, played: voter.played, needed: voter.needed } : null,
         closedAt: poll.closedAt,

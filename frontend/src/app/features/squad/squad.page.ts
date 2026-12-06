@@ -45,7 +45,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
       @if (loading() && !players().length) {
         <app-skeleton kind="rows" [count]="6" />
       } @else {
-        <div class="card px-4">
+        <div class="stagger card px-4">
           @for (p of pager.items(); track p._id) {
             <a [routerLink]="['/squad', p._id]" class="block" [class.divider]="!$first">
               <app-player-card [player]="p" />

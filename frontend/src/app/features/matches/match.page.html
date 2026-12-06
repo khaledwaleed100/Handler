@@ -5,7 +5,8 @@
     <app-info topic="match" />
     @if (isOrg() && match(); as m) {
       @if (m.status === 'upcoming') {
-        <button class="icon-btn" (click)="cancelMatch()" [attr.aria-label]="'match.cancelMatch' | t"><app-icon name="x" /></button>
+        <!-- A clear button, also after kick-off (rain, not enough players…): players are told. -->
+        <button class="btn btn-sm btn-danger !px-3" (click)="cancelMatch()"><app-icon name="x" [size]="16" /> {{ 'match.cancelShort' | t }}</button>
       }
       <button class="icon-btn" (click)="deleteMatch()" [attr.aria-label]="'match.deleteMatch' | t"><app-icon name="trash" /></button>
     }

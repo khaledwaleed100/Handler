@@ -1,9 +1,18 @@
+import { PublicPlayer } from '../models';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type PollType = 'weekly' | 'monthly' | 'team';
+export type PollType = 'weekly' | 'monthly' | 'team' | 'teamMonth';
+
+/** This week's and this month's teams so far (worked out live from teammates' ratings). */
+export interface LiveAwards {
+  week: { week: string; matches: number; final: boolean; team: PublicPlayer[] };
+  month: { month: string; matches: number; minMatches: number; final: boolean; team: PublicPlayer[] };
+}
+
+export interface PollHistory { items: Poll[]; page: number; pages: number }
 
 export interface PollCandidate {
   _id: string;
@@ -41,8 +50,12 @@ export interface Poll {
   /** Crowned players, best first (five for Team of the Week). */
   winnerIds: string[];
   candidates: PollCandidate[];
-  /** Team of the Week, picked by the app from teammates' ratings (no voting). */
+  /** Team of the Week/Month, picked by the app from teammates' ratings (no voting). */
   auto?: boolean;
+  /** The period: a week's Saturday ("2026-12-05") or a month ("2026-12"). */
+  week?: string | null;
+  /** When an open vote closes by itself. */
+  closesAt?: string | null;
   /** May I vote, and how much does my vote count? */
   voter?: { canVote: boolean; weight: number; played: number; needed: number } | null;
   /** Organizer only: who voted and who still can, never for whom. */
@@ -113,6 +126,17 @@ export class PollService {
       .finally(() => { this.inflight = null; });
 
     return this.inflight;
+  }
+
+  /** This week's and this month's teams so far. */
+  readonly live = signal<LiveAwards | null>(null);
+  refreshLive(): Promise<void> {
+    return firstValueFrom(this.http.get<LiveAwards>(`${this.api}/live`)).then(l => this.live.set(l));
+  }
+
+  /** Finished votes and teams older than a day, a page at a time. */
+  history(page = 1): Promise<PollHistory> {
+    return firstValueFrom(this.http.get<PollHistory>(`${this.api}/history`, { params: { page } }));
   }
 
   getStatus(): Promise<PollStatus> {

@@ -31,7 +31,8 @@ const payload = ({ title, body, url = '/' }) => JSON.stringify({
         title,
         body,
         icon: '/assets/icons/icon-192x192.png',
-        badge: '/assets/icons/icon-96x96.png',
+        // The small icon in the status bar: phones draw only its shape, so it's a white H on nothing.
+        badge: '/assets/icons/badge-96x96.png',
         data: { onActionClick: { default: { operation: 'navigateLastFocusedOrOpen', url } } }
     }
 });

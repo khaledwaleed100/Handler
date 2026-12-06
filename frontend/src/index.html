@@ -52,21 +52,16 @@
 <body>
   <app-root></app-root>
   <div id="splash" role="status" aria-live="polite">
-    <!-- The club badge, empty at first; it fills from the bottom like a rising tide. -->
+    <!-- The logo, empty at first; it fills with green from the bottom like a rising tide. -->
     <svg id="splash-logo" viewBox="0 0 256 256" aria-hidden="true">
       <defs>
-        <linearGradient id="splash-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6a4b"/><stop offset="1" stop-color="#13201c"/></linearGradient>
+        <linearGradient id="splash-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9e6a"/><stop offset="1" stop-color="#1f6a4b"/></linearGradient>
         <clipPath id="splash-wave"><path id="splash-wave-path" transform="translate(0 270)" d="M0 0q32 -16 64 0t64 0t64 0t64 0t64 0t64 0V320H0Z"/></clipPath>
       </defs>
-      <g class="empty"><circle cx="128" cy="128" r="120"/><g transform="translate(64 64) scale(2.667) skewX(-10) translate(4 0)" stroke-width="1.5"><path d="M8 7h8v14.5h16V7h8v34h-8V26.5H16V41H8Z"/></g></g>
+      <g class="empty"><circle cx="128" cy="128" r="120"/><path transform="translate(44 44) scale(3.5) skewX(-10) translate(4 0)" stroke-width="1.2" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z"/></g>
       <g id="splash-colour">
-        <circle id="splash-tile" cx="128" cy="128" r="120" fill="#13201c" stroke="#d4ad55" stroke-width="10"/>
-        <circle cx="128" cy="128" r="92" fill="none" stroke="#d4ad55" stroke-opacity=".45" stroke-width="3"/>
-        <g transform="translate(64 64) scale(2.667)"><g transform="skewX(-10) translate(4 0)">
-          <rect x="8" y="7" width="8" height="34" rx="1" fill="#f2ecdc"/><rect x="32" y="7" width="8" height="34" rx="1" fill="#f2ecdc"/>
-          <rect x="16" y="21.5" width="16" height="5" fill="#f2ecdc"/>
-          <circle cx="24" cy="24" r="7.5" fill="#13201c" stroke="#d4ad55" stroke-width="3"/><circle cx="24" cy="24" r="1.8" fill="#d4ad55"/>
-        </g></g>
+        <circle id="splash-tile" cx="128" cy="128" r="120" fill="#2f9e6a" stroke="#d4ad55" stroke-width="10"/>
+        <path transform="translate(44 44) scale(3.5) skewX(-10) translate(4 0)" d="M8 7h9v14h14V7h9v34h-9V27H17v14H8Z" fill="#f7f3e8"/>
       </g>
     </svg>
     <div id="splash-pct">0%</div>

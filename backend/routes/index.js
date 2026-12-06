@@ -78,6 +78,8 @@ router.post('/matches/:id/ratings', matches.submitRatings);
 
 router.get('/polls', pollLimiter, polls.getPolls);
 router.get('/polls/status', pollLimiter, polls.getPollStatus);
+router.get('/polls/history', pollLimiter, polls.getHistory);
+router.get('/polls/live', pollLimiter, polls.getLive);
 router.post('/polls/:id/vote', pollLimiter, polls.voteOnPoll);
 
 // ── Organizer ───────────────────────────────────────────

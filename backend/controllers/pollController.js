@@ -1,6 +1,7 @@
 import Poll from '../models/Poll.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
+import { closeVote, inHistory, liveAwards, shownNow, SHOWN_FOR } from '../services/awardsService.js';
 import { httpError } from '../utils/httpError.js';
 import { isId } from '../utils/validate.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
@@ -10,7 +11,6 @@ import {
 } from '../services/pollService.js';
 
 const CANDIDATE_FIELDS = 'name position avatarUrl overall';
-const RECENTLY_CLOSED_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 const FORCE_MIN_MATCHES = 1;
 
 /** Matches played by each player in the matches a poll covers. */
@@ -83,6 +83,7 @@ export const generatePoll = async (req, res) => {
         createdBy: req.user._id,
         title: cfg.title,
         type,
+        closesAt: new Date(Date.now() + SHOWN_FOR),
         candidates: ranked.map(r => r.playerId),
         candidateStats: ranked,
         matchesIncluded: matches.map(m => m._id)
@@ -90,7 +91,7 @@ export const generatePoll = async (req, res) => {
 
     notifyEveryone({
         title: `${cfg.title} 🏆`,
-        body: cfg.picks > 1 ? `Voting is open. Pick your best ${cfg.picks}.` : 'Voting is open. Pick your favourite.',
+        body: 'The vote is open for 24 hours.',
         url: '/vote'
     }, req.user._id).catch(() => {});
     res.status(201).json(await loadSerialized(poll._id, req));
@@ -98,14 +99,31 @@ export const generatePoll = async (req, res) => {
 
 // @route GET /api/polls  — open polls plus recently closed ones
 export const getPolls = async (req, res) => {
-    const since = new Date(Date.now() - RECENTLY_CLOSED_WINDOW_MS);
-    const polls = await Poll.find({ $or: [{ isActive: true }, { closedAt: { $gte: since } }] })
+    // Open votes and results from the last 24 hours; older ones are in History.
+    const polls = await Poll.find(shownNow())
         .populate('candidates', CANDIDATE_FIELDS)
-        .sort({ isActive: -1, createdAt: -1 })
-        .limit(60);
+        .sort({ isActive: -1, closedAt: -1, createdAt: -1 })
+        .limit(20);
 
     res.set('Cache-Control', 'no-cache');
     res.json(await Promise.all(polls.map(p => serialize(p, req))));
+};
+
+const HISTORY_PAGE = 10;
+
+// @route GET /api/polls/history?page=1  — finished votes and teams older than a day, newest first
+export const getHistory = async (req, res) => {
+    const filter = inHistory();
+    const pages = Math.max(1, Math.ceil((await Poll.countDocuments(filter)) / HISTORY_PAGE));
+    const page = Math.min(pages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+    const polls = await Poll.find(filter).populate('candidates', CANDIDATE_FIELDS)
+        .sort({ closedAt: -1, _id: -1 }).skip((page - 1) * HISTORY_PAGE).limit(HISTORY_PAGE);
+    res.json({ items: polls.map(p => serializePoll(p, req.user._id, isOrganizer(req))), page, pages });
+};
+
+// @route GET /api/polls/live  — this week's and this month's teams so far
+export const getLive = async (req, res) => {
+    res.json(await liveAwards());
 };
 
 // @route POST /api/polls/:id/vote  { playerId } or { playerIds: [...] }
@@ -152,20 +170,6 @@ export const closePoll = async (req, res) => {
     if (!poll.isActive) throw httpError(400, 'Poll is already closed');
     if (poll.auto) throw httpError(400, 'Team of the Week is picked by the app');
 
-    poll.isActive = false;
-    poll.closedAt = new Date();
-    const picks = picksFor(poll.type);
-    poll.winners = pickWinners(poll, picks);
-    poll.winner = poll.winners[0] ?? null;
-    await poll.save();
-
-    // Congratulate the winners on their phone and by email.
-    if (poll.winners.length) {
-        notifyPlayers(poll.winners.map(String), {
-            title: picks > 1 ? `You're in the ${poll.title} ⭐` : `You're the ${poll.title} 🏆`,
-            body: 'Congratulations! Your teammates voted for you. Tap to see your card.',
-            url: '/vote'
-        }, { email: true }).catch(() => {});
-    }
+    await closeVote(poll);
     res.json(await loadSerialized(poll._id, req));
 };

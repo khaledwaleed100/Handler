@@ -275,6 +275,39 @@
 
   @media screen { .off-page { display: none; } }
 
+  .hub-tile { @apply flex min-h-[6rem] flex-col justify-between gap-2 p-3.5; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .12s var(--ease-out); }
+  .hub-tile:active { transform: scale(.97); }
+
+  /* Small status pill: one line, text in the middle. */
+  .status-chip { @apply inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-black uppercase leading-none tracking-wider; background: rgba(255,255,255,.16); color: #f2ecdc; }
+  .status-chip.live { background: rgba(92,201,150,.22); color: #8be0b6; }
+  .card .status-chip { background: var(--bg-sunk); color: var(--text-muted); }
+  .card .status-chip.live { background: var(--primary-soft); color: var(--primary-strong); }
+
+  /* Faint footballs and crests drifting behind Home, Vote and Awards. */
+  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--text); }
+  .backdrop > * { position: absolute; opacity: .06; }
+  .dark .backdrop > * { opacity: .07; }
+  .bd-ball { width: 4.5rem; height: 4.5rem; }
+  .bd-a { top: 14%; inset-inline-end: 6%; animation: bd-drift 22s linear infinite; }
+  .bd-b { top: 42%; inset-inline-start: -1.5rem; animation: bd-float 26s ease-in-out infinite; }
+  .bd-c { top: 70%; inset-inline-end: 18%; width: 3rem; height: 3rem; animation: bd-drift 30s linear infinite reverse; }
+  .bd-d { top: 86%; inset-inline-start: 12%; animation: bd-float 34s ease-in-out infinite reverse; }
+  .bd-e { top: 4%; inset-inline-start: 30%; width: 2.5rem; height: 2.5rem; animation: bd-drift 40s linear infinite; }
+  @keyframes bd-drift { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-2.5rem, 3rem) rotate(180deg); } 100% { transform: translate(0, 0) rotate(360deg); } }
+  @keyframes bd-float { 0%, 100% { transform: translate(0, 0) rotate(-8deg); } 50% { transform: translate(1.5rem, -2.5rem) rotate(8deg); } }
+  @media (prefers-reduced-motion: reduce) { .backdrop > * { animation: none !important; } }
+
+  /* Lists slide in one after another. */
+  .stagger > * { animation: rise-in .45s var(--ease-out) both; }
+  .stagger > *:nth-child(2) { animation-delay: .06s; }
+  .stagger > *:nth-child(3) { animation-delay: .12s; }
+  .stagger > *:nth-child(4) { animation-delay: .18s; }
+  .stagger > *:nth-child(5) { animation-delay: .24s; }
+  .stagger > *:nth-child(n+6) { animation-delay: .3s; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .stagger > * { animation: none; } }
+
   /* Bottom sheet (phones) / centered dialog (desktop). */
   .sheet-backdrop {
     @apply fixed inset-0 z-50 flex items-end justify-center sm:items-center;

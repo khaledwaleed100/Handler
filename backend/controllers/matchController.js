@@ -12,6 +12,7 @@ import {
     checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
+import { finishWeekIfDone } from '../services/awardsService.js';
 import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js';
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
@@ -203,6 +204,7 @@ export const updateMatch = async (req, res) => {
         }, { email: true }).catch(() => {});
     }
     await match.save();
+    if (match.status === 'cancelled') alertOrganizer(finishWeekIfDone(match));
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));

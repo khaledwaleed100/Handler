@@ -1,8 +1,10 @@
+import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Poll, PollCandidate, PollService, PollStatus, PollType } from '../../core/services/poll.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -28,9 +30,10 @@ import { LiveService } from '../../core/services/live.service';
 @Component({
   selector: 'app-polls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent],
+  imports: [NgClass, NgTemplateOutlet, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent, BackdropComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
+      <app-backdrop />
       <header class="mb-4 flex items-start gap-2">
         <div class="min-w-0 flex-1">
           <h1 class="page-title">{{ 'poll.title' | t }}</h1>
@@ -43,29 +46,62 @@ import { LiveService } from '../../core/services/live.service';
         <p class="card card-pad mb-4 text-sm">⚡ {{ 'poll.waking' | t }}</p>
       }
 
-      <!-- Organizer: start a poll -->
-      @if (auth.isOrganizer() && status(); as s) {
-        <div class="mb-5 grid grid-cols-2 gap-2">
-          @for (type of types; track type) {
-            @let st = s[type];
-            <div class="card card-pad">
-              <div class="text-sm font-black">{{ ('poll.' + type) | t }}</div>
-              <div class="progress my-2"><div [style.width.%]="(st.completed / st.required) * 100"></div></div>
-              <div class="mb-2 text-xs muted">{{ 'poll.progress' | t: { done: st.completed, need: st.required } }}</div>
-              @if (st.canGenerate) {
-                <button class="btn btn-sm btn-primary btn-block" [disabled]="busy()" (click)="start(type, false)">{{ 'poll.start' | t: { type: '' } }}</button>
-              } @else if (st.canForce) {
-                <button class="btn btn-sm btn-ghost btn-block" [disabled]="busy()" (click)="start(type, true)">{{ 'poll.startEarly' | t }}</button>
-              }
-            </div>
+      <div class="seg mb-4" role="tablist">
+        <button role="tab" [class.on]="view() === 'now'" [attr.aria-selected]="view() === 'now'" (click)="view.set('now')">{{ 'poll.tabNow' | t }}</button>
+        <button role="tab" [class.on]="view() === 'history'" [attr.aria-selected]="view() === 'history'" (click)="openHistory()">{{ 'poll.tabHistory' | t }}</button>
+      </div>
+
+      @if (view() === 'history') {
+        <!-- History: finished votes and teams, by month. Tap one to see who won. -->
+        <div class="stagger flex flex-col gap-4">
+          @for (group of historyGroups(); track group.month) {
+            <section>
+              <h2 class="section-title !mt-0">{{ group.month }}</h2>
+              <div class="card">
+                @for (h of group.items; track h._id) {
+                  <button class="row-link w-full text-start" [class.divider]="!$first" (click)="openRow.set(openRow() === h._id ? null : h._id)" [attr.aria-expanded]="openRow() === h._id">
+                    <app-icon [name]="h.picks > 1 ? 'shirt' : 'trophy'" class="gold" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-bold">{{ titleOf(h) }}</span>
+                      <span class="block truncate text-xs muted">{{ periodLabel(h) }}</span>
+                    </span>
+                    <span class="max-w-[45%] truncate text-sm font-bold gold">{{ winnerLine(h) }}</span>
+                    <app-icon name="chevron" class="muted transition-transform" [class.rotate-90]="openRow() === h._id" />
+                  </button>
+                  @if (openRow() === h._id) {
+                    <div class="px-4 pb-4 rise">
+                      <div class="flex flex-wrap justify-center gap-3">
+                        @for (w of winnersOf(h); track w._id) {
+                          <div class="flex w-16 flex-col items-center gap-1 text-center">
+                            <app-avatar [url]="w.avatarUrl" [name]="w.name" [size]="3" />
+                            <span class="w-full truncate text-xs font-bold">{{ w.name }}</span>
+                          </div>
+                        }
+                      </div>
+                      <button class="btn btn-sm btn-soft btn-block mt-3" (click)="shareText(h)"><app-icon name="share" [size]="16" /> {{ 'poll.shareText' | t }}</button>
+                    </div>
+                  }
+                }
+              </div>
+            </section>
+          } @empty {
+            @if (historyLoaded()) { <p class="card card-pad text-center text-sm muted">{{ 'poll.noHistory' | t }}</p> }
+            @else { <app-skeleton kind="rows" [count]="5" /> }
           }
         </div>
-      }
+        <app-pager [page]="historyPage()" [pages]="historyPages()" (go)="loadHistory($event)" />
+      } @else {
 
+      <!-- This week's team so far, until it's final on Friday -->
+      @if (polls.live()?.week; as w) {
+        @if (!w.final && w.team.length) {
+          <ng-container [ngTemplateOutlet]="liveTeam" [ngTemplateOutletContext]="{ title: 'poll.liveTeam', note: ('poll.afterMatches' | t: { n: w.matches }), team: w.team }" />
+        }
+      }
       @if (!polls.loaded()) {
         <div class="skeleton mb-3 h-28 !rounded-3xl"></div>
         <app-skeleton kind="rows" [count]="5" />
-      } @else if (!polls.polls().length) {
+      } @else if (!polls.polls().length && !polls.live()?.week?.team?.length) {
         <div class="card card-pad text-center">
           <div class="text-5xl">🗳️</div>
           <p class="mt-2 font-bold">{{ 'poll.none' | t }}</p>
@@ -78,11 +114,10 @@ import { LiveService } from '../../core/services/live.service';
           <div class="relative mb-3 overflow-hidden rounded-3xl p-5 text-white shadow-xl"
                [style.background]="poll.isActive ? 'linear-gradient(150deg, #1f6a4b, #0f2a20)' : 'linear-gradient(150deg, #2a3a34, #151d1a)'" style="border: 1px solid rgba(212,173,85,.4)">
             <app-icon class="pointer-events-none absolute -end-3 -top-3 opacity-15" name="trophy" [size]="120" [stroke]="1.2" />
-            <span class="relative rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider">
-              {{ (poll.isActive ? 'poll.live' : 'poll.closed') | t }}
-            </span>
+            <span class="status-chip relative" [class.live]="poll.isActive">{{ chipOf(poll) | t }}</span>
+            @if (poll.isActive && poll.closesAt) { <span class="relative ms-2 text-xs font-semibold opacity-80">{{ 'poll.closesIn' | t: { t: i18n.duration(closesIn(poll)) } }}</span> }
             <h2 class="display relative mt-2 text-3xl uppercase">{{ ('poll.' + poll.type) | t }}</h2>
-            <p class="relative text-xs font-semibold opacity-90">{{ poll.auto ? ('poll.autoPicked' | t) : ('poll.votes' | t: { n: poll.totalVotes }) }}</p>
+            <p class="relative text-xs font-semibold opacity-90">{{ periodLabel(poll) }} · {{ poll.auto ? ('poll.autoPicked' | t) : ('poll.votes' | t: { n: poll.totalVotes }) }}</p>
           </div>
 
           @let winners = winnersOf(poll);
@@ -199,7 +234,36 @@ import { LiveService } from '../../core/services/live.service';
         </article>
       }
       <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
+
+      @if (polls.live()?.month; as mo) {
+        @if (!mo.final) {
+          <ng-container [ngTemplateOutlet]="liveTeam" [ngTemplateOutletContext]="{ title: 'poll.liveTeamMonth', note: ('poll.afterMatchesMonth' | t: { n: mo.matches, min: mo.minMatches }), team: mo.team }" />
+        }
+      }
+      }
     </div>
+
+    <ng-template #liveTeam let-title="title" let-note="note" let-team="team">
+      <article class="card card-pad mb-6 rise">
+        <div class="flex items-center gap-2">
+          <h2 class="min-w-0 flex-1 font-black">{{ title | t }}</h2>
+          <span class="status-chip live">{{ 'poll.liveChip' | t }}</span>
+        </div>
+        <p class="text-xs muted">{{ note }}</p>
+        @if (team.length) {
+          <div class="mt-3 flex flex-wrap gap-3">
+            @for (p of team; track p._id) {
+              <a class="flex w-16 flex-col items-center gap-1 text-center" [routerLink]="['/squad', p._id]">
+                <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="3" />
+                <span class="w-full truncate text-xs font-bold">{{ p.name }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="mt-2 text-sm muted">{{ 'poll.notYet' | t }}</p>
+        }
+      </article>
+    </ng-template>
 
     <!-- Confirm bar, above the tab bar, in thumb reach -->
     @if (picked(); as p) {
@@ -221,11 +285,25 @@ export class PollsComponent implements OnInit, OnDestroy {
   polls = inject(PollService);
   auth = inject(AuthService);
   private ui = inject(Ui);
-  private i18n = inject(I18n);
+  i18n = inject(I18n);
   private api = inject(Api);
 
   /** Team of the Week isn't voted: the app picks it. */
-  readonly types: PollType[] = ['weekly', 'monthly'];
+  view = signal<'now' | 'history'>('now');
+  private history = signal<Poll[]>([]);
+  historyLoaded = signal(false);
+  historyPage = signal(1);
+  historyPages = signal(1);
+  openRow = signal<string | null>(null);
+  /** History by month of the result, newest first. */
+  historyGroups = computed(() => {
+    const groups = new Map<string, Poll[]>();
+    for (const h of this.history()) {
+      const month = this.i18n.date(h.closedAt || h.createdAt, { month: 'long', year: 'numeric' });
+      groups.set(month, [...(groups.get(month) ?? []), h]);
+    }
+    return [...groups].map(([month, items]) => ({ month, items }));
+  });
   readonly publicName = publicName;
   status = signal<PollStatus | null>(null);
   /** The ballot being built: one player, or up to `max` for Team of the Week. */
@@ -262,7 +340,7 @@ export class PollsComponent implements OnInit, OnDestroy {
       untracked(() => this.pager.showIndex(this.polls.polls().findIndex(p => p._id === id)));
       setTimeout(() => document.getElementById('poll-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
     });
-    inject(LiveService).on(['polls'], () => this.polls.refresh().catch(() => {}));
+    inject(LiveService).on(['polls', 'matches'], () => { this.polls.refresh().catch(() => {}); this.polls.refreshLive().catch(() => {}); if (this.historyLoaded()) this.loadHistory(this.historyPage()); });
     // Confetti the first time this phone sees a poll's winners (bigger if you're one of them).
     effect(() => {
       const fresh = this.polls.polls().filter(p => !p.isActive && p.winnerIds.length && !celebrated().includes(p._id));
@@ -279,7 +357,7 @@ export class PollsComponent implements OnInit, OnDestroy {
     this.polls.refresh().catch(err => this.ui.error(err));
     this.polls.startLive();
     this.links.load();
-    if (this.auth.isOrganizer()) this.loadStatus();
+    this.polls.refreshLive().catch(() => {});
     this.api.settings().then(s => this.groupName.set(s.groupName)).catch(() => {});
   }
 
@@ -298,6 +376,42 @@ export class PollsComponent implements OnInit, OnDestroy {
   /** Crowned players in winning order. */
   winnersOf = (poll: Poll) => poll.winnerIds.map(id => poll.candidates.find(c => c._id === id)).filter((c): c is PollCandidate => !!c);
   titleOf = (poll: Poll) => this.i18n.t('poll.' + poll.type);
+  /** "Week of 5 Dec" or "December 2026". */
+  periodLabel = (poll: Poll) => {
+    const p = poll.week;
+    if (p && p.length === 7) return this.i18n.date(`${p}-01T12:00:00`, { month: 'long', year: 'numeric' });
+    if (p) return this.i18n.t('poll.weekOf', { d: this.i18n.date(`${p}T12:00:00`, { day: 'numeric', month: 'short' }) });
+    return this.i18n.date(poll.closedAt || poll.createdAt, { day: 'numeric', month: 'short' });
+  };
+  /** Open vote, a team picked by the app, or a vote with its winner. */
+  chipOf = (poll: Poll) => (poll.isActive ? 'poll.openChip' : poll.auto ? 'poll.finalChip' : 'poll.winnerChip');
+  closesIn = (poll: Poll) => Math.max(0, new Date(poll.closesAt!).getTime() - Date.now());
+  winnerLine = (poll: Poll) => this.winnersOf(poll).map(w => w.name.split(' ')[0]).join(', ') || '–';
+
+  async openHistory() {
+    this.view.set('history');
+    if (!this.historyLoaded()) await this.loadHistory(1);
+  }
+
+  async loadHistory(page: number) {
+    try {
+      const h = await this.polls.history(page);
+      this.history.set(h.items);
+      this.historyPage.set(h.page);
+      this.historyPages.set(h.pages);
+      this.historyLoaded.set(true);
+      this.openRow.set(null);
+    } catch (err) { this.ui.error(err); }
+  }
+
+  /** Shares an older result again, as a message. */
+  shareText(poll: Poll) {
+    const winners = this.winnersOf(poll);
+    const title = `${this.titleOf(poll)} · ${this.periodLabel(poll)}`;
+    this.ui.share(poll.picks === 1
+      ? this.i18n.t('poll.congratsText', { name: publicName(winners[0]), title })
+      : this.i18n.t('poll.teamText', { title, names: winners.map(publicName).join(', ') }));
+  }
 
   pick(poll: Poll, c: PollCandidate) {
     if (!this.canVote(poll)) return;
@@ -347,7 +461,6 @@ export class PollsComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     try {
       await this.polls.generate(type, force);
-      await this.loadStatus();
     } catch (err) {
       this.ui.error(err);
     } finally {
@@ -360,7 +473,6 @@ export class PollsComponent implements OnInit, OnDestroy {
     try {
       await this.polls.close(poll._id); // the winners' confetti comes from the check in the constructor
       this.closingId.set(null);
-      await this.loadStatus();
     } catch (err) {
       this.ui.error(err);
     } finally {
@@ -374,6 +486,7 @@ export class PollsComponent implements OnInit, OnDestroy {
 const LOOKS: Record<PollType, { background: string; border: string; accent: string; emblem: string }> = {
   weekly: { background: 'radial-gradient(120% 80% at 50% 0%, #1f6a4b 0%, #13201c 50%, #0b1110 100%)', border: '2px solid rgba(212,173,85,.55)', accent: '#d4ad55', emblem: '' },
   monthly: { background: 'radial-gradient(130% 90% at 50% 0%, #8a6a17 0%, #231a06 45%, #060503 100%)', border: '3px double #e9c35a', accent: '#f6d77c', emblem: '👑' },
+  teamMonth: { background: 'radial-gradient(130% 90% at 50% 0%, #6b5214 0%, #1d2a15 45%, #0b1110 100%)', border: '3px double #d4ad55', accent: '#e6c77a', emblem: '' },
   team: { background: 'repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 28px, transparent 28px 56px), linear-gradient(180deg, #1f6a4b, #0f2a20)', border: '2px solid rgba(212,173,85,.55)', accent: '#d4ad55', emblem: '' }
 };
 

@@ -20,22 +20,27 @@ const candidateStatSchema = new mongoose.Schema({
 const pollSchema = new mongoose.Schema({
     createdBy: { type: ObjectId, ref: 'User', required: true },
     title: { type: String, required: true },
-    type: { type: String, enum: ['weekly', 'monthly', 'team'], required: true },
+    type: { type: String, enum: ['weekly', 'monthly', 'team', 'teamMonth'], required: true },
     candidates: [{ type: ObjectId, ref: 'Player' }],
     candidateStats: [candidateStatSchema],
     votes: [voteSchema],
     isActive: { type: Boolean, default: true },
+    // Votes close by themselves at this moment (24 hours after opening).
+    closesAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
     winner: { type: ObjectId, ref: 'Player', default: null },
     // Everyone crowned, best first: one player for Player of the Week/Month, five for Team of the Week.
     winners: [{ type: ObjectId, ref: 'Player' }],
     matchesIncluded: [{ type: ObjectId, ref: 'Match' }],
-    // Team of the Week is picked by the app from teammates' ratings: `week` is its Saturday.
+    // Teams are picked by the app from teammates' ratings. `week` is the period: a week's Saturday
+    // ("2026-12-05") or a month ("2026-12").
     auto: { type: Boolean, default: false },
     week: { type: String, default: null }
 }, { timestamps: true });
 
 pollSchema.index({ isActive: 1, createdAt: -1 });
+pollSchema.index({ isActive: 1, closesAt: 1 });
+pollSchema.index({ closedAt: -1 });
 pollSchema.index({ type: 1 });
 // One Team of the Week per week, even if two requests publish it at the same moment.
 pollSchema.index({ type: 1, week: 1 }, { unique: true, partialFilterExpression: { week: { $type: 'string' } } });

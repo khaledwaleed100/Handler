@@ -1,13 +1,13 @@
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { GroupSettings, MemberView, OrganizerOverview, OrganizerTab, WeeklySummary } from '../../core/models';
+import { GroupSettings, MemberView, OrganizerHub, OrganizerOverview, OrganizerSection, OrganizerTab, WeeklySummary } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { whatsappLink } from '../../core/util';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
@@ -28,14 +28,31 @@ const lastSeenReplies = () => {
 })
 export class OrganizerPage implements OnInit, OnDestroy {
   private api = inject(Api);
+  private router = inject(Router);
   ui = inject(Ui);
   i18n = inject(I18n);
 
   /** ?tab= and ?week= (from the weekly summary notification). */
   tabParam = input<string | undefined>(undefined, { alias: 'tab' });
   weekParam = input<string | undefined>(undefined, { alias: 'week' });
-  readonly tabs: OrganizerTab[] = ['today', 'players', 'group', 'inbox'];
-  tab = signal<OrganizerTab>('today');
+  /** The hub, or one area of it. The area is in the address (?tab=), so Back returns to the hub. */
+  readonly sections = ['hub', 'replies', 'summary', 'players', 'group', 'inbox'] as const;
+  section = computed<OrganizerSection>(() => (this.sections as readonly string[]).includes(this.tabParam() ?? '') ? this.tabParam() as OrganizerSection : this.tabParam() === 'today' ? 'replies' : 'hub');
+  /** Which part of the data a section needs. */
+  part = computed<OrganizerTab>(() => ({ hub: 'hub', replies: 'today', summary: 'today', players: 'players', group: 'group', inbox: 'inbox' } as const)[this.section()]);
+  hub = signal<OrganizerHub | null>(null);
+  tiles = computed(() => {
+    const h = this.hub();
+    if (!h) return [];
+    return [
+      { key: 'replies', icon: 'bell', value: h.counts.replies, badge: this.newReplies() ? 'org.isNew' : '' },
+      { key: 'players', icon: 'users', value: h.counts.members, badge: '' },
+      { key: 'summary', icon: 'calendar', value: this.i18n.date(this.lastSaturday(), { day: 'numeric', month: 'short' }), badge: '' },
+      { key: 'votes', icon: 'vote', value: h.votes.length ? h.votes.map(v => v.voters).join(' · ') : '–', badge: h.votes.length ? 'poll.openChip' : '', link: '/vote' },
+      { key: 'inbox', icon: 'mail', value: h.counts.disputes + h.counts.feedback, badge: h.counts.disputes ? 'org.isNew' : '' },
+      { key: 'group', icon: 'settings', value: '›', badge: '' }
+    ];
+  });
   /** Everything loaded so far, tab by tab. */
   data = signal<Partial<OrganizerOverview>>({});
   loaded = signal(new Set<OrganizerTab>());
@@ -96,14 +113,16 @@ export class OrganizerPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => this.load(this.tab(), true));
+    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => this.load(this.part(), true));
+    // Each section loads its part the first time it opens.
+    effect(() => {
+      const part = this.part();
+      untracked(() => { if (!this.loaded().has(part)) this.load(part); });
+    });
   }
 
   ngOnInit() {
-    const wanted = this.tabParam() as OrganizerTab;
-    if (this.tabs.includes(wanted)) this.tab.set(wanted);
     this.week = /^\d{4}-\d{2}-\d{2}$/.test(this.weekParam() || '') ? this.weekParam()! : '';
-    this.load(this.tab());
     this.loadSummary();
   }
 
@@ -111,9 +130,13 @@ export class OrganizerPage implements OnInit, OnDestroy {
     try { localStorage.setItem(REPLIES_SEEN, String(Date.now())); } catch { /* storage blocked */ }
   }
 
-  openTab(t: OrganizerTab) {
-    this.tab.set(t);
-    if (!this.loaded().has(t)) this.load(t);
+  backToHub() {
+    if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
+    else this.router.navigate(['/organizer']);
+  }
+  private lastSaturday() {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7) - 7);
   }
 
   /** One tab's part. keepForm: a live refresh mustn't wipe settings you're typing. */
@@ -128,6 +151,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   }
 
   private merge(part: OrganizerTab, d: Partial<OrganizerOverview>, keepForm: boolean) {
+    if (part === 'hub') this.hub.set(d as unknown as OrganizerHub);
     this.data.update(cur => ({ ...cur, ...d }));
     if (d.settings && !keepForm) this.settings = { ...d.settings };
     this.loaded.update(set => new Set(set).add(part));
