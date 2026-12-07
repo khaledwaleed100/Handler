@@ -39,10 +39,8 @@ import { IconComponent } from './icon.component';
                   </div>
                   <div class="mt-2 line-clamp-2 w-full break-words font-black uppercase leading-tight" [class.text-3xl]="podium().length === 1"
                        [class.text-lg]="s.rank === 1 && podium().length > 1" [class.text-xs]="s.rank !== 1">{{ podium().length === 1 ? publicName(s.p) : firstName(s.p) }}</div>
-                  @if (podium().length > 1 || s.votes) {
-                    <div class="mt-0.5 whitespace-nowrap text-[11px] font-bold" [style.color]="s.rank === 1 ? '#e6c77a' : 'rgba(242,236,220,.75)'">
-                      {{ ('match.rank' + s.rank) | t }}@if (s.votes) { · {{ (s.votes === 1 ? 'poll.voteOne' : 'poll.voteMany') | t: { n: s.votes } }} }
-                    </div>
+                  @if (podium().length > 1) {
+                    <div class="mt-0.5 whitespace-nowrap text-[11px] font-bold" [style.color]="s.rank === 1 ? '#e6c77a' : 'rgba(242,236,220,.75)'">{{ ('match.rank' + s.rank) | t }}</div>
                   }
                 </div>
               }
@@ -85,8 +83,8 @@ export class MvpCardComponent {
   /** Up to three, in podium order: 2nd, 1st, 3rd (or 1st, 2nd when there are two). */
   podium = computed(() => {
     const m = this.match();
-    const top = (m.mvpTop?.length ? m.mvpTop : m.mvp ? [{ player: m.mvp, votes: 0 }] : [])
-      .map((t, i) => ({ id: t.player, votes: t.votes, rank: i + 1, p: m.players[t.player] }))
+    const top = (m.mvpTop?.length ? m.mvpTop : m.mvp ? [{ player: m.mvp }] : [])
+      .map((t, i) => ({ id: t.player, rank: i + 1, p: m.players[t.player] }))
       .filter(t => t.p);
     return top.length === 3 ? [top[1], top[0], top[2]] : top;
   });

@@ -1,5 +1,4 @@
 import { MatchDayComponent } from '../../shared/ui/match-day.component';
-import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { LogoComponent } from '../../shared/ui/logo.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -23,10 +22,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, BackdropComponent, MatchDayComponent],
+  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, MatchDayComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <app-backdrop />
       <header class="mb-5">
         <div class="flex items-center gap-2">
           <app-logo kind="mono" [size]="30" />

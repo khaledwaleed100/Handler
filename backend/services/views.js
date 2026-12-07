@@ -159,8 +159,8 @@ const matchSummary = (m, viewer, byId = null) => {
         stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,
         // The top three of the Player of the Match vote (winner first), once the vote is over.
-        // Only the number of votes each got: never who voted for whom.
-        mvpTop: m.ratingsFinalized && m.mvp ? podium(m) : [],
+        // Only the order of the top three: no vote counts, never who voted for whom.
+        mvpTop: m.ratingsFinalized && m.mvp ? podium(m).map(r => ({ player: r.player })) : [],
         ratings: m.status === 'completed' ? {
             closesAt: m.ratingsClosesAt,
             finalized: m.ratingsFinalized,

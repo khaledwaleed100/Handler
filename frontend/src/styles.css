@@ -289,7 +289,7 @@
   .card .status-chip { background: var(--bg-sunk); color: var(--text-muted); }
   .card .status-chip.live { background: var(--primary-soft); color: var(--primary-strong); }
 
-  /* Faint footballs and crests drifting behind Home, Vote and Awards. */
+  /* Faint footballs and crests drifting behind every signed-in screen. */
   .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--text); }
   .backdrop > * { position: absolute; opacity: .06; }
   .dark .backdrop > * { opacity: .07; }

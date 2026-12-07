@@ -20,7 +20,8 @@ import { PERIODS, leaders } from '../services/leadersService.js';
 import { markSeen } from './matchController.js';
 import { notifyPlayers, notifyUsers, publicKey } from '../services/pushService.js';
 import { emailConfigured, emailMethod, sendTestEmail } from '../services/emailService.js';
-import { lastWeek, weeklySummary } from '../services/summaryService.js';
+import { weeklySummary } from '../services/summaryService.js';
+import { weekOf } from '../services/ratingService.js';
 
 const settingsView = (s) => ({
     groupName: s.groupName,
@@ -358,9 +359,9 @@ export const home = async (req, res) => {
     });
 };
 
-// @route GET /api/organizer/summary?week=2026-11-28  — the weekly summary (default: last week)
+// @route GET /api/organizer/summary?week=2026-11-28  — the weekly summary (default: this week so far)
 export const getSummary = async (req, res) => {
-    const week = req.query.week || lastWeek();
+    const week = req.query.week || weekOf(new Date());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || Number.isNaN(new Date(week).getTime())) throw httpError(400, 'Invalid week');
     res.json(await weeklySummary(week));
 };

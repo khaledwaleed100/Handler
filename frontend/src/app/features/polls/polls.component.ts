@@ -1,7 +1,6 @@
 import { TiltDirective } from '../../shared/ui/tilt.directive';
 import { AccordionPlayer, TeamAccordionComponent } from '../../shared/ui/team-accordion.component';
 import { PublicPlayer } from '../../core/models';
-import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -32,10 +31,9 @@ import { LiveService } from '../../core/services/live.service';
 @Component({
   selector: 'app-polls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent, BackdropComponent, TiltDirective, TeamAccordionComponent],
+  imports: [NgClass, NgTemplateOutlet, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent, TiltDirective, TeamAccordionComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
-      <app-backdrop />
       <header class="mb-4 flex items-start gap-2">
         <div class="min-w-0 flex-1">
           <h1 class="page-title">{{ 'poll.title' | t }}</h1>

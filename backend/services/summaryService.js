@@ -92,6 +92,8 @@ export const weeklySummary = async (week) => {
     return {
         week,
         start, end,
+        // The current week, still going: the app shows it as live and refreshes it as things happen.
+        live: Date.now() < +end,
         matches: matches.map(m => ({
             place: m.place, kickoff: m.kickoff, status: m.status,
             score: m.status === 'completed' ? m.score : null,

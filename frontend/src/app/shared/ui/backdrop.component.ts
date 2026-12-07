@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CharacterComponent } from './character.component';
 
 /**
- * Very faint footballs and crests drifting behind a screen (Home, Vote, Awards).
+ * Very faint footballs and crests drifting behind every signed-in screen (placed once, in the app shell).
  * Only transforms move, so it costs the phone almost nothing; with "reduce motion" on, it stands still.
  */
 @Component({

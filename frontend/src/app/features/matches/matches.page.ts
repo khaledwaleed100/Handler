@@ -134,6 +134,9 @@ export class MatchesPage implements OnInit {
   new = input<string>();
   /** The day chosen on the calendar, for the create sheet. */
   date = input<string>();
+  /** ?scope=past&page=2: kept in the address so Back from a match returns to the same list. */
+  scopeParam = input<string>(undefined, { alias: 'scope' });
+  pageParam = input<string>(undefined, { alias: 'page' });
 
   scope = signal<'upcoming' | 'past'>('upcoming');
   list = signal<MatchList | null>(null);
@@ -153,6 +156,9 @@ export class MatchesPage implements OnInit {
   }
 
   ngOnInit() {
+    if (this.scopeParam() === 'past') this.scope.set('past');
+    const page = Number(this.pageParam());
+    if (Number.isInteger(page) && page > 1) this.page = page;
     this.load();
     const day = this.date();
     if (day && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= this.today) this.form.date = day;
@@ -164,11 +170,22 @@ export class MatchesPage implements OnInit {
     this.scope.set(s);
     this.page = 1;
     this.list.set(null);
+    this.remember();
     this.load();
+  }
+
+  /** Puts the tab and page in the address (replacing it, so Back doesn't step through tabs). */
+  private remember() {
+    const past = this.scope() === 'past';
+    this.router.navigate([], {
+      queryParams: { scope: past ? 'past' : null, page: this.page > 1 ? this.page : null },
+      queryParamsHandling: 'merge', replaceUrl: true
+    });
   }
 
   async goTo(page: number) {
     this.page = page;
+    this.remember();
     await this.load();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

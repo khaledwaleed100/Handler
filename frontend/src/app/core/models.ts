@@ -157,7 +157,7 @@ export interface Match {
   stats: { player: string; goals: number }[];
   mvp: string | null;
   /** The top three of the Player of the Match vote, winner first (empty until the vote is over). */
-  mvpTop?: { player: string; votes: number }[];
+  mvpTop?: { player: string }[];
   ratings: { closesAt: string; finalized: boolean; myTaskPending: boolean; done: number; total: number } | null;
   myAttendance: Attendance | null;
   attendance?: Attendance[];
@@ -280,6 +280,8 @@ export interface WeeklySummary {
   week: string;
   start: string;
   end: string;
+  /** This week, still going. */
+  live?: boolean;
   matches: { place: string; kickoff: string; status: string; score: { a: number; b: number } | null; players: number; playerOfTheMatch: string | null; waited: number; resultMissing: boolean }[];
   attendance: { playerId: string; name: string; matches: number }[];
   missed: { playerId: string; name: string }[];

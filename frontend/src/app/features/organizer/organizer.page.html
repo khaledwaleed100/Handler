@@ -51,7 +51,10 @@
         </div>
         @if (summary(); as s) {
           <div class="card card-pad">
-            <div class="text-sm font-bold">{{ i18n.date(s.start, { day: 'numeric', month: 'short' }) }} – {{ i18n.date(weekEnd(s.end), { day: 'numeric', month: 'short' }) }}</div>
+            <div class="flex items-center gap-2">
+              <span class="flex-1 text-sm font-bold">{{ i18n.date(s.start, { day: 'numeric', month: 'short' }) }} – {{ i18n.date(weekEnd(s.end), { day: 'numeric', month: 'short' }) }}</span>
+              @if (s.live) { <span class="status-chip live">{{ 'org.sumLive' | t }}</span> }
+            </div>
 
             <h3 class="sum-title">{{ 'org.sumMatches' | t }}</h3>
             @for (m of s.matches; track m.kickoff) {
@@ -125,7 +128,11 @@
               <span class="h-2 w-2 shrink-0 rounded-full" [style.background]="isNewReply(r.at) ? 'var(--primary)' : 'transparent'"></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-bold">{{ memberName(r.playerId) }}</span>
-                <span class="block truncate text-xs muted">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }} · {{ i18n.duration(now - time(r.at)) }}</span>
+                <!-- The place shortens if space runs out; how long ago always shows in full. -->
+                <span class="flex min-w-0 gap-1 text-xs muted">
+                  <span class="truncate">{{ r.place }} · {{ i18n.date(r.kickoff, { weekday: 'short', day: 'numeric', month: 'short' }) }}</span>
+                  <span class="shrink-0 whitespace-nowrap num">· {{ i18n.duration(now - time(r.at)) }}</span>
+                </span>
               </span>
               <span class="flex shrink-0 flex-col items-end gap-0.5">
                 <span class="chip" [ngClass]="r.status === 'in' ? 'chip-primary' : r.status === 'waitlist' ? 'chip-warn' : 'chip-danger'">{{ placeLabel(r.status) | t }}</span>
@@ -159,11 +166,12 @@
                     @if (m.role === 'organizer') { <span class="chip !py-0 text-[10px]">{{ 'org.organizer' | t }}</span> }
                     @if (m.concernFlag) { <span class="chip chip-danger !py-0 text-[10px]" [title]="'org.concern' | t">!</span> }
                   </span>
-                  <span class="flex items-center gap-1.5 text-xs muted">
-                    <span>{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
+                  <!-- Wraps on narrow phones, so "Active 2h ago" moves under the rest instead of being cut. -->
+                  <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs muted">
+                    <span class="shrink-0 whitespace-nowrap">{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
                     <app-icon name="bell" [size]="12" [class.off]="!m.usage.push" class="usage-dot" />
                     <app-icon name="mail" [size]="12" [class.off]="!m.usage.email" class="usage-dot" />
-                    <span class="truncate">{{ activeLabel(m.usage.lastActiveAt) }}</span>
+                    <span class="whitespace-nowrap num">{{ activeLabel(m.usage.lastActiveAt) }}</span>
                   </span>
                 </span>
                 <app-icon name="chevron" class="muted transition-transform" [class.rotate-90]="open() === m._id" />

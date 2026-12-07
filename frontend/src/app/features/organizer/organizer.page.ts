@@ -89,9 +89,11 @@ export class OrganizerPage implements OnInit, OnDestroy {
   memberName = (id: string) => this.data().names?.[id] ?? this.i18n.t('card.formerPlayer');
   wa = whatsappLink;
 
-  /** "Active 2h ago" / "Not active yet". */
+  /** "Active now" / "Active 2h ago" / "Not active yet". */
   activeLabel(iso: string | null) {
-    return iso ? this.i18n.t('org.lastSeen', { t: this.i18n.duration(Date.now() - new Date(iso).getTime()) }) : this.i18n.t('org.neverSeen');
+    if (!iso) return this.i18n.t('org.neverSeen');
+    const ago = Date.now() - new Date(iso).getTime();
+    return ago < 60000 ? this.i18n.t('org.activeNow') : this.i18n.t('org.lastSeen', { t: this.i18n.duration(ago) });
   }
 
   statTiles = computed(() => {
@@ -113,7 +115,11 @@ export class OrganizerPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => this.load(this.part(), true));
+    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => {
+      this.load(this.part(), true);
+      // The live week updates as matches are played and rated.
+      if (this.section() === 'summary' && this.summary()?.live) this.loadSummary(true);
+    });
     // Each section loads its part the first time it opens.
     effect(() => {
       const part = this.part();
@@ -134,9 +140,10 @@ export class OrganizerPage implements OnInit, OnDestroy {
     if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
     else this.router.navigate(['/organizer']);
   }
+  /** The Saturday this week started on (the summary opens on this week so far). */
   private lastSaturday() {
     const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7) - 7);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
   }
 
   /** One tab's part. keepForm: a live refresh mustn't wipe settings you're typing. */
@@ -158,13 +165,14 @@ export class OrganizerPage implements OnInit, OnDestroy {
   }
 
   // Weekly summary
-  async loadSummary() {
-    this.summary.set(null);
+  /** quiet: a live refresh, which keeps the card on screen instead of blanking it. */
+  async loadSummary(quiet = false) {
+    if (!quiet) this.summary.set(null);
     try {
       const s = await this.api.summary(this.week || undefined);
       this.week = s.week;
       this.summary.set(s);
-    } catch (err) { this.ui.error(err); }
+    } catch (err) { if (!quiet) this.ui.error(err); }
   }
   /** The week before or after the one shown (weeks start on Saturday). */
   moveWeek(by: number) {
@@ -173,8 +181,8 @@ export class OrganizerPage implements OnInit, OnDestroy {
     this.week = next.toISOString().slice(0, 10);
     this.loadSummary();
   }
-  /** Forward only up to the week that just ended. */
-  canMoveForward = () => !!this.summary() && new Date(this.summary()!.end).getTime() + 7 * 24 * 3600 * 1000 <= Date.now();
+  /** Forward only up to this week. */
+  canMoveForward = () => !!this.summary() && !this.summary()!.live;
   weekEnd = (end: string) => new Date(new Date(end).getTime() - 1);
   names = (rows: { name: string }[]) => (rows.length ? rows.map(r => r.name).join(', ') : this.i18n.t('org.sumNobody'));
   lateList = (s: WeeklySummary) => (s.late.length ? s.late.map(l => `${l.name} (${l.minutes})`).join(', ') : this.i18n.t('org.sumNobody'));

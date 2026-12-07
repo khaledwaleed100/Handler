@@ -4,7 +4,7 @@ import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { publicName } from '../../core/util';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
-import { NgClass, NgTemplateOutlet } from '@angular/common';
+import { Location, NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -33,6 +33,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 export class MatchPage implements OnInit {
   private api = inject(Api);
   private router = inject(Router);
+  private location = inject(Location);
   private links = inject(ShareLinks);
   groupName = signal('');
   ui = inject(Ui);
@@ -125,6 +126,13 @@ export class MatchPage implements OnInit {
       if (e.id && e.id !== this.id()) return;
       this.api.match(this.id()).then(m => this.setMatch(m, true)).catch(() => {});
     });
+  }
+
+  /** Back to where you came from (the same tab and page of Matches); opened from a link, to Matches. */
+  back() {
+    const before = (history.state as { navigationId?: number } | null)?.navigationId ?? 1;
+    if (before > 1) this.location.back();
+    else this.router.navigate(['/matches']);
   }
 
   async ngOnInit() {
