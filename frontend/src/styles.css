@@ -389,6 +389,57 @@
   .taps > button.on { background: var(--primary); color: #fff; transform: scale(1.04); }
   .dark .taps > button.on { color: #04130c; }
 
+  /* Rating meter (Below / Average / Above): a dark pill with a glowing thumb that springs to the pick. */
+  .meter {
+    --tone: 245 177 52; position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    padding: 4px; border-radius: 999px; isolation: isolate;
+    background: var(--bg-sunk);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.08), inset 0 0 0 1px rgba(0,0,0,.05);
+  }
+  .dark .meter {
+    background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.12)), var(--bg-sunk);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .meter[data-tone="2"] { --tone: 239 83 80; }
+  .meter[data-tone="3"] { --tone: 245 177 52; }
+  .meter[data-tone="4"] { --tone: 52 211 140; }
+  .meter-thumb {
+    position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+    border-radius: 999px; overflow: hidden; pointer-events: none;
+    transform: translateX(calc(var(--i, 1) * 100%)) scale(.6); opacity: 0;
+    background: linear-gradient(180deg, rgb(var(--tone) / 1), rgb(var(--tone) / .78));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .18) inset, 0 6px 18px -4px rgb(var(--tone) / .75), 0 0 22px -6px rgb(var(--tone) / .9);
+    transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), opacity .2s, background .35s, box-shadow .35s;
+  }
+  .meter.picked .meter-thumb { transform: translateX(calc(var(--i, 1) * 100%)); opacity: 1; }
+  /* A streak of light across the thumb on every pick (two copies so it restarts each time). */
+  .meter-thumb::after {
+    content: ''; position: absolute; inset: -2px; transform: translateX(-120%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  }
+  .meter-thumb.flash-a::after { animation: meter-sweep-a .7s .12s var(--ease-out) both; }
+  .meter-thumb.flash-b::after { animation: meter-sweep-b .7s .12s var(--ease-out) both; }
+  @keyframes meter-sweep-a { to { transform: translateX(120%) skewX(-20deg); } }
+  @keyframes meter-sweep-b { to { transform: translateX(120%) skewX(-20deg); } }
+  .meter-opt {
+    position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .3rem;
+    min-width: 0; min-height: 2.6rem; padding: 0 .25rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-muted); transition: color .25s, transform .12s;
+  }
+  .meter-opt:active { transform: scale(.94); }
+  .meter-opt:focus-visible { outline: 2px solid rgb(var(--tone)); outline-offset: -2px; }
+  .meter-opt.on { color: #0b1410; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+  .meter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meter-icon { display: inline-flex; flex-shrink: 0; width: .8rem; height: .8rem; }
+  .meter-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .meter-opt.on .meter-icon { animation: meter-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes meter-pop { 0% { transform: scale(.4) translateY(4px); } 60% { transform: scale(1.35); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .meter-thumb, .meter-opt { transition: none; }
+    .meter-thumb::after, .meter-opt.on .meter-icon { animation: none !important; }
+  }
+
   /* ── The pitch ─────────────────────────────────────────── */
   .pitch {
     @apply relative w-full overflow-hidden select-none;

@@ -9,6 +9,7 @@ import { Ui } from '../../core/ui.service';
 import { errorMessage } from '../../core/http';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { RatingMeterComponent } from '../../shared/ui/rating-meter.component';
 
 interface Answer {
   scores: Partial<Record<Attribute, number>>;
@@ -22,7 +23,7 @@ interface Answer {
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent],
+  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent, RatingMeterComponent],
   template: `
     <div class="page !pb-8">
       <header class="mb-4 flex items-center gap-2">
@@ -77,11 +78,7 @@ interface Answer {
                   <span>{{ ('attr.' + a) | t }}</span>
                 </div>
                 <div class="-mt-1 mb-1.5 text-xs muted">{{ ('rateHint.' + a) | t }}</div>
-                <div class="taps three">
-                  @for (n of choices; track n) {
-                    <button [class.on]="ans.scores[a] === n" (click)="score(id, a, n)">{{ ('rate.scale.' + n) | t }}</button>
-                  }
-                </div>
+                <app-rating-meter [value]="ans.scores[a]" (pick)="score(id, a, $event)" [attr.aria-label]="('attr.' + a) | t" />
               </div>
             }
 
@@ -139,8 +136,6 @@ export class RatePage implements OnInit {
 
   id = input.required<string>();
   readonly attrs = ATTRIBUTES;
-  /** Below average, average, above average (stored as 2, 3 and 4). */
-  readonly choices = [2, 3, 4];
 
   task = signal<RatingTask | null>(null);
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');

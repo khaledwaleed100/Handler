@@ -186,6 +186,18 @@ describe('Self-rating and organizer levels', () => {
         const report = (await request(app).get(`/api/organizer/players/${people.ali.playerId}/report`).set(auth('boss'))).body;
         expect(report.entries.some(e => e.kind === 'level' && e.level === 5)).toBe(true);
     });
+
+    it('resets the best-this-year crest when the organizer lowers a level', async () => {
+        const url = `/api/organizer/players/${people.ali.playerId}/level`;
+        await request(app).put(url).set(auth('boss')).send({ level: 5 });
+        expect((await request(app).get('/api/me').set(auth('ali'))).body.player.myLevel).toBe(5);
+        // Lowered to Core: the player now sees Core too, not the Legend he had for a while.
+        await request(app).put(url).set(auth('boss')).send({ level: 3 });
+        const me = (await request(app).get('/api/me').set(auth('ali'))).body.player;
+        expect(me.myLevel).toBe(3);
+        expect(me.myTier).toBe(8); // Core, middle step
+        await request(app).put(url).set(auth('boss')).send({ level: null });
+    });
 });
 
 describe('Players see characters, not numbers', () => {
