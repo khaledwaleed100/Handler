@@ -1,21 +1,23 @@
-import { DestroyRef, Directive, ElementRef, NgZone, inject } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, NgZone, inject, input } from '@angular/core';
 
 const MAX_DEG = 8;
 
 /**
  * Big cards lean towards the pointer: a mouse hovering, or a finger dragging sideways (an up/down
  * swipe still scrolls the page, and the card settles back). Off with "reduce motion".
- * Usage: <div class="card" appTilt>
+ * Usage: <div class="card" appTilt>, or [appTilt]="false" to switch it off for one card.
  */
 @Directive({ selector: '[appTilt]', host: { class: 'tilt' } })
 export class TiltDirective {
+  enabled = input(true, { alias: 'appTilt', transform: (v: boolean | '') => v !== false });
+
   constructor() {
     const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let frame = 0;
     const lean = (e: PointerEvent) => {
       // A finger only tilts while it's down; a mouse tilts while hovering.
-      if (e.pointerType !== 'mouse' && e.buttons === 0) return;
+      if (!this.enabled() || (e.pointerType !== 'mouse' && e.buttons === 0)) return;
       const box = el.getBoundingClientRect();
       const x = (e.clientX - box.left) / box.width - 0.5;
       const y = (e.clientY - box.top) / box.height - 0.5;

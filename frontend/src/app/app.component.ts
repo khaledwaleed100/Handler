@@ -3,7 +3,7 @@ import { PullToRefreshDirective } from './shared/ui/pull-to-refresh.directive';
 import { LevelUpComponent } from './shared/ui/level-up.component';
 import { startScrollReveal } from './core/reveal';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -92,6 +92,17 @@ export class AppComponent {
     // After a deploy, phones keep running the old version until reloaded.
     // When a new version is downloaded, switch to it on the next screen change,
     // so nobody loses what they were typing.
+    // A screen of an old version that's gone from the server after a deploy: open the new
+    // version on that screen (once; if it fails again, the normal error shows).
+    this.router.events.pipe(filter((e): e is NavigationError => e instanceof NavigationError)).subscribe(e => {
+      const msg = String((e.error as Error)?.message || e.error);
+      if (!/dynamically imported module|Importing a module script failed|Loading chunk|error loading dynamically/i.test(msg)) return;
+      try {
+        if (Date.now() - Number(sessionStorage.getItem('chunkReload') || 0) < 20000) return;
+        sessionStorage.setItem('chunkReload', String(Date.now()));
+      } catch { /* storage blocked: still reload once */ }
+      location.assign(e.url);
+    });
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {
       let ready = false;

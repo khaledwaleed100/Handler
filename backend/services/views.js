@@ -11,6 +11,7 @@
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
  * "play with / prefer not" choices.
  */
+import { mvpRanking } from './mvp.js';
 import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { MIN_RATERS, eloToSkill, levelOf, levelOfTier, styleOf, tierOf } from './ratingService.js';
@@ -120,6 +121,14 @@ const loadPlayerCards = async (matches, numbers) => {
     };
 };
 
+/** The saved winner always comes first, even for older matches whose votes weren't kept. */
+const podium = (m) => {
+    const winner = String(m.mvp);
+    const ranked = mvpRanking(m, 4);
+    const top = ranked.find(r => r.player === winner) || { player: winner, votes: 0 };
+    return [top, ...ranked.filter(r => r.player !== winner)].slice(0, 3);
+};
+
 const matchSummary = (m, viewer, byId = null) => {
     const me = viewer.player ? String(viewer.player._id) : null;
     const lists = rsvpLists(m);
@@ -149,6 +158,9 @@ const matchSummary = (m, viewer, byId = null) => {
         score: m.status === 'completed' ? m.score : null,
         stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,
+        // The top three of the Player of the Match vote (winner first), once the vote is over.
+        // Only the number of votes each got: never who voted for whom.
+        mvpTop: m.ratingsFinalized && m.mvp ? podium(m) : [],
         ratings: m.status === 'completed' ? {
             closesAt: m.ratingsClosesAt,
             finalized: m.ratingsFinalized,

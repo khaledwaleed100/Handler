@@ -106,7 +106,8 @@ export const liveAwards = async (now = new Date()) => {
     const monthTeam = rankPlayers(monthData.matches, monthData.ratings, { minMatches: MONTH_MIN_MATCHES });
     const players = await Player.find({ _id: { $in: [...weekTeam, ...monthTeam].map(r => r.playerId) } });
     const cards = new Map(players.map(p => [String(p._id), publicPlayer(p)]));
-    const card = (r) => cards.get(r.playerId);
+    // Each player's card plus what they did in this week or month (for the team's accordion).
+    const card = (r) => cards.get(r.playerId) && { ...cards.get(r.playerId), period: { matches: r.matches, goals: r.goals } };
     return {
         week: { week, matches: weekData.matches.length, final: !!(await Poll.exists({ type: 'team', week })), team: weekTeam.map(card).filter(Boolean) },
         month: { month, matches: monthData.matches.length, minMatches: MONTH_MIN_MATCHES, final: !!(await Poll.exists({ type: 'teamMonth', week: month })), team: monthTeam.map(card).filter(Boolean) }

@@ -1,11 +1,12 @@
 import { TiltDirective } from '../../shared/ui/tilt.directive';
+import { AccordionPlayer, TeamAccordionComponent } from '../../shared/ui/team-accordion.component';
+import { PublicPlayer } from '../../core/models';
 import { BackdropComponent } from '../../shared/ui/backdrop.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { Poll, PollCandidate, PollService, PollStatus, PollType } from '../../core/services/poll.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -31,7 +32,7 @@ import { LiveService } from '../../core/services/live.service';
 @Component({
   selector: 'app-polls',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent, BackdropComponent, TiltDirective],
+  imports: [NgClass, NgTemplateOutlet, TPipe, AvatarComponent, IconComponent, SkeletonComponent, CountUpDirective, PullToRefreshDirective, PagerComponent, InfoButtonComponent, BackdropComponent, TiltDirective, TeamAccordionComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <app-backdrop />
@@ -127,7 +128,7 @@ import { LiveService } from '../../core/services/live.service';
             <div class="mb-3 rise">
               <!-- The congratulations card: this box is what gets shared as a picture. -->
               @let look = lookOf(poll.type);
-              <div [id]="'card-' + poll._id" appTilt class="relative overflow-hidden rounded-3xl p-6 text-center text-white"
+              <div [id]="'card-' + poll._id" [appTilt]="poll.picks === 1" class="relative overflow-hidden rounded-3xl p-6 text-center text-white"
                    [class.flip-reveal]="flipping().includes(poll._id)" [style.background]="look.background" [style.border]="look.border">
                 <div class="text-[11px] font-black uppercase tracking-[0.2em] opacity-90">{{ groupName() }}</div>
                 <div class="mt-1 text-2xl font-black" [style.color]="look.accent">{{ look.emblem }} {{ titleOf(poll) }}</div>
@@ -144,17 +145,7 @@ import { LiveService } from '../../core/services/live.service';
                     <span class="rounded-full bg-black/20 px-3 py-1">{{ tally(w) }}</span>
                   </div>
                 } @else {
-                  <div class="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-4">
-                    @for (w of winners; track w._id) {
-                      <div class="w-[4.75rem]">
-                        <div class="mx-auto w-fit rounded-full p-1" style="background: rgba(255,255,255,.3)">
-                          <app-avatar [url]="w.avatarUrl" [name]="publicName(w)" [size]="3.5" />
-                        </div>
-                        <div class="mt-1 truncate text-xs font-black">{{ publicName(w) }}</div>
-                        <div class="text-[10px] font-bold opacity-90">{{ ('pos.short_' + w.position) | t }}</div>
-                      </div>
-                    }
-                  </div>
+                  <div class="mt-4 text-start"><app-team-accordion [players]="finalRows(winners)" /></div>
                   <div class="mt-4 text-sm font-semibold opacity-90">{{ poll.auto ? ('poll.autoPicked' | t) : ('poll.congratsSub' | t: { title: titleOf(poll) }) }}</div>
                 }
               </div>
@@ -260,21 +251,15 @@ import { LiveService } from '../../core/services/live.service';
     </div>
 
     <ng-template #liveTeam let-title="title" let-note="note" let-team="team">
-      <article class="card card-pad mb-6 rise" appTilt>
+      <!-- No tilt here: the accordion opens under your finger or mouse instead. -->
+      <article class="card card-pad mb-6 rise">
         <div class="flex items-center gap-2">
           <h2 class="min-w-0 flex-1 font-black">{{ title | t }}</h2>
           <span class="status-chip live">{{ 'poll.liveChip' | t }}</span>
         </div>
         <p class="text-xs muted">{{ note }}</p>
         @if (team.length) {
-          <div class="mt-3 flex flex-wrap gap-3">
-            @for (p of team; track p._id) {
-              <a class="flex w-16 flex-col items-center gap-1 text-center" [routerLink]="['/squad', p._id]">
-                <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="3" />
-                <span class="w-full truncate text-xs font-bold">{{ p.name }}</span>
-              </a>
-            }
-          </div>
+          <div class="mt-3"><app-team-accordion [players]="liveRows(team)" /></div>
         } @else {
           <p class="mt-2 text-sm muted">{{ 'poll.notYet' | t }}</p>
         }
@@ -399,6 +384,14 @@ export class PollsComponent implements OnInit, OnDestroy {
   };
   isPicked = (poll: Poll, c: PollCandidate) => this.picked()?.pollId === poll._id && !!this.picked()?.candidates.some(x => x._id === c._id);
   /** Crowned players in winning order. */
+  /** Team players for the accordion: what they did in this week or month. */
+  liveRows = (team: PublicPlayer[]): AccordionPlayer[] => team.map(p => ({
+    _id: p._id, name: p.name, avatarUrl: p.avatarUrl ?? null, position: p.position,
+    matches: p.period?.matches ?? p.stats.matches, goals: p.period?.goals ?? p.stats.goals
+  }));
+  finalRows = (winners: PollCandidate[]): AccordionPlayer[] => winners.map(w => ({
+    _id: w._id, name: publicName(w), avatarUrl: w.avatarUrl, position: w.position, matches: w.matches, goals: w.goals
+  }));
   winnersOf = (poll: Poll) => poll.winnerIds.map(id => poll.candidates.find(c => c._id === id)).filter((c): c is PollCandidate => !!c);
   titleOf = (poll: Poll) => this.i18n.t('poll.' + poll.type);
   /** "Week of 5 Dec" or "December 2026". */

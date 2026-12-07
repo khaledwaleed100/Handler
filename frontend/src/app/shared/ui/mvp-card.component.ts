@@ -29,13 +29,25 @@ import { IconComponent } from './icon.component';
           <div class="relative px-6 pb-6 pt-5 text-center">
             <div class="text-[11px] font-black uppercase tracking-[0.22em]" style="color: #d4ad55">{{ groupName() }}</div>
             <div class="mt-1 text-sm font-black uppercase tracking-[0.3em]">{{ 'match.potm' | t }}</div>
-            <div class="mx-auto mt-4 w-fit p-[5px]" style="background: linear-gradient(160deg, #e6c77a, #a8802a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
-              <div class="flex h-32 w-28 items-center justify-center" style="background: #0b1110; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)">
-                <app-avatar [url]="p.avatarUrl" [name]="publicName(p)" [size]="5.5" />
-              </div>
+            <!-- The podium: winner in the middle and biggest; 2nd and 3rd beside. Sizes are shares of the
+                 card's width, so it looks the same on every phone and in the shared picture. -->
+            <div class="mt-4 flex items-end justify-center gap-[3%]">
+              @for (s of podium(); track s.id) {
+                <div class="flex min-w-0 flex-col items-center text-center" [style.width.%]="s.rank === 1 ? (podium().length === 1 ? 40 : 38) : 26">
+                  <div class="potm-hex w-full" [style.background]="metal[s.rank]">
+                    <div class="potm-hex-in"><div class="w-[80%]"><app-avatar [url]="s.p.avatarUrl" [name]="publicName(s.p)" [fill]="true" /></div></div>
+                  </div>
+                  <div class="mt-2 line-clamp-2 w-full break-words font-black uppercase leading-tight" [class.text-3xl]="podium().length === 1"
+                       [class.text-lg]="s.rank === 1 && podium().length > 1" [class.text-xs]="s.rank !== 1">{{ podium().length === 1 ? publicName(s.p) : firstName(s.p) }}</div>
+                  @if (podium().length > 1 || s.votes) {
+                    <div class="mt-0.5 whitespace-nowrap text-[11px] font-bold" [style.color]="s.rank === 1 ? '#e6c77a' : 'rgba(242,236,220,.75)'">
+                      {{ ('match.rank' + s.rank) | t }}@if (s.votes) { · {{ (s.votes === 1 ? 'poll.voteOne' : 'poll.voteMany') | t: { n: s.votes } }} }
+                    </div>
+                  }
+                </div>
+              }
             </div>
-            <div class="mt-3 text-3xl font-black uppercase leading-tight">{{ publicName(p) }}</div>
-            <div class="mt-1 text-xs font-bold uppercase tracking-wider" style="color: #d4ad55">{{ ('pos.' + p.position) | t }}</div>
+            @if (podium().length === 1) { <div class="mt-1 text-xs font-bold uppercase tracking-wider" style="color: #d4ad55">{{ ('pos.' + p.position) | t }}</div> }
             <div class="mt-3 flex flex-wrap justify-center gap-2 text-sm font-black">
               @if (stats().goals) { <span class="rounded-full px-3 py-1" style="background: rgba(255,255,255,.12)">{{ 'match.nGoals' | t: { n: stats().goals } }}</span> }
               @if (won()) { <span class="rounded-full px-3 py-1" style="background: rgba(212,173,85,.22)">{{ 'match.wonMatch' | t }}</span> }
@@ -62,8 +74,22 @@ export class MvpCardComponent {
   groupName = input('');
   card = viewChild<ElementRef<HTMLElement>>('card');
   readonly publicName = publicName;
+  /** On the podium names are short: just the first name. */
+  firstName = (p: Parameters<typeof publicName>[0]) => publicName(p).split(' ')[0];
   sharing = signal(false);
 
+  /** Frame colours: gold, silver, bronze. */
+  readonly metal: Record<number, string> = {
+    1: 'linear-gradient(160deg, #e6c77a, #a8802a)', 2: 'linear-gradient(160deg, #f4f6f8, #8f98a3)', 3: 'linear-gradient(160deg, #e0a36d, #8a4f22)'
+  };
+  /** Up to three, in podium order: 2nd, 1st, 3rd (or 1st, 2nd when there are two). */
+  podium = computed(() => {
+    const m = this.match();
+    const top = (m.mvpTop?.length ? m.mvpTop : m.mvp ? [{ player: m.mvp, votes: 0 }] : [])
+      .map((t, i) => ({ id: t.player, votes: t.votes, rank: i + 1, p: m.players[t.player] }))
+      .filter(t => t.p);
+    return top.length === 3 ? [top[1], top[0], top[2]] : top;
+  });
   player = computed(() => {
     const id = this.match().mvp;
     return id ? this.match().players[id] : null;

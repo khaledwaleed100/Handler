@@ -12,6 +12,11 @@ export const shareCard = async (el: HTMLElement | null, filename: string, text: 
   let file: File | undefined;
   let reason = '';
   if (el) {
+    // Opened parts (like a team's accordion) close first, so the picture shows everyone.
+    if (el.querySelector('.tacc-col.open')) {
+      document.dispatchEvent(new Event('card-capture'));
+      await new Promise(r => setTimeout(r, 500));
+    }
     try {
       const { toBlob } = await import('html-to-image');
       const blob = await toBlob(el, { pixelRatio: 3, cacheBust: true, imagePlaceholder: BLANK_PHOTO });

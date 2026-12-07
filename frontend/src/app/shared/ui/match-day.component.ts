@@ -81,9 +81,10 @@ const PLAYING_FOR = 2 * 3600 * 1000;
             @for (side of sides(); track side.key) {
               <div class="min-w-0">
                 <div class="mb-2 truncate text-xs font-black uppercase" [style.color]="side.color">{{ side.name }}</div>
-                <div class="flex flex-wrap gap-1">
+                <!-- Five equal columns per side: the same on every phone width. -->
+                <div class="grid grid-cols-5 gap-1">
                   @for (id of side.ids; track id) {
-                    <app-avatar [url]="m.players[id]?.avatarUrl ?? null" [name]="m.players[id]?.name || '?'" [size]="2" [title]="m.players[id]?.name" />
+                    <app-avatar [url]="m.players[id]?.avatarUrl ?? null" [name]="m.players[id]?.name || '?'" [fill]="true" [title]="m.players[id]?.name" />
                   }
                 </div>
               </div>
@@ -94,10 +95,11 @@ const PLAYING_FOR = 2 * 3600 * 1000;
             <span>{{ 'matchDay.lineup' | t }} · {{ m.rsvp.confirmed.length }}/{{ m.capacity }}</span>
             @if (m.rsvp.waitlist.length) { <span class="muted">{{ 'matchDay.waiting' | t }}: {{ m.rsvp.waitlist.length }}</span> }
           </div>
-          <div class="stagger flex flex-wrap gap-1.5">
+          <!-- Five equal columns, so ten players make two even rows on any phone. -->
+          <div class="stagger grid grid-cols-5 gap-x-2 gap-y-2">
             @for (id of m.rsvp.confirmed; track id) {
-              <span class="rise flex w-12 flex-col items-center gap-0.5 text-center">
-                <app-avatar [url]="m.players[id]?.avatarUrl ?? null" [name]="m.players[id]?.name || '?'" [size]="2.25" />
+              <span class="rise flex min-w-0 flex-col items-center gap-0.5 text-center">
+                <span class="block w-full max-w-[3rem]"><app-avatar [url]="m.players[id]?.avatarUrl ?? null" [name]="m.players[id]?.name || '?'" [fill]="true" /></span>
                 <span class="w-full truncate text-[10px] font-semibold">{{ firstName(id) }}</span>
               </span>
             }

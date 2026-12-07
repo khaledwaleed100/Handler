@@ -2,6 +2,7 @@
  * Match lifecycle rules: replies (in / out), the waitlist, results,
  * and the post-match rating round. No Express objects here.
  */
+import { mvpRanking } from './mvp.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import { getSettings } from '../models/Settings.js';
@@ -130,16 +131,8 @@ export const completeMatch = async (match, { score, stats }) => {
 export const finalizeRatings = async (match, { recompute = true } = {}) => {
     if (match.ratingsFinalized) return match;
 
-    const votes = new Map();
-    for (const v of match.mvpVotes) votes.set(String(v.for), (votes.get(String(v.for)) || 0) + 1);
-    if (votes.size) {
-        const contribution = (id) => {
-            const s = match.stats.find(x => String(x.player) === id);
-            return s ? s.goals : 0;
-        };
-        const [winner] = [...votes.entries()].sort((a, b) => b[1] - a[1] || contribution(b[0]) - contribution(a[0]));
-        match.mvp = winner[0];
-    }
+    const [winner] = mvpRanking(match, 1);
+    if (winner) match.mvp = winner.player;
     match.ratingsFinalized = true;
     await match.save();
     if (recompute) await recomputeStandings();

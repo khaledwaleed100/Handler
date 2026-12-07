@@ -32,6 +32,8 @@ export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine
 /** What everyone can see. The rating fields arrive only for the organizer. */
 export interface PublicPlayer {
   _id: string;
+  /** In a Team of the Week or Month: what they did in that week or month. */
+  period?: { matches: number; goals: number };
   name: string;
   /** Set when you gave them a nickname (`name`): their own name, used when sharing. */
   realName?: string;
@@ -154,6 +156,8 @@ export interface Match {
   score: { a: number; b: number } | null;
   stats: { player: string; goals: number }[];
   mvp: string | null;
+  /** The top three of the Player of the Match vote, winner first (empty until the vote is over). */
+  mvpTop?: { player: string; votes: number }[];
   ratings: { closesAt: string; finalized: boolean; myTaskPending: boolean; done: number; total: number } | null;
   myAttendance: Attendance | null;
   attendance?: Attendance[];

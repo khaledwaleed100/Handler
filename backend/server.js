@@ -99,15 +99,25 @@ const frontendPath = path.join(__dirname, '../frontend/dist/frontend/browser');
 app.use(express.static(frontendPath, {
     index: false,
     setHeaders: (res, file) => {
-        // Hashed bundles never change; the shell and service worker always revalidate.
+        // Hashed bundles never change. Pictures and fonts can wait a day. Everything else (the
+        // service worker, its list of files, the manifest, boot.js) is checked on every load.
         if (/\.[0-9a-f]{16,}\.(js|css)$/i.test(file) || /[-.][A-Z0-9]{8}\.(js|css)$/.test(file)) {
             res.set('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(png|jpe?g|webp|avif|gif|svg|ico|woff2?)$/i.test(file) && !/favicon|manifest/i.test(file)) {
+            res.set('Cache-Control', 'public, max-age=86400');
         } else {
             res.set('Cache-Control', 'no-cache');
         }
     }
 }));
-app.get(/.*/, (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
+// A file that isn't there (an old version's chunk-….js after a deploy) is "not found", never the
+// app page: a phone still on the old version then knows to reload instead of running HTML as code.
+app.get(/\.[a-z0-9]{1,8}$/i, (req, res) => res.status(404).set('Cache-Control', 'no-store').end());
+// Every page address gets the app, always checked with the server so a deploy shows up at once.
+app.get(/.*/, (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(frontendPath, 'index.html'), { cacheControl: false });
+});
 
 app.use(errorHandler);
 
