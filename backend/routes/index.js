@@ -6,6 +6,8 @@ import * as me from '../controllers/meController.js';
 import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as polls from '../controllers/pollController.js';
+import * as news from '../controllers/announcementController.js';
+import * as votes from '../controllers/ratingsAdminController.js';
 import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
@@ -66,6 +68,10 @@ router.post('/me/push', me.addPushSubscription);
 router.delete('/me/push', me.removePushSubscription);
 router.post('/me/feedback', me.sendFeedback);
 
+// What's new: announcements from the organizer
+router.get('/announcements', news.list);
+router.post('/announcements/:id/seen', news.markSeen);
+
 router.get('/players', me.listPlayers);
 router.get('/players/:id', me.getPlayer);
 
@@ -99,6 +105,20 @@ router.post('/polls/:id/close', organizerOnly, polls.closePoll);
 
 router.get('/organizer/overview', organizerOnly, org.overview);
 router.get('/organizer/summary', organizerOnly, org.getSummary);
+router.get('/organizer/ratings', organizerOnly, votes.listMatches);
+router.get('/organizer/ratings/flags', organizerOnly, votes.flags);
+router.get('/organizer/ratings/matches/:id', organizerOnly, votes.matchVotes);
+router.put('/organizer/ratings/ignore', organizerOnly, votes.ignoreMany);
+router.put('/organizer/ratings/:id/ignore', organizerOnly, votes.ignoreOne);
+router.post('/organizer/recalculate', organizerOnly, votes.recalculate);
+router.get('/organizer/benchmarks', organizerOnly, votes.getBenchmarks);
+router.put('/organizer/benchmarks', organizerOnly, votes.setBenchmarks);
+router.get('/organizer/players/:id/ratings', organizerOnly, votes.playerVotes);
+router.get('/organizer/announcements', organizerOnly, news.organizerList);
+router.post('/organizer/announcements', organizerOnly, news.create);
+router.delete('/organizer/announcements/:id', organizerOnly, news.remove);
+router.get('/organizer/announcements/:id/seen', organizerOnly, news.seenBy);
+router.post('/organizer/announcements/:id/remind', organizerOnly, news.remind);
 router.put('/organizer/settings', organizerOnly, org.updateSettings);
 router.post('/organizer/test-email', organizerOnly, strictLimiter, org.testEmail);
 router.post('/organizer/invite/reset', organizerOnly, org.resetInvite);

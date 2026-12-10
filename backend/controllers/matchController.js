@@ -17,6 +17,8 @@ import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js'
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
 import { ATTRIBUTES } from '../models/Player.js';
+import { BAR_MAX, BAR_MIN } from '../services/ratingService.js';
+import { barOf, benchmarksView } from '../services/benchmarkService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 
 const viewer = (req) => ({ player: req.player, isOrganizer: isOrganizer(req) });
@@ -380,7 +382,13 @@ export const getRatingTask = async (req, res) => {
     if (!task) throw httpError(404, 'You have nothing to rate for this match');
 
     const everyone = await playersByIds([...match.teamA, ...match.teamB].map(String).filter(id => id !== me));
+    // Where each bar starts (the player's current level) and the best player of each skill. These only draw the
+    // bars: the screen never shows a number.
+    const rated = await Player.find({ _id: { $in: task.ratees } }).select('attrs').lean();
+    const starts = Object.fromEntries(rated.map(p => [String(p._id), Object.fromEntries(ATTRIBUTES.map(a => [a, barOf(p.attrs, a)]))]));
     res.json({
+        starts,
+        benchmarks: await benchmarksView(),
         matchId: String(match._id),
         place: match.place,
         kickoff: match.kickoff,
@@ -405,9 +413,21 @@ export const submitRatings = async (req, res) => {
     const list = Array.isArray(req.body?.ratings) ? req.body.ratings : [];
     if (list.length !== assigned.size) throw httpError(400, 'Please rate every player on the list');
 
+    const ratedPlayers = await Player.find({ _id: { $in: [...assigned] } }).select('attrs').lean();
+    const attrsOf = new Map(ratedPlayers.map(p => [String(p._id), p.attrs]));
+
     const docs = list.map(r => {
         const ratee = v.requireId(r?.ratee, 'player');
         if (!assigned.has(ratee)) throw httpError(400, 'You can only rate the players you were given');
+        // Bars: where the voter put each skill (25-95), and where it stood when they voted.
+        if (r.levels !== undefined) {
+            const levels = {}, from = {};
+            for (const a of ATTRIBUTES) {
+                levels[a] = v.int(r.levels?.[a], { min: BAR_MIN, max: BAR_MAX, field: a, required: true });
+                from[a] = barOf(attrsOf.get(ratee), a);
+            }
+            return { match: match._id, rater: me, ratee, levels, from, playAgain: v.bool(r.playAgain, 'Play again') };
+        }
         // Five-a-side: everyone attacks, defends and goes in goal, so all six are rated.
         const scores = {};
         for (const a of ATTRIBUTES) {

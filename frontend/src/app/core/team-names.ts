@@ -6,8 +6,8 @@ import { Attribute, PlayerStyle, PublicPlayer, TeamName } from './models';
  * this copy names the organizer's draft while teams are being moved around.
  */
 const OUTFIELD: Attribute[] = ['pace', 'attack', 'passing', 'defence', 'physical'];
-const STYLE_ORDER: PlayerStyle[] = ['rocket', 'finisher', 'playmaker', 'wall', 'engine', 'keeper'];
-const SKILL_OF_STYLE: Record<PlayerStyle, Attribute> = { rocket: 'pace', finisher: 'attack', playmaker: 'passing', wall: 'defence', engine: 'physical', keeper: 'goalkeeping' };
+const STYLE_ORDER: PlayerStyle[] = ['rocket', 'finisher', 'playmaker', 'wall', 'engine', 'keeper', 'falcon', 'panther', 'wolf', 'tiger', 'owl', 'bear', 'lion', 'greyhound', 'buffalo', 'shark', 'orca'];
+const SKILL_OF_STYLE: Record<PlayerStyle, Attribute> = { rocket: 'pace', finisher: 'attack', playmaker: 'passing', wall: 'defence', engine: 'physical', keeper: 'goalkeeping', falcon: 'pace', panther: 'pace', wolf: 'attack', tiger: 'attack', owl: 'passing', bear: 'defence', lion: 'physical', greyhound: 'pace', buffalo: 'pace', shark: 'attack', orca: 'passing' };
 
 const side = (members: PublicPlayer[]) => {
   const skills = OUTFIELD

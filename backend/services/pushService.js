@@ -40,16 +40,17 @@ const payload = ({ title, body, url = '/' }) => JSON.stringify({
 /**
  * @param {object} options
  * @param {boolean} options.email  also send an email (to people who haven't switched it off)
+ * @param {boolean} options.push   send the phone notification (default); false for an email only
  * @returns number of people reached by at least one channel
  */
-export const notifyUsers = async (userIds, message, { email = false } = {}) => {
+export const notifyUsers = async (userIds, message, { email = false, push = true } = {}) => {
     if (!userIds.length) return 0;
     const users = await User.find({ _id: { $in: userIds } }).select('+pushSubscriptions');
     const reached = new Set();
 
     // Phone notifications first, all at once and marked urgent, so they arrive in seconds.
     // (They used to wait behind the emails, which could take minutes.)
-    if (isConfigured()) {
+    if (push && isConfigured()) {
         const data = payload(message);
         await Promise.all(users.flatMap(user => user.pushSubscriptions.map(async sub => {
             try {

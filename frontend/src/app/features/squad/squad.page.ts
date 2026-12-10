@@ -22,7 +22,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center gap-2">
-        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
+        <h1 class="page-title min-w-0 flex-1">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
         <app-info topic="squad" />
         <a routerLink="/squad/awards" class="btn btn-sm btn-soft"><app-icon name="trophy" [size]="16" /> {{ 'awards.title' | t }}</a>
       </header>

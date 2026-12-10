@@ -15,10 +15,10 @@
 import Match from '../models/Match.js';
 import Poll from '../models/Poll.js';
 import Player from '../models/Player.js';
-import PeerRating from '../models/PeerRating.js';
+import PeerRating, { COUNTED } from '../models/PeerRating.js';
 import User from '../models/User.js';
 import { playedCounts, pickWinners, picksFor, POLL_CONFIG, TEAM_SIZE } from './pollService.js';
-import { tapToAttr, weekOf } from './ratingService.js';
+import { answerValue, weekOf } from './ratingService.js';
 import { ATTRIBUTES } from '../models/Player.js';
 import { weekRange } from './summaryService.js';
 import { notifyEveryone, notifyPlayers } from './pushService.js';
@@ -69,10 +69,18 @@ export const rankPlayers = (matches, ratings, { size = TEAM_SIZE, minMatches = 1
     const rows = [...played.keys()]
         .filter(id => played.get(id) >= minMatches)
         .map(id => {
-            const values = ratings.filter(r => String(r.ratee) === id).flatMap(r => Object.values(r.scores || {}).filter(Boolean).map(tapToAttr));
+            // One score for each match (the average of everything said about him in it); the week's score
+            // is the plain average of those, so every match counts the same however many people voted.
+            const perMatch = new Map();
+            for (const r of ratings) {
+                if (String(r.ratee) !== id) continue;
+                const values = ATTRIBUTES.map(a => answerValue(r, a)).filter(x => x !== null);
+                if (values.length) perMatch.set(String(r.match), [...(perMatch.get(String(r.match)) || []), ...values]);
+            }
+            const matchScores = [...perMatch.values()].map(vs => vs.reduce((a, b) => a + b, 0) / vs.length);
             return {
                 playerId: id,
-                score: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null,
+                score: matchScores.length ? matchScores.reduce((a, b) => a + b, 0) / matchScores.length : null,
                 mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === id).length,
                 goals: matches.reduce((n, m) => n + ((m.stats || []).find(s => String(s.player) === id)?.goals || 0), 0),
                 matches: played.get(id)
@@ -91,7 +99,7 @@ export const rankPlayers = (matches, ratings, { size = TEAM_SIZE, minMatches = 1
 const periodData = async (start, end) => {
     const matches = await Match.find({ status: 'completed', kickoff: { $gte: start, $lt: end } })
         .select('kickoff teamA teamB stats mvp attendance ratingsFinalized').lean();
-    const ratings = matches.length ? await PeerRating.find({ match: { $in: matches.map(m => m._id) } }).select('ratee scores').lean() : [];
+    const ratings = matches.length ? await PeerRating.find({ match: { $in: matches.map(m => m._id) }, ...COUNTED }).select('match ratee scores levels').lean() : [];
     return { matches, ratings };
 };
 
@@ -250,13 +258,13 @@ export const finishWeekIfDone = async (match, now = new Date()) => {
  */
 export const reasonsFor = async (poll) => {
     const matches = await Match.find({ _id: { $in: poll.matchesIncluded } }).select('teamA teamB score stats mvp attendance ratingsFinalized').lean();
-    const ratings = await PeerRating.find({ match: { $in: matches.map(m => m._id) } }).select('ratee scores').lean();
+    const ratings = await PeerRating.find({ match: { $in: matches.map(m => m._id) }, ...COUNTED }).select('ratee scores levels').lean();
     const played = playedCounts(matches);
     const out = {};
     for (const id of (poll.winners || []).map(String)) {
         const mine = ratings.filter(r => String(r.ratee) === id);
         const skills = ATTRIBUTES.map(a => {
-            const v = mine.filter(r => r.scores?.[a]).map(r => tapToAttr(r.scores[a]));
+            const v = mine.map(r => answerValue(r, a)).filter(x => x !== null);
             return { skill: a, avg: v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0 };
         }).filter(s => s.avg >= 71).sort((x, y) => y.avg - x.avg).slice(0, 3).map(s => s.skill);
         const wins = matches.filter(m => {

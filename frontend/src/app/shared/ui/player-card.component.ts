@@ -32,7 +32,7 @@ import { IconComponent } from './icon.component';
           }
         </div>
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span class="line-clamp-2 break-words font-bold leading-tight">{{ player().name }}</span>
             @if (player().provisional) { <span class="chip shrink-0 !px-1.5 !py-0 text-[10px]">{{ 'card.provisional' | t }}</span> }
           </div>

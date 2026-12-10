@@ -25,8 +25,8 @@ import { celebrate } from '../../core/celebrate';
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="eyebrow !text-[#e6c77a]">{{ i18n.date(m.kickoff, { weekday: 'long', day: 'numeric', month: 'short' }) }}</div>
-            <div class="display mt-1 text-5xl">{{ i18n.date(m.kickoff, { hour: '2-digit', minute: '2-digit' }) }}</div>
-            <a class="mt-1 flex items-center gap-1 truncate text-sm font-semibold underline-offset-2 hover:underline" [href]="map()" target="_blank" rel="noopener">
+            <div class="display mt-1 whitespace-nowrap text-5xl max-[339px]:text-4xl">{{ i18n.date(m.kickoff, { hour: '2-digit', minute: '2-digit' }) }}</div>
+            <a class="flex min-h-8 items-center gap-1 truncate text-sm font-semibold underline-offset-2 hover:underline" [href]="map()" target="_blank" rel="noopener">
               <app-icon name="pin" [size]="16" /> {{ m.place }}
             </a>
           </div>

@@ -34,6 +34,7 @@ const { default: User } = await import('../models/User.js');
 const { default: Player } = await import('../models/Player.js');
 const { default: Match } = await import('../models/Match.js');
 const { default: PeerRating } = await import('../models/PeerRating.js');
+const { default: Announcement } = await import('../models/Announcement.js');
 const { getSettings } = await import('../models/Settings.js');
 const { assignRatings } = await import('../services/ratingService.js');
 const { recomputeStandings } = await import('../services/standingsService.js');
@@ -108,6 +109,41 @@ await Match.create({
 await Match.create({
     createdBy: players[0].doc.user, place: 'Maadi Arena', kickoff: new Date(+next + 7 * day), capacity: 10,
     rsvps: players.slice(1, 12).map((p, i) => ({ player: p.doc._id, status: 'in', at: new Date(Date.now() - (20 - i) * 3600e3) }))
+});
+
+// Yesterday's match, with its rating round still open, so the rating bars can be tried (the organizer has players to rate).
+{
+    const squad = players.slice(0, 10);
+    const ids = squad.map(p => p.doc._id);
+    const kickoff = new Date(Date.now() - day);
+    await Match.create({
+        createdBy: players[0].doc.user, place: 'Zamalek Pitch', kickoff, capacity: 10, status: 'completed',
+        rsvps: ids.map(id => ({ player: id, status: 'in', at: new Date(kickoff - 3 * day) })),
+        teamA: ids.slice(0, 5), teamB: ids.slice(5), teamsPublished: true, score: { a: 4, b: 3 },
+        completedAt: kickoff, ratingsClosesAt: new Date(Date.now() + 2 * day), ratingsFinalized: false,
+        ratingAssignments: assignRatings(ids.map(String), 4).map(a => ({ ...a, done: false }))
+    });
+}
+
+// The best player of each skill (the marker on the rating bars): Omar is quickest, Karim scores, and so on.
+settings.benchmarks = {
+    pace: { player: players[1].doc._id, value: 90 }, attack: { player: players[5].doc._id, value: 92 }, passing: { player: players[7].doc._id, value: 86 },
+    defence: { player: players[2].doc._id, value: 84 }, physical: { player: players[10].doc._id, value: 82 }, goalkeeping: { player: players[3].doc._id, value: 80 }
+};
+await settings.save();
+
+// "What's new": an older update everyone has seen, and a newer one only some have.
+const others = players.slice(1);
+await Announcement.create({
+    title: 'Fairer teams', body: 'Teams are now balanced by how people really play, not only by position.', createdBy: players[0].doc.user,
+    pushed: true, createdAt: new Date(Date.now() - 6 * day), updatedAt: new Date(Date.now() - 6 * day),
+    seenBy: others.map(p => ({ player: p.doc._id, at: new Date(Date.now() - 5 * day) }))
+});
+await Announcement.create({
+    title: 'Photos open bigger', body: 'Press a profile photo, or hold a player on the pitch, to see the photo big with his details.\n\nAlso: the app now fits small phones better.',
+    titleAr: 'الصور بتفتح أكبر', bodyAr: 'اضغط على صورة البروفايل، أو اضغط مطولاً على لاعب في الملعب، لتشوف الصورة كبيرة مع تفاصيله.',
+    createdBy: players[0].doc.user, pushed: true,
+    seenBy: others.slice(0, 5).map((p, i) => ({ player: p.doc._id, at: new Date(Date.now() - (60 - i * 8) * 60e3) }))
 });
 
 await recomputeStandings();

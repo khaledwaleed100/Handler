@@ -43,6 +43,8 @@
     } @else {
       <div class="grid grid-cols-2 gap-2">@for (n of [1, 2, 3, 4, 5, 6]; track n) { <div class="skeleton h-24 !rounded-[var(--radius)]"></div> }</div>
     }
+  } @else if (section() === 'announce') {
+    <app-announce-admin />
   } @else if (section() === 'summary') {
         <div class="mb-2 flex items-center gap-2">
           <span class="flex-1"></span>
@@ -161,8 +163,8 @@
               <button class="row-link min-w-0 flex-1 text-start" (click)="toggle(m)">
                 <app-avatar [url]="m.avatarUrl" [name]="m.name" [size]="2.5" />
                 <span class="min-w-0 flex-1">
-                  <span class="flex items-center gap-1.5">
-                    <span class="truncate font-bold">{{ m.name }}</span>
+                  <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span class="break-words font-bold leading-tight">{{ m.name }}</span>
                     @if (m.role === 'organizer') { <span class="chip !py-0 text-[10px]">{{ 'org.organizer' | t }}</span> }
                     @if (m.concernFlag) { <span class="chip chip-danger !py-0 text-[10px]" [title]="'org.concern' | t">!</span> }
                   </span>
@@ -219,6 +221,7 @@
                     </div>
                     <p class="hint">{{ 'org.levelHint' | t }}</p>
                     @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">{{ 'org.release' | t }}</button> }
+                    <a class="btn btn-sm btn-soft btn-block mt-2" routerLink="/organizer/ratings" [queryParams]="{ player: m._id }"><app-icon name="eye" [size]="16" /> {{ 'votes.seeVotes' | t: { name: m.name.split(' ')[0] } }}</a>
                     <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]"><app-icon name="edit" [size]="16" /> {{ 'org.report' | t }}</a>
                   </div>
                   @if (m.role !== 'organizer') {
@@ -238,7 +241,9 @@
       <!-- ── Group: invite, usage, settings ── -->
       @case ('group') {
         @let d = data();
-        <h2 class="section-title !mt-0">{{ 'org.invite' | t }}</h2>
+        <h2 class="section-title !mt-0">{{ 'top.title' | t }}</h2>
+        <app-top-players />
+        <h2 class="section-title">{{ 'org.invite' | t }}</h2>
         <div class="card card-pad">
           <div class="sunk mb-3 truncate px-3 py-2.5 font-mono text-xs" dir="ltr">{{ inviteLink() }}</div>
           <div class="grid grid-cols-3 gap-2">

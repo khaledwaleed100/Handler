@@ -6,11 +6,11 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  Announcement, AnnouncementSeen, Attribute, Benchmark, MatchVotes, PlayerVotes, RatingChange, VoteFlag, VoteMatchList, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
-const NO_SCREEN_CHANGE = /^\/me\/(push|feedback|preferences)/;
+const NO_SCREEN_CHANGE = /^\/(me\/(push|feedback|preferences)|announcements\/)/;
 
 /**
  * Every API call in one place. Returns promises, which read nicely with async/await in screens.
@@ -97,6 +97,32 @@ export class Api {
   feedback(message: string) { return this.post<{ ok: boolean }>('/me/feedback', { message }); }
   deleteAccount(password: string) { return this.del<{ ok: boolean }>('/me', { password }); }
 
+  // What's new
+  announcements() { return firstValueFrom(this.http.get<Announcement[]>(`${this.base}/announcements`)); }
+  markAnnouncementSeen(id: string) { return this.post<{ ok: boolean }>(`/announcements/${id}/seen`); }
+  organizerAnnouncements() { return firstValueFrom(this.http.get<OrganizerAnnouncement[]>(`${this.base}/organizer/announcements`)); }
+  createAnnouncement(body: { title: string; body: string; titleAr?: string; bodyAr?: string; push: boolean; email: boolean }) {
+    return this.post<{ announcement: OrganizerAnnouncement; pushed: boolean; emailed: boolean }>('/organizer/announcements', body);
+  }
+  deleteAnnouncement(id: string) { return this.del<{ ok: boolean }>(`/organizer/announcements/${id}`); }
+  announcementSeen(id: string) { return firstValueFrom(this.http.get<AnnouncementSeen>(`${this.base}/organizer/announcements/${id}/seen`)); }
+  remindAnnouncement(id: string) { return this.post<{ recipients: number; lastRemindedAt: string }>(`/organizer/announcements/${id}/remind`); }
+
+  // Organizer: the best player of each skill (the marker on the rating bars)
+  benchmarks() { return firstValueFrom(this.http.get<Record<Attribute, Benchmark>>(`${this.base}/organizer/benchmarks`)); }
+  setBenchmark(skill: Attribute, player: string, value: number) {
+    return this.put<Record<Attribute, Benchmark>>('/organizer/benchmarks', { [skill]: { player, value } });
+  }
+
+  // Organizer: the votes
+  voteMatches() { return firstValueFrom(this.http.get<VoteMatchList>(`${this.base}/organizer/ratings`)); }
+  matchVotes(id: string) { return firstValueFrom(this.http.get<MatchVotes>(`${this.base}/organizer/ratings/matches/${id}`)); }
+  playerVotes(id: string) { return firstValueFrom(this.http.get<PlayerVotes>(`${this.base}/organizer/players/${id}/ratings`)); }
+  voteFlags() { return firstValueFrom(this.http.get<VoteFlag[]>(`${this.base}/organizer/ratings/flags`)); }
+  ignoreVote(id: string, ignored: boolean) { return this.put<{ ok: boolean }>(`/organizer/ratings/${id}/ignore`, { ignored }); }
+  ignoreVotes(rater: string, ratee: string, ignored: boolean) { return this.put<{ ok: boolean; changed: number }>('/organizer/ratings/ignore', { rater, ratee, ignored }); }
+  recalculate(dryRun: boolean) { return this.post<{ applied: boolean; changes: RatingChange[] }>('/organizer/recalculate', { dryRun }); }
+
   // Squad
   leaders(period: AwardPeriod) { return this.get<Leaders>('/leaders', { period }); }
   players() { return this.get<PublicPlayer[]>('/players'); }
@@ -128,7 +154,7 @@ export class Api {
     return this.post<{ recipients: number; match: MatchWithPlayers }>(`/matches/${id}/notify`, { kind, note });
   }
   ratingTask(id: string) { return this.get<RatingTask>(`/matches/${id}/rating-task`); }
-  submitRatings(id: string, ratings: { ratee: string; scores: Partial<Attributes>; playAgain: boolean }[], mvp: string | null) {
+  submitRatings(id: string, ratings: { ratee: string; levels: Partial<Attributes>; playAgain: boolean }[], mvp: string | null) {
     return this.post<{ ok: boolean }>(`/matches/${id}/ratings`, { ratings, mvp });
   }
   closeRatings(id: string) { return this.post<MatchWithPlayers>(`/matches/${id}/finalize-ratings`); }

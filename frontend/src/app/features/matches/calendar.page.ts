@@ -24,7 +24,7 @@ const sinceSaturday = (d: Date) => (d.getDay() + 1) % 7;
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
         <button class="icon-btn" (click)="back()" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></button>
-        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'cal.title' | t }}</h1>
+        <h1 class="page-title min-w-0 flex-1">{{ 'cal.title' | t }}</h1>
         <app-info topic="calendar" />
       </header>
 

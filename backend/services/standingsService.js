@@ -7,13 +7,13 @@
  */
 import Player from '../models/Player.js';
 import Match from '../models/Match.js';
-import PeerRating from '../models/PeerRating.js';
+import PeerRating, { COUNTED } from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, learnSkills,
-    levelOf, levelOfTier, tierOf, nextOverall, raterWeights, startSkills, styleOf, tapToAttr, weekOf
+    answerValue, levelOf, levelOfTier, tierOf, nextOverall, raterBiases, raterWeights, startSkills, styleOf, weekOf
 } from './ratingService.js';
 
 const emptyState = () => ({
@@ -31,10 +31,18 @@ export const anchorKey = (playedMatches) => (playedMatches.length ? `${playedMat
 /**
  * Safe to call any number of times: a player's rating moves at most MAX_STEP_PER_MATCH from
  * where it was when their latest match was first counted.
+ *
+ * Options (used when the organizer recalculates after ignoring votes):
+ *   dryRun  change nothing; return who would change, as [{ playerId, name, from, to }].
+ *   jump    true (everyone) or a Set of player ids: those go straight to the recalculated value
+ *           (skipping the usual step limit) and start "best this year" again if their tier changed.
+ *           Locked levels stay locked.
+ * Returns the list of players whose rating changed.
  */
-export const recomputeStandings = async () => {
+export const recomputeStandings = async ({ dryRun = false, jump = false } = {}) => {
     const players = await Player.find();
-    if (players.length === 0) return;
+    if (players.length === 0) return [];
+    const changes = [];
 
     const state = new Map(players.map(p => [String(p._id), emptyState()]));
     const get = (id) => state.get(String(id));
@@ -112,10 +120,11 @@ export const recomputeStandings = async () => {
 
     // Teammates' answers, only from matches whose rating window has closed, replayed match by match.
     const finalized = matches.filter(m => m.ratingsFinalized);
-    const ratings = await PeerRating.find({ match: { $in: finalized.map(m => m._id) } })
-        .select('match rater ratee scores playAgain')
+    const ratings = await PeerRating.find({ match: { $in: finalized.map(m => m._id) }, ...COUNTED })
+        .select('match rater ratee scores levels from playAgain')
         .lean();
     const weightOf = raterWeights(ratings);
+    const biasOf = raterBiases(ratings);
     const byMatch = new Map();
     for (const r of ratings) {
         const m = byMatch.get(String(r.match)) || new Map();
@@ -129,11 +138,12 @@ export const recomputeStandings = async () => {
             if (!skills.has(ratee)) continue;
             const l = learned.get(ratee) || { raters: new Set(), gkRaters: new Set(), gkSum: 0, gkN: 0, all: [] };
             const before = skills.get(ratee);
-            const after = learnSkills(before, answers, weightOf);
+            const after = learnSkills(before, answers, weightOf, biasOf);
             skills.set(ratee, after);
             for (const r of answers) {
                 l.raters.add(String(r.rater));
-                if (r.scores?.goalkeeping) { l.gkRaters.add(String(r.rater)); l.gkSum += tapToAttr(r.scores.goalkeeping); l.gkN += 1; }
+                const gk = answerValue(r, 'goalkeeping');
+                if (gk !== null) { l.gkRaters.add(String(r.rater)); l.gkSum += gk; l.gkN += 1; }
                 l.all.push(r);
             }
             Object.assign(l, { lastMatch: String(m._id), before, after, lastRaters: new Set(answers.map(r => String(r.rater))).size });
@@ -199,12 +209,17 @@ export const recomputeStandings = async () => {
             peer: p.peer?.attrs?.toObject ? p.peer.attrs.toObject() : { ...(p.peer?.attrs || {}) }
         };
         let overall = anchor ? nextOverall(anchor.base, anchor.weekBase ?? anchor.base, target.overall) : target.overall;
+        const jumps = jump === true || (jump instanceof Set && jump.has(String(p._id)));
+        if (jumps && !p.lockedLevel) overall = target.overall;
         if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
+        if (overall !== p.overall) changes.push({ playerId: String(p._id), name: p.name, from: p.overall ?? null, to: overall, fromTier: tierOf(p.overall ?? overall), toTier: tierOf(overall) });
         const year = new Date().getUTCFullYear();
         // Best tier this year (older records only have a level: they count from its first step).
         const tierNow = tierOf(overall);
         const before = p.bestLevel?.year === year ? Math.max(p.bestLevel.tier || 0, p.bestLevel.level ? (p.bestLevel.level - 1) * 3 + 1 : 0) : 0;
-        const bestTier = Math.max(before, tierNow);
+        // After a recalculation by the organizer, a changed tier replaces "best this year" (his call is the truth).
+        const startOver = jumps && tierNow !== tierOf(p.overall ?? overall);
+        const bestTier = startOver ? tierNow : Math.max(before, tierNow);
         const bestLevel = { year, level: Math.max(levelOfTier(bestTier), levelOf(overall)), tier: bestTier };
 
         // A locked player's rating isn't moved by matches, so their past lines stay as they were.
@@ -241,7 +256,7 @@ export const recomputeStandings = async () => {
                         'peer.gkAverage': l?.gkN ? Math.round(l.gkSum / l.gkN) : null,
                         attrs: target.attrs,
                         overall,
-                        ratingAnchor: anchor || { key: null, base: overall, peer: {} },
+                        ratingAnchor: anchor ? (jumps ? { key: anchor.key, base: overall, week: anchor.week, weekBase: overall, peer: anchor.peer } : anchor) : { key: null, base: overall, peer: {} },
                         // Drives the private "you're on the up" cheer; there is no "going down".
                         rising: !!anchor && overall > anchor.base,
                         bestLevel,
@@ -253,10 +268,12 @@ export const recomputeStandings = async () => {
         };
     });
 
+    if (dryRun) return changes;
     await Player.bulkWrite(ops);
     if (history.length) await RatingHistory.bulkWrite(history);
     // New badges (and their notifications) follow from the new numbers.
     await refreshBadges().catch(err => console.error('Badges:', err.message));
+    return changes;
 };
 
 /** On start: if the rating rules changed since the numbers were stored, recalculate everyone once. */

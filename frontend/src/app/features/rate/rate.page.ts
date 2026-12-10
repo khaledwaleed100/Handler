@@ -9,21 +9,24 @@ import { Ui } from '../../core/ui.service';
 import { errorMessage } from '../../core/http';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
-import { RatingMeterComponent } from '../../shared/ui/rating-meter.component';
+import { HintService } from '../../shared/ui/hint-sheet.component';
+import { BarMarker, SkillBarComponent } from '../../shared/ui/skill-bar.component';
 
 interface Answer {
-  scores: Partial<Record<Attribute, number>>;
+  /** Where each bar is now: it starts where the player stands, so leaving it means "no different". */
+  levels: Record<Attribute, number>;
   playAgain: boolean | null;
 }
 
 /**
- * Post-match rating: one card per assigned teammate (6 quick 1-5 taps, plus
- * "happy to play with them again?"), then the MVP pick. Under a minute.
+ * Post-match rating: one card per assigned teammate (six bars to move up or down from where the player
+ * stands, with the best player's marker to compare against, plus "happy to play with them again?"),
+ * then the MVP pick. Under a minute: a bar left alone says "no different".
  */
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent, RatingMeterComponent],
+  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent, SkillBarComponent],
   template: `
     <div class="page !pb-8">
       <header class="mb-4 flex items-center gap-2">
@@ -54,9 +57,17 @@ interface Answer {
         <div class="progress mb-4"><div [style.width.%]="((step() + 1) / totalSteps()) * 100"></div></div>
 
         @if (step() === 0) {
-          <p class="mb-4 flex items-start gap-2 text-sm muted">
+          <p class="mb-3 flex items-start gap-2 text-sm muted">
             <app-icon name="lock" [size]="16" class="mt-0.5" /> {{ 'rate.intro' | t: { n: t.ratees.length, place: t.place } }}
           </p>
+          <div class="card card-pad mb-3 rise">
+            <div class="mb-1 font-black">{{ 'rate.barsTitle' | t }}</div>
+            <ul class="list-disc space-y-1 ps-5 text-sm muted">
+              <li>{{ 'rate.barsA' | t }}</li>
+              <li>{{ 'rate.barsB' | t }}</li>
+              <li>{{ 'rate.barsC' | t }}</li>
+            </ul>
+          </div>
         }
 
         @if (step() < t.ratees.length) {
@@ -72,13 +83,14 @@ interface Answer {
               </div>
             </div>
 
-            @for (a of attrs; track a) {
-              <div class="mb-3">
-                <div class="mb-1.5 flex justify-between text-sm font-bold">
+            @for (a of attrs; track a; let i = $index) {
+              <div class="mb-2">
+                <div class="flex justify-between text-sm font-bold">
                   <span>{{ ('attr.' + a) | t }}</span>
                 </div>
-                <div class="-mt-1 mb-1.5 text-xs muted">{{ ('rateHint.' + a) | t }}</div>
-                <app-rating-meter [value]="ans.scores[a]" (pick)="score(id, a, $event)" [attr.aria-label]="('attr.' + a) | t" />
+                <div class="text-xs muted">{{ ('rateHint.' + a) | t }}</div>
+                <app-skill-bar [value]="ans.levels[a]" (valueChange)="setLevel(id, a, $event)" [start]="t.starts[id][a]" [marker]="markerFor(a)"
+                               [label]="('attr.' + a) | t" [index]="i" />
               </div>
             }
 
@@ -132,6 +144,7 @@ export class RatePage implements OnInit {
   private api = inject(Api);
   private router = inject(Router);
   private i18n = inject(I18n);
+  private hints = inject(HintService);
   ui = inject(Ui);
 
   id = input.required<string>();
@@ -151,8 +164,17 @@ export class RatePage implements OnInit {
     const t = this.task();
     if (!t) return false;
     const a = this.answers()[t.ratees[this.step()]];
-    return !!a && this.attrs.every(k => a.scores[k]) && a.playAgain !== null;
+    return !!a && a.playAgain !== null;
   });
+
+  /** Before someone's first rating: the organizer can see who gave which rating. Shown once on this phone. */
+  private noticeOnce() {
+    try {
+      if (localStorage.getItem('rate:visibleNotice')) return;
+      localStorage.setItem('rate:visibleNotice', '1');
+    } catch { /* storage blocked: the intro line says it too */ }
+    this.hints.show({ icon: 'eye', medal: 'live', title: this.i18n.t('rate.noticeTitle'), text: this.i18n.t('rate.noticeText') });
+  }
 
   async ngOnInit() {
     try {
@@ -160,16 +182,22 @@ export class RatePage implements OnInit {
       if (t.closed) { this.fail(this.i18n.t('rate.closed')); return; }
       if (t.done) { this.fail(this.i18n.t('rate.already')); return; }
       this.task.set(t);
-      this.answers.set(Object.fromEntries(t.ratees.map(id => [id, { scores: {}, playAgain: null }])));
+      this.answers.set(Object.fromEntries(t.ratees.map(id => [id, { levels: { ...t.starts[id] }, playAgain: null }])));
       this.state.set('rating');
+      this.noticeOnce();
     } catch (err) {
       this.fail(errorMessage(err, this.i18n.t('app.error')));
     }
   }
 
-  score(id: string, attr: Attribute, n: number) {
-    this.ui.haptic(6);
-    this.answers.update(all => ({ ...all, [id]: { ...all[id], scores: { ...all[id].scores, [attr]: n } } }));
+  setLevel(id: string, attr: Attribute, value: number) {
+    this.answers.update(all => ({ ...all, [id]: { ...all[id], levels: { ...all[id].levels, [attr]: value } } }));
+  }
+
+  /** The best player of this skill, as the marker on its bar (none until the organizer or the stats name one). */
+  markerFor(attr: Attribute): BarMarker | null {
+    const b = this.task()?.benchmarks?.[attr];
+    return b?.player ? { value: b.value, name: b.player.name, avatarUrl: b.player.avatarUrl } : null;
   }
 
   setPlayAgain(id: string, value: boolean) {
@@ -190,7 +218,7 @@ export class RatePage implements OnInit {
     try {
       const ratings = t.ratees.map(ratee => ({
         ratee,
-        scores: this.answers()[ratee].scores,
+        levels: this.answers()[ratee].levels,
         playAgain: this.answers()[ratee].playAgain === true
       }));
       await this.api.submitRatings(this.id(), ratings, this.mvp());

@@ -34,6 +34,7 @@ const screens: Routes = [
   { path: 'forgot', canActivate: [signedOut], loadComponent: () => import('./features/auth/forgot.page').then(m => m.ForgotPage) },
 
   { path: 'home', canActivate: [signedIn], loadComponent: () => import('./features/home/home.page').then(m => m.HomePage) },
+  { path: 'news', canActivate: [signedIn], loadComponent: () => import('./features/news/news.page').then(m => m.NewsPage) },
   { path: 'matches', canActivate: [signedIn], loadComponent: () => import('./features/matches/matches.page').then(m => m.MatchesPage) },
   { path: 'calendar', canActivate: [signedIn], loadComponent: () => import('./features/matches/calendar.page').then(m => m.CalendarPage) },
   { path: 'matches/:id', canActivate: [signedIn], loadComponent: () => import('./features/matches/match.page').then(m => m.MatchPage) },
@@ -44,6 +45,7 @@ const screens: Routes = [
   { path: 'vote', canActivate: [signedIn], loadComponent: () => import('./features/polls/polls.component').then(m => m.PollsComponent) },
   { path: 'me/progress', canActivate: [signedIn], loadComponent: () => import('./features/me/progress.page').then(m => m.ProgressPage) },
   { path: 'me', canActivate: [signedIn], loadComponent: () => import('./features/me/me.page').then(m => m.MePage) },
+  { path: 'organizer/ratings', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/ratings.page').then(m => m.RatingsAdminPage) },
   { path: 'organizer/report/:id', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/report.page').then(m => m.ReportPage) },
   { path: 'organizer', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/organizer.page').then(m => m.OrganizerPage) },
 

@@ -27,7 +27,7 @@ export interface PlayerStats {
 }
 
 /** The crest (animal) shown instead of a rating. */
-export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine' | 'keeper';
+export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine' | 'keeper' | 'falcon' | 'panther' | 'wolf' | 'tiger' | 'owl' | 'bear' | 'lion' | 'greyhound' | 'buffalo' | 'shark' | 'orca';
 
 /** What everyone can see. The rating fields arrive only for the organizer. */
 export interface PublicPlayer {
@@ -202,7 +202,63 @@ export interface RatingTask {
   closesAt: string;
   ratees: string[];
   players: Record<string, PublicPlayer>;
+  /** Where each bar starts: the player's current level in each skill (never shown as a number). */
+  starts: Record<string, Record<Attribute, number>>;
+  /** The best player of each skill, for the marker on its bar. */
+  benchmarks: Record<Attribute, Benchmark>;
 }
+export interface Benchmark { player: { _id: string; name: string; avatarUrl: string | null } | null; value: number; auto: boolean }
+
+/** The organizer's view of the votes (he sees who gave which, by name; players are told). */
+export type VoteWord = 'below' | 'average' | 'above';
+export interface VotePerson { _id: string | null; name: string; avatarUrl: string | null }
+export interface VoteView {
+  _id: string;
+  /** Bar votes: where each bar ended, and where it started. Older votes only have `scores`. */
+  levels?: Partial<Record<Attribute, number>>;
+  from?: Partial<Record<Attribute, number>>;
+  scores: Partial<Record<Attribute, VoteWord>>;
+  playAgain: boolean;
+  ignored: { at: string; reason: string } | null;
+  aboutMe: boolean;
+}
+export interface VoteMatchRow { _id: string; place: string; kickoff: string; finalized: boolean; raters: number; votes: number; ignored: number }
+export interface VoteMatchList { dirty: boolean; ignoredTotal: number; matches: VoteMatchRow[] }
+export interface MatchVotes {
+  match: { _id: string; place: string; kickoff: string; finalized: boolean };
+  raters: { rater: VotePerson; votes: (VoteView & { ratee: VotePerson })[] }[];
+}
+export interface PlayerVotes {
+  player: VotePerson;
+  matches: { matchId: string; place: string; kickoff: string; votes: (VoteView & { rater: VotePerson })[] }[];
+}
+export interface VoteFlag { type: 'harsh' | 'generous' | 'mutual'; rater: VotePerson; ratee: VotePerson; matches: number; diff: number; ignored: boolean; aboutMe: boolean }
+export interface RatingChange { playerId: string; name: string; from: number | null; to: number; fromTier: number; toTier: number }
+
+/** "What's new": a message from the organizer. Arabic text is optional. */
+export interface AnnouncementContent {
+  title: string;
+  body: string;
+  titleAr: string;
+  bodyAr: string;
+  createdAt: string;
+}
+export interface Announcement extends AnnouncementContent {
+  _id: string;
+  /** Whether I have had it on screen. */
+  seen: boolean;
+}
+/** The organizer's view: how many people have seen it. */
+export interface OrganizerAnnouncement extends AnnouncementContent {
+  _id: string;
+  pushed: boolean;
+  emailed: boolean;
+  seenCount: number;
+  total: number;
+  lastRemindedAt: string | null;
+}
+export interface AnnouncementReader { _id: string; name: string; avatarUrl: string | null; at?: string }
+export interface AnnouncementSeen { seen: AnnouncementReader[]; notYet: AnnouncementReader[]; total: number }
 
 export interface Home {
   groupName: string;
@@ -244,7 +300,7 @@ export interface GroupSettings {
 }
 
 export type OrganizerTab = 'hub' | 'today' | 'players' | 'group' | 'inbox';
-export type OrganizerSection = 'hub' | 'replies' | 'summary' | 'players' | 'group' | 'inbox';
+export type OrganizerSection = 'hub' | 'replies' | 'summary' | 'players' | 'group' | 'inbox' | 'announce';
 
 /** The Organizer hub: one number per tile. */
 export interface OrganizerHub {

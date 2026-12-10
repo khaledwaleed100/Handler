@@ -23,7 +23,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
         <a routerLink="/squad" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
-        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'awards.heading' | t }}</h1>
+        <h1 class="page-title min-w-0 flex-1">{{ 'awards.heading' | t }}</h1>
         <app-info topic="awards" />
       </header>
 
@@ -54,7 +54,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
                 <div class="flex items-center gap-3 py-1.5">
                   <span class="w-5 text-center text-sm font-black" [style.color]="i === 0 ? '#d4ad55' : '#9fb1a8'">{{ i + 1 }}</span>
                   <app-avatar [url]="p?.avatarUrl" [name]="p?.name || ''" [size]="i === 0 ? 2.75 : 2" />
-                  <span class="min-w-0 flex-1 truncate font-bold" [class.text-lg]="i === 0">{{ p?.name }}</span>
+                  <span class="line-clamp-2 min-w-0 flex-1 break-words font-bold leading-tight" [class.text-lg]="i === 0">{{ p?.name }}</span>
                   <span class="font-black num" [class.text-xl]="i === 0">{{ list.attendance ? ('awards.ofMatches' | t: { n: row.value, total: d.totalMatches }) : row.value }}</span>
                 </div>
               } @empty {

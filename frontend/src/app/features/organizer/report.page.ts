@@ -22,16 +22,16 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
     <div class="page report">
       <header class="no-print mb-4 flex items-center gap-2">
         <a routerLink="/organizer" class="icon-btn" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></a>
-        <h1 class="page-title min-w-0 flex-1 truncate">{{ 'report.title' | t }}</h1>
+        <h1 class="page-title min-w-0 flex-1">{{ 'report.title' | t }}</h1>
         <app-info topic="report" />
-        <button class="btn btn-sm btn-primary" [disabled]="!report()" (click)="print()"><app-icon name="download" [size]="18" /> {{ 'report.pdf' | t }}</button>
+        <button class="btn btn-sm btn-primary" [disabled]="!report()" (click)="print()" [attr.aria-label]="'report.pdf' | t"><app-icon name="download" [size]="18" /><span class="max-[379px]:hidden"> {{ 'report.pdf' | t }}</span></button>
       </header>
 
       @if (report(); as r) {
         <div class="card card-pad flex items-center gap-3">
           <app-avatar [url]="r.player.avatarUrl" [name]="r.player.name" [size]="3.5" />
           <div class="min-w-0 flex-1">
-            <div class="truncate text-xl font-black">{{ r.player.name }}</div>
+            <div class="line-clamp-2 break-words text-xl font-black leading-tight">{{ r.player.name }}</div>
             <div class="text-sm muted">{{ ('style.' + r.player.style) | t }} · {{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
             <div class="text-xs muted">{{ 'report.record' | t: { m: r.player.stats.matches, w: r.player.stats.wins, d: r.player.stats.draws, l: r.player.stats.losses } }}</div>
           </div>

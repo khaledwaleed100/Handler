@@ -15,6 +15,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 import { SavedNoteComponent } from '../../shared/ui/saved-note.component';
+import { NewsCardComponent } from '../../shared/ui/news-card.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 
@@ -22,13 +23,13 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, MatchDayComponent],
+  imports: [RouterLink, TPipe, NewsCardComponent, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, MatchDayComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-5">
         <div class="flex items-center gap-2">
           <app-logo kind="mono" [size]="30" />
-          <span class="eyebrow min-w-0 flex-1 truncate">{{ home()?.groupName }}</span>
+          <span class="eyebrow min-w-0 flex-1 break-words leading-tight">{{ home()?.groupName }}</span>
           <div class="head-actions">
             <a routerLink="/calendar" class="icon-btn" [attr.aria-label]="'cal.title' | t"><app-icon name="calendar" /></a>
             <app-info topic="home" />
@@ -43,6 +44,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
       </header>
 
       <app-saved-note [at]="savedAt()" />
+      <app-news-card />
       @if (loading() && !home()) {
         <div class="skeleton mb-2 h-3 w-24"></div>
         <app-skeleton kind="match" />

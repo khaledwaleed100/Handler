@@ -37,7 +37,7 @@ export interface AccordionPlayer {
           }
           <span class="tacc-rank num">{{ i + 1 }}</span>
           <span class="tacc-info">
-            <span class="block truncate text-sm font-black leading-tight">{{ p.name }}</span>
+            <span class="line-clamp-2 break-words text-sm font-black leading-tight">{{ p.name }}</span>
             <span class="block text-[11px] font-bold opacity-85">{{ ('pos.short_' + p.position) | t }}</span>
             <span class="mt-1 flex gap-2 whitespace-nowrap text-[11px] font-bold num">
               <span>📅 {{ p.matches }}</span><span>⚽ {{ p.goals }}</span>

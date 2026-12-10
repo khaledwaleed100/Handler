@@ -8,8 +8,8 @@
 import { styleOf } from './ratingService.js';
 
 const OUTFIELD = ['pace', 'attack', 'passing', 'defence', 'physical'];
-const STYLE_ORDER = ['rocket', 'finisher', 'playmaker', 'wall', 'engine', 'keeper'];
-const SKILL_OF_STYLE = { rocket: 'pace', finisher: 'attack', playmaker: 'passing', wall: 'defence', engine: 'physical', keeper: 'goalkeeping' };
+const STYLE_ORDER = ['rocket', 'finisher', 'playmaker', 'wall', 'engine', 'keeper', 'falcon', 'panther', 'wolf', 'tiger', 'owl', 'bear', 'lion', 'greyhound', 'buffalo', 'shark', 'orca'];
+const SKILL_OF_STYLE = { rocket: 'pace', finisher: 'attack', playmaker: 'passing', wall: 'defence', engine: 'physical', keeper: 'goalkeeping', falcon: 'pace', panther: 'pace', wolf: 'attack', tiger: 'attack', owl: 'passing', bear: 'defence', lion: 'physical', greyhound: 'pace', buffalo: 'pace', shark: 'attack', orca: 'passing' };
 
 /** Skills from strongest to weakest, on the team's average. */
 const skillsByStrength = (members) => OUTFIELD

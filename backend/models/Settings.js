@@ -15,6 +15,15 @@ const settingsSchema = new mongoose.Schema({
     autoReminders: { type: Boolean, default: true },
     // Rating rules the stored numbers were calculated with (see ratingService.RULES_VERSION).
     ratingRules: { type: Number, default: 0 },
+    // Votes were ignored or restored since the last recalculation.
+    // The best player of each skill and where he stands (the marker on the rating bars). Unset: whoever is highest now.
+    benchmarks: Object.fromEntries(['pace', 'attack', 'passing', 'defence', 'physical', 'goalkeeping'].map(a => [a, {
+        player: { type: mongoose.Schema.Types.ObjectId, ref: 'Player', default: null },
+        value: { type: Number, min: 25, max: 95 }
+    }])),
+    ratingsDirty: { type: Boolean, default: false },
+    // The players whose votes were ignored or restored since then: only they jump to their new value.
+    ratingsTouched: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Player' }],
     // The last week whose summary was sent to the organizer (its Saturday).
     lastSummaryWeek: { type: String, default: null }
 }, { timestamps: true });

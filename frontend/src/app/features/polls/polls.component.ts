@@ -189,7 +189,7 @@ import { LiveService } from '../../core/services/live.service';
                 <app-avatar class="relative" [url]="c.avatarUrl" [name]="c.name" [size]="3" />
                 <span class="relative min-w-0 flex-1">
                   <span class="flex items-center gap-1.5">
-                    <span class="truncate text-base font-black">{{ c.name }}</span>
+                    <span class="line-clamp-2 break-words text-base font-black leading-tight">{{ c.name }}</span>
                     @if (poll.winnerIds.includes(c._id)) { 👑 }
                     @if (poll.myVotes.includes(c._id)) { <span class="chip chip-primary !px-1.5 !py-0 text-[10px]">{{ 'poll.you' | t }}</span> }
                   </span>

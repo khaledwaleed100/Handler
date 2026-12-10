@@ -12,6 +12,8 @@ import { Ui } from '../../core/ui.service';
 import { whatsappLink } from '../../core/util';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { AnnounceAdminComponent } from './announce.component';
+import { TopPlayersComponent } from './top-players.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { LiveService } from '../../core/services/live.service';
 
@@ -23,7 +25,7 @@ const lastSeenReplies = () => {
 @Component({
   selector: 'app-organizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
+  imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
   templateUrl: './organizer.page.html'
 })
 export class OrganizerPage implements OnInit, OnDestroy {
@@ -36,10 +38,10 @@ export class OrganizerPage implements OnInit, OnDestroy {
   tabParam = input<string | undefined>(undefined, { alias: 'tab' });
   weekParam = input<string | undefined>(undefined, { alias: 'week' });
   /** The hub, or one area of it. The area is in the address (?tab=), so Back returns to the hub. */
-  readonly sections = ['hub', 'replies', 'summary', 'players', 'group', 'inbox'] as const;
+  readonly sections = ['hub', 'replies', 'summary', 'players', 'group', 'inbox', 'announce'] as const;
   section = computed<OrganizerSection>(() => (this.sections as readonly string[]).includes(this.tabParam() ?? '') ? this.tabParam() as OrganizerSection : this.tabParam() === 'today' ? 'replies' : 'hub');
   /** Which part of the data a section needs. */
-  part = computed<OrganizerTab>(() => ({ hub: 'hub', replies: 'today', summary: 'today', players: 'players', group: 'group', inbox: 'inbox' } as const)[this.section()]);
+  part = computed<OrganizerTab>(() => ({ hub: 'hub', replies: 'today', summary: 'today', players: 'players', group: 'group', inbox: 'inbox', announce: 'hub' } as const)[this.section()]);
   hub = signal<OrganizerHub | null>(null);
   tiles = computed(() => {
     const h = this.hub();
@@ -50,7 +52,9 @@ export class OrganizerPage implements OnInit, OnDestroy {
       { key: 'summary', icon: 'calendar', value: this.i18n.date(this.lastSaturday(), { day: 'numeric', month: 'short' }), badge: '' },
       { key: 'votes', icon: 'vote', value: h.votes.length ? h.votes.map(v => v.voters).join(' · ') : '–', badge: h.votes.length ? 'poll.openChip' : '', link: '/vote' },
       { key: 'inbox', icon: 'mail', value: h.counts.disputes + h.counts.feedback, badge: h.counts.disputes ? 'org.isNew' : '' },
-      { key: 'group', icon: 'settings', value: '›', badge: '' }
+      { key: 'group', icon: 'settings', value: '›', badge: '' },
+      { key: 'ratings', icon: 'eye', value: '›', badge: '', link: '/organizer/ratings' },
+      { key: 'announce', icon: 'megaphone', value: '›', badge: '' }
     ];
   });
   /** Everything loaded so far, tab by tab. */

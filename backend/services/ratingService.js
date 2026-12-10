@@ -22,11 +22,18 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
 /** How far a skill moves towards what teammates said, per match. */
 export const LEARNING_RATE = 0.2;
+/**
+ * Bar votes: a voter moves a bar for each skill, starting from where the player stands, between BAR_MIN and
+ * BAR_MAX (nobody is at zero, nobody at 99). They are moves from the current value, so they count for more per match.
+ */
+export const BAR_MIN = 25;
+export const BAR_MAX = 95;
+export const BAR_LEARNING_RATE = 0.35;
 /** What each answer stands for on the 1-99 scale. */
 export const ANSWER = { below: 53, average: 65, above: 77 };
 /** Points added for playing all of the group's matches in the last ATTENDANCE_WEEKS weeks. */
@@ -59,6 +66,23 @@ export const levelOfTier = (tier) => Math.ceil(tier / 3);
 /** The character players see instead of numbers: their strongest skill. */
 const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };
 const USUAL_SKILL = { GK: 'goalkeeping', DEF: 'defence', MID: 'passing', FWD: 'attack' };
+/**
+ * Two skills that stand out together give a blended crest (an animal for the pair); a player who is strong at
+ * everything is the Lion. Keys are the two skills in the usual order.
+ */
+const PAIR_STYLE = {
+    'pace+attack': 'falcon', 'pace+passing': 'panther', 'pace+defence': 'greyhound', 'pace+physical': 'buffalo',
+    'attack+passing': 'wolf', 'attack+defence': 'tiger', 'attack+physical': 'shark',
+    'passing+defence': 'owl', 'passing+physical': 'orca', 'defence+physical': 'bear'
+};
+const OUTFIELD_SKILLS = ['pace', 'attack', 'passing', 'defence', 'physical'];
+/** The second skill is this close to the first, and the third is clearly behind: that pair stands out. */
+export const HYBRID_GAP = 5;
+export const HYBRID_CLEAR = 2;
+/** Strong at everything: all five outfield skills within this of each other, and above average. */
+export const ALL_ROUNDER_SPREAD = 6;
+export const ALL_ROUNDER_MIN = 66;
+
 export const styleOf = (attrs, position, peer) => {
     // Goalkeeping starts low for everyone, so someone who plays in goal keeps the Keeper crest until
     // enough teammates have rated them there. After that their real average decides.
@@ -69,7 +93,21 @@ export const styleOf = (attrs, position, peer) => {
     const best = Math.max(...ATTRIBUTES.map(value));
     // A tie goes to the skill that matches where they like to play.
     const usual = USUAL_SKILL[position] || 'passing';
-    return STYLE_OF_SKILL[value(usual) === best ? usual : ATTRIBUTES.find(a => value(a) === best)];
+    const single = STYLE_OF_SKILL[value(usual) === best ? usual : ATTRIBUTES.find(a => value(a) === best)];
+    if (single === STYLE_OF_SKILL.goalkeeping) return single;
+    // A blended crest or the Lion has to be earned: it needs teammates' ratings, not just where a player started.
+    if ((peer?.raterCount || 0) < MIN_RATERS) return single;
+
+    // All of the outfield skills, strongest first (a tie goes to where they like to play).
+    const ranked = OUTFIELD_SKILLS.map(a => ({ a, v: value(a) }))
+        .sort((x, y) => y.v - x.v || (x.a === usual ? -1 : y.a === usual ? 1 : 0) || OUTFIELD_SKILLS.indexOf(x.a) - OUTFIELD_SKILLS.indexOf(y.a));
+    const mean = ranked.reduce((s, r) => s + r.v, 0) / ranked.length;
+    if (ranked[0].v - ranked[4].v <= ALL_ROUNDER_SPREAD && mean >= ALL_ROUNDER_MIN) return 'lion';
+    if (ranked[0].v - ranked[1].v <= HYBRID_GAP && ranked[1].v - ranked[2].v >= HYBRID_CLEAR) {
+        const pair = [ranked[0].a, ranked[1].a].sort((x, y) => OUTFIELD_SKILLS.indexOf(x) - OUTFIELD_SKILLS.indexOf(y)).join('+');
+        return PAIR_STYLE[pair];
+    }
+    return single;
 };
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -79,6 +117,35 @@ export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
  * older 1-5 taps count as the nearest one, so 1 is below and 5 is above.
  */
 export const tapToAttr = (s) => (s <= 2 ? ANSWER.below : s === 3 ? ANSWER.average : ANSWER.above);
+
+/**
+ * What one vote says about one skill, on the 1-99 scale: the bar position (`levels`), or for older
+ * votes the nearest of Below / Average / Above (`scores`). null when the vote didn't answer that skill.
+ */
+export const answerValue = (rating, skill) => {
+    const bar = rating?.levels?.[skill];
+    if (Number.isFinite(bar)) return bar;
+    const tap = rating?.scores?.[skill];
+    return tap ? tapToAttr(tap) : null;
+};
+
+/**
+ * Voters who always move the bars the same way (everyone up by 8, everyone down by 6) are being generous or
+ * harsh as a habit. Returns (raterId) => their average move, once they have enough votes to tell.
+ */
+export const BIAS_MIN_ANSWERS = 24;
+export const raterBiases = (ratings) => {
+    const sums = new Map();
+    for (const r of ratings) {
+        if (!r.levels || !r.from) continue;
+        const s = sums.get(String(r.rater)) || { sum: 0, n: 0 };
+        for (const a of ATTRIBUTES) {
+            if (Number.isFinite(r.levels[a]) && Number.isFinite(r.from[a])) { s.sum += r.levels[a] - r.from[a]; s.n += 1; }
+        }
+        sums.set(String(r.rater), s);
+    }
+    return (rater) => { const s = sums.get(String(rater)); return s && s.n >= BIAS_MIN_ANSWERS ? s.sum / s.n : 0; };
+};
 
 /**
  * Mean with outliers removed. Drops the top and bottom 15% once there are
@@ -113,14 +180,16 @@ export const raterWeights = (ratings) => {
     }
     const consensus = new Map();
     for (const [ratee, list] of byRatee) {
-        consensus.set(ratee, Object.fromEntries(ATTRIBUTES.map(a => [a, robustMean(list.filter(r => r.scores?.[a]).map(r => tapToAttr(r.scores[a])))])));
+        consensus.set(ratee, Object.fromEntries(ATTRIBUTES.map(a => [a, robustMean(list.map(r => answerValue(r, a)).filter(x => x !== null))])));
     }
     const deviation = new Map();
     for (const r of ratings) {
         const c = consensus.get(String(r.ratee));
         const d = deviation.get(String(r.rater)) || { sum: 0, n: 0 };
         for (const a of ATTRIBUTES) {
-            if (r.scores?.[a] && c[a] !== null) { d.sum += Math.abs(tapToAttr(r.scores[a]) - c[a]); d.n += 1; }
+            const v = answerValue(r, a);
+            // Bars spread over about three times the range of the three old choices, so a gap counts for a third.
+            if (v !== null && c[a] !== null) { d.sum += Math.abs(v - c[a]) * (r.levels ? 0.34 : 1); d.n += 1; }
         }
         deviation.set(String(r.rater), d);
     }
@@ -141,13 +210,19 @@ export const startSkills = (selfRating = {}) => {
 /**
  * One match's answers about one player. Each skill moves LEARNING_RATE of the way towards what
  * teammates said; a skill nobody answered stays where it is.
- * answers: [{ rater, scores }]. Returns the new skills (unrounded).
+ * answers: [{ rater, scores | levels }]. biasOf(rater) is a voter's habit of moving bars up or down; half of it is
+ * taken off their bar votes. Returns the new skills (unrounded).
  */
-export const learnSkills = (skills, answers, weightOf = () => 1) => {
+export const learnSkills = (skills, answers, weightOf = () => 1, biasOf = () => 0) => {
     const next = { ...skills };
+    const bars = answers.filter(r => r.levels).length * 2 > answers.length;
     for (const a of ATTRIBUTES) {
-        const said = robustMean(answers.filter(r => r.scores?.[a]).map(r => ({ v: tapToAttr(r.scores[a]), w: weightOf(r.rater) })));
-        if (said !== null) next[a] = next[a] + LEARNING_RATE * (said - next[a]);
+        const said = robustMean(answers.map(r => {
+            const v = answerValue(r, a);
+            if (v === null) return null;
+            return { v: r.levels ? clamp(v - 0.5 * biasOf(r.rater), BAR_MIN, BAR_MAX) : v, w: weightOf(r.rater) };
+        }).filter(Boolean));
+        if (said !== null) next[a] = next[a] + (bars ? BAR_LEARNING_RATE : LEARNING_RATE) * (said - next[a]);
     }
     return next;
 };
@@ -206,7 +281,7 @@ export const skillScore = (attrs) => ATTRIBUTES.reduce((sum, a) => sum + attrs[a
  * returns: { attrs, overall, provisional }
  */
 export const computeRatings = ({ skills = startSkills(), elo = ELO_START, matches = 0, attendance = 0, raterCount = 0, adjustment = {} }) => {
-    const attrs = Object.fromEntries(ATTRIBUTES.map(a => [a, clamp(Math.round(skills[a] ?? NEUTRAL), 1, 99)]));
+    const attrs = Object.fromEntries(ATTRIBUTES.map(a => [a, clamp(Math.round(skills[a] ?? NEUTRAL), BAR_MIN, BAR_MAX)]));
     const eloWeight = RESULTS_SHARE * clamp(matches / 5, 0, 1);
     const base = (1 - eloWeight) * ATTRIBUTES.reduce((sum, a) => sum + (skills[a] ?? NEUTRAL), 0) / ATTRIBUTES.length + eloWeight * eloToSkill(elo);
 

@@ -6,7 +6,7 @@
     @if (isOrg() && match(); as m) {
       @if (m.status === 'upcoming') {
         <!-- A clear button, also after kick-off (rain, not enough players…): players are told. -->
-        <button class="btn btn-sm btn-danger !px-3" (click)="cancelMatch()"><app-icon name="x" [size]="16" /> {{ 'match.cancelShort' | t }}</button>
+        <button class="btn btn-sm btn-danger !px-3" (click)="cancelMatch()" [attr.aria-label]="'match.cancelShort' | t"><app-icon name="x" [size]="16" /><span class="max-[379px]:hidden"> {{ 'match.cancelShort' | t }}</span></button>
       }
       <button class="icon-btn" (click)="deleteMatch()" [attr.aria-label]="'match.deleteMatch' | t"><app-icon name="trash" /></button>
     }
@@ -200,7 +200,7 @@
                 @for (p of unansweredPages.items(); track p._id) {
                   <div class="row-link !py-2">
                     <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="2.25" />
-                    <span class="min-w-0 flex-1 truncate font-semibold">{{ p.name }}</span>
+                    <span class="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-tight">{{ p.name }}</span>
                     <span class="chip" [ngClass]="seenOf(p._id) ? 'chip-warn' : ''">{{ (seenOf(p._id) ? 'match.seen' : 'match.notSeen') | t }}</span>
                   </div>
                 }
@@ -283,7 +283,7 @@
                 <div class="row-link">
                   <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.5" />
                   <div class="min-w-0 flex-1">
-                    <div class="truncate font-bold">{{ name(id) }}</div>
+                    <div class="line-clamp-2 break-words font-bold leading-tight">{{ name(id) }}</div>
                     <div class="text-xs font-semibold" [ngClass]="a?.state === 'on_time' ? 'text-emerald-500' : a ? 'text-amber-500' : 'muted'">
                       @switch (a?.state) {
                         @case ('on_time') { ✓ {{ 'match.onTime' | t }} · {{ time(a!.arrivedAt) }} }
@@ -370,7 +370,7 @@
             @if (group.key === 'waitlist') { <span class="w-5 text-center text-xs font-black muted">{{ i + 1 }}</span> }
             <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.25" />
             <a class="min-w-0 flex-1" [routerLink]="['/squad', id]">
-              <span class="block truncate font-semibold">{{ name(id) }} @if (id === me()) { <span class="muted">·</span> 👤 }</span>
+              <span class="line-clamp-2 break-words font-semibold leading-tight">{{ name(id) }} @if (id === me()) { <span class="muted">·</span> 👤 }</span>
               <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall ?? (players()[id] ? (('style.' + players()[id].style) | t) : '') }}</span>
             </a>
             @if (editable) {

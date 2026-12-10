@@ -6,7 +6,8 @@
  */
 import Poll from '../models/Poll.js';
 import Match from '../models/Match.js';
-import { tapToAttr } from './ratingService.js';
+import { answerValue } from './ratingService.js';
+import { ATTRIBUTES } from '../models/Player.js';
 
 /** The votes. `minPlayed`: matches of the vote's period a member must have played to vote. */
 export const POLL_CONFIG = {
@@ -188,7 +189,7 @@ export const serializePoll = (poll, viewerId, canManage = false, voter = null) =
 
 /** How teammates rated a player in these answers, on 0-100 (all skills together). */
 const ratedScore = (answers) => {
-    const values = answers.flatMap(r => Object.values(r.scores || {}).filter(Boolean).map(tapToAttr));
+    const values = answers.flatMap(r => ATTRIBUTES.map(a => answerValue(r, a)).filter(x => x !== null));
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 };
 

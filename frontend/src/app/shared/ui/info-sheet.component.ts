@@ -7,9 +7,14 @@ import { CharacterComponent } from './character.component';
 
 /** Screens whose explanation includes the crests and levels. */
 const WITH_CRESTS: InfoTopic[] = ['squad', 'player', 'me'];
-const CRESTS: { style: PlayerStyle; skill: string }[] = [
-  { style: 'rocket', skill: 'pace' }, { style: 'finisher', skill: 'attack' }, { style: 'playmaker', skill: 'passing' },
-  { style: 'wall', skill: 'defence' }, { style: 'engine', skill: 'physical' }, { style: 'keeper', skill: 'goalkeeping' }
+const CRESTS: { style: PlayerStyle; skills: string[] }[] = [
+  { style: 'rocket', skills: ['pace'] }, { style: 'finisher', skills: ['attack'] }, { style: 'playmaker', skills: ['passing'] },
+  { style: 'wall', skills: ['defence'] }, { style: 'engine', skills: ['physical'] }, { style: 'keeper', skills: ['goalkeeping'] },
+  { style: 'falcon', skills: ['pace', 'attack'] }, { style: 'panther', skills: ['pace', 'passing'] }, { style: 'wolf', skills: ['attack', 'passing'] },
+  { style: 'tiger', skills: ['attack', 'physical'] }, { style: 'owl', skills: ['passing', 'defence'] }, { style: 'bear', skills: ['defence', 'physical'] },
+  { style: 'greyhound', skills: ['pace', 'defence'] }, { style: 'buffalo', skills: ['pace', 'physical'] },
+  { style: 'shark', skills: ['attack', 'physical'] }, { style: 'orca', skills: ['passing', 'physical'] },
+  { style: 'lion', skills: ['everything'] }
 ];
 
 /** Explains the screen you're on. Closes with the button, a tap outside, or Back. */
@@ -36,7 +41,7 @@ const CRESTS: { style: PlayerStyle; skill: string }[] = [
                 <div class="sunk flex items-center gap-3 p-3">
                   <app-character [style]="c.style" [size]="3.25" />
                   <div class="min-w-0">
-                    <div class="font-bold">{{ ('style.' + c.style) | t }} <span class="text-xs font-semibold muted">· {{ ('attr.' + c.skill) | t }}</span></div>
+                    <div class="font-bold">{{ ('style.' + c.style) | t }} <span class="text-xs font-semibold muted">· {{ skillsText(c.skills) }}</span></div>
                     <div class="text-sm muted">{{ ('styleHint.' + c.style) | t }}</div>
                   </div>
                 </div>
@@ -65,6 +70,8 @@ export class InfoSheetComponent {
   private i18n = inject(I18n);
   info = inject(InfoService);
   readonly list = CRESTS;
+  /** "Pace + Attack", or "Everything" for the all-rounder. */
+  skillsText = (skills: string[]) => skills.map(s => this.i18n.t(s === 'everything' ? 'info.everything' : 'attr.' + s)).join(' + ');
   lines = computed(() => {
     const topic = this.info.topic();
     return topic ? this.i18n.t(`info.${topic}.text`).split('\n') : [];
