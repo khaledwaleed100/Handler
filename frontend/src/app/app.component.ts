@@ -1,4 +1,5 @@
 import { HintSheetComponent } from './shared/ui/hint-sheet.component';
+import { PhotoViewerComponent } from './shared/ui/photo-viewer.component';
 import { PullToRefreshDirective } from './shared/ui/pull-to-refresh.directive';
 import { LevelUpComponent } from './shared/ui/level-up.component';
 import { BackdropComponent } from './shared/ui/backdrop.component';
@@ -26,7 +27,7 @@ import { loadingScreen } from './core/loading-screen';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PullToRefreshDirective, BackdropComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent],
   template: `
     @if (showNav()) {
       <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
@@ -52,6 +53,7 @@ import { loadingScreen } from './core/loading-screen';
     <app-info-sheet />
     <app-level-up />
     <app-hint-sheet />
+    <app-photo-viewer />
   `
 })
 export class AppComponent {

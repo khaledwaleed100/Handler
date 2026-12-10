@@ -37,6 +37,7 @@ export const en = {
     scorers: 'Goals', potm: 'Player of the Match', h: 'h', m: 'm', s: 's'
   },
   levelUp: { newLevel: 'New level!', newStep: 'Step up!', reached: 'You reached {name}', hint: 'Only you see this, and it stays with you all year.', ok: 'Nice' },
+  photo: { close: 'Close', profile: 'View profile' },
   card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
   auth: {

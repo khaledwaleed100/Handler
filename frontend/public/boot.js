@@ -17,7 +17,8 @@
   if (navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
     document.documentElement.classList.add('standalone');
     var viewport = document.querySelector('meta[name="viewport"]');
-    if (viewport) viewport.setAttribute('content', viewport.getAttribute('content') + ', maximum-scale=1, user-scalable=no');
+    // The installed app draws under the status bar and home indicator (the page reads the safe-area insets).
+    if (viewport) viewport.setAttribute('content', viewport.getAttribute('content') + ', viewport-fit=cover, maximum-scale=1, user-scalable=no');
     // iPhone ignores the line above, so stop the pinch gesture itself.
     ['gesturestart', 'gesturechange'].forEach(function (name) {
       document.addEventListener(name, function (e) { e.preventDefault(); }, { passive: false });

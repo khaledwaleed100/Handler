@@ -6,6 +6,7 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
 import { CharacterComponent } from './character.component';
+import { PhotoViewerService } from './photo-viewer.service';
 
 type Side = 'A' | 'B' | 'bench';
 interface Slot { id: string; side: Side }
@@ -115,7 +116,9 @@ interface Slot { id: string; side: Side }
       <button type="button" class="pcard"
               [ngClass]="{ selected: isSelected(id), 'swap-target': isTarget(side) }"
               [attr.aria-label]="p?.name"
-              (click)="tap(id, side)">
+              (click)="tap(id, side)"
+              (pointerdown)="pressStart($event, id)" (pointermove)="pressMove($event)" (pointerup)="pressCancel()"
+              (pointerleave)="pressCancel()" (pointercancel)="pressCancel()" (contextmenu)="$event.preventDefault()">
         @if (flipped().has(id) && p && !sharing()) {
           @if (p.attrs) {
             <div class="pcard-back pop">
@@ -154,6 +157,7 @@ interface Slot { id: string; side: Side }
 })
 export class PitchComponent {
   private ui = inject(Ui);
+  private viewer = inject(PhotoViewerService);
   readonly el = inject(ElementRef<HTMLElement>);
 
   private i18n = inject(I18n);
@@ -224,7 +228,37 @@ export class PitchComponent {
     return !!sel && sel.side !== side;
   };
 
+  // Hold a player (about a third of a second) to see the photo big, with his details.
+  private pressTimer: ReturnType<typeof setTimeout> | null = null;
+  private pressAt: { x: number; y: number } | null = null;
+  private justHeld = false;
+
+  pressStart(e: PointerEvent, id: string) {
+    this.justHeld = false;
+    this.pressCancel();
+    const p = this.players()[id];
+    if (!p || this.sharing() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const card = e.currentTarget as HTMLElement;
+    this.pressAt = { x: e.clientX, y: e.clientY };
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = null;
+      this.justHeld = true; // the tap that follows the release must not also flip or select the card
+      try { navigator.vibrate?.(12); } catch { /* no vibration */ }
+      this.viewer.show({ url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card });
+    }, 350);
+  }
+  /** A finger that moves is scrolling, not holding. */
+  pressMove(e: PointerEvent) {
+    if (this.pressAt && Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 10) this.pressCancel();
+  }
+  pressCancel() {
+    if (this.pressTimer) clearTimeout(this.pressTimer);
+    this.pressTimer = null;
+    this.pressAt = null;
+  }
+
   tap(id: string, side: Side) {
+    if (this.justHeld) { this.justHeld = false; return; }
     if (!this.editable()) {
       this.flipped.update(set => {
         const next = new Set(set);

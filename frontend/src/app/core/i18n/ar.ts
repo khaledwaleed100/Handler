@@ -39,6 +39,7 @@ export const ar: Dict = {
     scorers: 'الأهداف', potm: 'أفضل لاعب في المباراة', h: 'س', m: 'د', s: 'ث'
   },
   levelUp: { newLevel: 'مستوى جديد!', newStep: 'خطوة للأمام!', reached: 'وصلت إلى {name}', hint: 'أنت فقط ترى هذا، ويبقى معك طوال العام.', ok: 'رائع' },
+  photo: { close: 'إغلاق', profile: 'عرض الملف' },
   card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
 
   auth: {

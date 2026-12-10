@@ -96,7 +96,7 @@
     <h2 class="section-title">{{ 'me.profile' | t }}</h2>
     <div class="card card-pad">
       <div class="mb-4 flex items-center gap-4">
-        <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="4" />
+        <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="4" [zoom]="true" />
         <label class="btn btn-sm btn-ghost cursor-pointer">
           {{ (uploading() ? 'me.uploading' : 'me.photo') | t }}
           <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" [disabled]="uploading()" />

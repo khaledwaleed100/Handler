@@ -62,7 +62,7 @@ import { IconComponent } from './icon.component';
              [style.background]="player().overall !== undefined ? null : colour()">
           <div class="absolute inset-0 bg-gradient-to-b from-white/10 to-black/20"></div>
           <div class="relative flex items-center gap-4">
-            <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" />
+            <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" [zoom]="true" />
             <div class="min-w-0 flex-1">
               @if (player().overall !== undefined) { <div class="text-5xl font-black leading-none num" [countUp]="player().overall!"></div> }
               <div class="mt-1 break-words text-xl font-black leading-tight">{{ player().name }}</div>
