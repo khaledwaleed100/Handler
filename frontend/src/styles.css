@@ -815,8 +815,22 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .kudo-name { font-size: .82rem; font-weight: 800; line-height: 1.2; }
 .kudo-pick { margin-top: auto; font-size: .72rem; font-weight: 700; color: var(--text-muted); }
 .kudo-who { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; margin-top: auto; padding: .2rem .45rem .2rem .25rem; border-radius: 999px; background: var(--bg-elev); font-size: .75rem; font-weight: 800; }
-.kudo-got { display: inline-flex; align-items: center; gap: .2rem; min-width: 2.25rem; height: 2.25rem; justify-content: center; padding: 0 .4rem; border-radius: 999px; background: var(--bg-sunk); font-size: 1.15rem; }
-.kudo-got b { font-size: .8rem; }
+.faces-close { position: absolute; top: 0; inset-inline-end: 0; }
+.faces-head { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; margin-bottom: .5rem; padding-top: .25rem; text-align: center; }
+.faces-emblem { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; margin-bottom: .35rem; border-radius: 999px; font-size: 2.6rem; line-height: 1; background: color-mix(in srgb, var(--gold) 18%, transparent); border: 2px solid var(--gold); }
+.faces-group { margin: .9rem 0 .4rem; font-size: .8rem; font-weight: 800; color: var(--text-muted); }
+.faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+@media (min-width: 480px) { .faces { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.face { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .7rem .25rem .55rem; text-align: center; border-radius: 1rem; background: var(--bg-sunk); transition: transform .14s var(--ease-spring); }
+.face:active { transform: scale(.93); }
+.face-name { font-size: .78rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.face small { font-size: .65rem; font-weight: 600; color: var(--text-muted); }
+.kudo-wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.kudo-card { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .9rem .5rem .7rem; text-align: center; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 1.1rem; box-shadow: var(--shadow); }
+.kudo-card b { font-size: .85rem; line-height: 1.15; overflow-wrap: anywhere; }
+.kudo-card ul { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 100%; }
+.kudo-card li { display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; padding: .2rem .55rem; border-radius: 999px; font-size: .7rem; font-weight: 800; background: color-mix(in srgb, var(--gold) 16%, var(--bg-sunk)); }
+.kudo-card li i { font-style: normal; color: var(--gold); }
 
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }

@@ -5,8 +5,12 @@ import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
 
 /** One thing that can be picked. `avatar` (null for no photo) shows the person's picture beside it. */
-export interface Choice { value: string; label: string; avatar?: string | null; person?: boolean }
-export interface ChoiceRequest { title: string; options: Choice[]; value?: string; columns?: number; pick: (value: string) => void }
+export interface Choice { value: string; label: string; avatar?: string | null; person?: boolean; group?: string; note?: string }
+export interface ChoiceRequest {
+  title: string; options: Choice[]; value?: string; columns?: number; pick: (value: string) => void;
+  /** A grid of faces under a large emblem, grouped by `group`, in place of rows. */
+  faces?: { emblem: string; hint: string };
+}
 
 /** The app's own list to pick from, instead of the phone's dropdown: big rows in a sheet from below. */
 @Injectable({ providedIn: 'root' })
@@ -26,26 +30,52 @@ export class ChoiceService {
       <div class="sheet-backdrop choice-backdrop" appSheet (dismiss)="choices.close()" (click)="choices.close()">
         <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="r.title" (click)="$event.stopPropagation()">
           <div class="sheet-handle"></div>
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <h2 class="text-lg font-black">{{ r.title }}</h2>
-            <button type="button" class="icon-btn" [attr.aria-label]="'app.close' | t" (click)="choices.close()"><app-icon name="x" /></button>
-          </div>
-          <div class="choice-list" role="listbox" [style.--columns]="r.columns || 1">
-            @for (o of r.options; track o.value) {
-              <button type="button" role="option" class="choice-row" [class.on]="o.value === r.value" [class.centred]="(r.columns || 1) > 1"
-                      [attr.aria-selected]="o.value === r.value" (click)="pick(r, o.value)">
-                @if (o.person) { <app-avatar [url]="o.avatar" [name]="o.label" [size]="2.25" /> }
-                <span class="min-w-0 flex-1">{{ o.label }}</span>
-                @if (o.value === r.value && (r.columns || 1) === 1) { <app-icon name="check" /> }
-              </button>
+          @if (r.faces; as f) {
+            <header class="faces-head">
+              <button type="button" class="icon-btn faces-close" [attr.aria-label]="'app.close' | t" (click)="choices.close()"><app-icon name="x" /></button>
+              <span class="faces-emblem" aria-hidden="true">{{ f.emblem }}</span>
+              <h2 class="display text-3xl">{{ r.title }}</h2>
+              <p class="text-sm muted">{{ f.hint }}</p>
+            </header>
+            @for (g of groups(r); track g.name) {
+              <h3 class="faces-group">{{ g.name }}</h3>
+              <div class="faces">
+                @for (o of g.options; track o.value) {
+                  <button type="button" class="face" (click)="pick(r, o.value)">
+                    <app-avatar [url]="o.avatar" [name]="o.label" [size]="3.5" />
+                    <span class="face-name">{{ o.label }}</span>
+                    @if (o.note) { <small>{{ o.note }}</small> }
+                  </button>
+                }
+              </div>
             }
-          </div>
+          } @else {
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <h2 class="text-lg font-black">{{ r.title }}</h2>
+              <button type="button" class="icon-btn" [attr.aria-label]="'app.close' | t" (click)="choices.close()"><app-icon name="x" /></button>
+            </div>
+            <div class="choice-list" role="listbox" [style.--columns]="r.columns || 1">
+              @for (o of r.options; track o.value) {
+                <button type="button" role="option" class="choice-row" [class.on]="o.value === r.value" [class.centred]="(r.columns || 1) > 1"
+                        [attr.aria-selected]="o.value === r.value" (click)="pick(r, o.value)">
+                  @if (o.person) { <app-avatar [url]="o.avatar" [name]="o.label" [size]="2.25" /> }
+                  <span class="min-w-0 flex-1">{{ o.label }}</span>
+                  @if (o.value === r.value && (r.columns || 1) === 1) { <app-icon name="check" /> }
+                </button>
+              }
+            </div>
+          }
         </div>
       </div>
     }`
 })
 export class ChoiceSheetComponent {
   choices = inject(ChoiceService);
+  /** The faces' groups, in the order they first appear. */
+  groups(r: ChoiceRequest) {
+    const names = [...new Set(r.options.map(o => o.group ?? ''))];
+    return names.map(name => ({ name, options: r.options.filter(o => (o.group ?? '') === name) }));
+  }
   pick(r: ChoiceRequest, value: string) {
     this.choices.close();
     r.pick(value);

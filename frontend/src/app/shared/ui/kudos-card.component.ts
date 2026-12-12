@@ -24,17 +24,17 @@ const OPEN_DAYS = 7;
       <h2 class="section-title">{{ 'kudos.title' | t }}</h2>
 
       @if (received().length) {
-        <div class="card mb-2">
+        <div class="kudo-wall mb-2">
           @for (r of received(); track r.player) {
-            <div class="row-link !py-2.5" [class.divider]="!$first">
-              <app-avatar [url]="match().players[r.player]?.avatarUrl" [name]="name(r.player)" [size]="2.25" />
-              <span class="min-w-0 flex-1 truncate font-bold">{{ name(r.player) }}</span>
-              <span class="flex shrink-0 gap-1.5">
+            <article class="kudo-card">
+              <app-avatar [url]="match().players[r.player]?.avatarUrl" [name]="name(r.player)" [size]="3.25" />
+              <b>{{ name(r.player) }}</b>
+              <ul>
                 @for (s of r.stickers; track s.sticker) {
-                  <span class="kudo-got" [attr.aria-label]="(('kudos.' + s.sticker) | t) + ' ×' + s.n" role="img">{{ mark[s.sticker] }}@if (s.n > 1) { <b class="num">{{ s.n }}</b> }</span>
+                  <li><span aria-hidden="true">{{ mark[s.sticker] }}</span>{{ ('kudos.' + s.sticker) | t }}@if (s.n > 1) { <i class="num">×{{ s.n }}</i> }</li>
                 }
-              </span>
-            </div>
+              </ul>
+            </article>
           }
         </div>
       }
@@ -85,7 +85,9 @@ export class KudosCardComponent {
   received = computed(() => {
     const by = new Map<string, Kudo[]>();
     for (const k of this.match().kudos || []) by.set(k.player, [...(by.get(k.player) || []), k]);
-    return [...by].map(([player, stickers]) => ({ player, stickers }));
+    // Most stickers first.
+    const total = (list: Kudo[]) => list.reduce((t, k) => t + k.n, 0);
+    return [...by].map(([player, stickers]) => ({ player, stickers })).sort((a, b) => total(b.stickers) - total(a.stickers));
   });
   private sent = computed(() => Object.fromEntries((this.match().myKudos || []).map(k => [k.sticker, k.to])) as Partial<Record<Sticker, string>>);
   /** Something to send: the picks differ from what was sent before. */
@@ -106,9 +108,19 @@ export class KudosCardComponent {
     if (picks[sticker]) { this.picks.set({ ...picks, [sticker]: undefined }); return; }
     if (Object.values(picks).filter(Boolean).length >= LIMIT) { this.ui.toast(this.i18n.t('kudos.limit'), 'info'); return; }
     const taken = new Set(Object.values(picks));
+    const m = this.match();
+    const mine = m.teamA.includes(this.me()) ? 'a' : 'b';
+    // My own side first.
+    const sides = (mine === 'a' ? [m.teamA, m.teamB] : [m.teamB, m.teamA]).map((ids, i) => ({
+      ids, team: this.i18n.t((i === 0) === (mine === 'a') ? 'match.teamA' : 'match.teamB')
+    }));
     this.choices.show({
-      title: `${MARK[sticker]} ${this.i18n.t('kudos.' + sticker)}`,
-      options: this.played().filter(id => id !== this.me() && !taken.has(id)).map(id => ({ value: id, label: this.name(id), avatar: this.match().players[id]?.avatarUrl, person: true })),
+      title: this.i18n.t('kudos.' + sticker),
+      faces: { emblem: MARK[sticker], hint: this.i18n.t('kudos.who') },
+      options: sides.flatMap(side => side.ids.filter(id => id !== this.me() && !taken.has(id)).map(id => ({
+        value: id, label: this.name(id), avatar: m.players[id]?.avatarUrl, group: side.team,
+        note: m.players[id] ? this.i18n.t('pos.' + m.players[id].position) : ''
+      }))),
       pick: id => this.picks.update(p => ({ ...p, [sticker]: id }))
     });
   }
