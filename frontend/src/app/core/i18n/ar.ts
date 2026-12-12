@@ -58,7 +58,7 @@ export const ar: Dict = {
     remind: 'ذكّر من لم يشاهده', reminded: 'تم إرسال التذكير إلى {n}', remindWait: 'تم التذكير مؤخراً',
     notified: 'تم الإشعار', emailed: 'تم البريد', noneSent: 'لا توجد تحديثات بعد. أخبر المجموعة بما غيّرته.', both: 'اكتب حقلي العربية معاً أو لا تكتب أيهما.'
   },
-  photo: { close: 'إغلاق', profile: 'عرض الملف' },
+  photo: { skills: 'إظهار المهارات', hideSkills: 'إخفاء المهارات', close: 'إغلاق', profile: 'عرض الملف' },
   card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
 
   auth: {

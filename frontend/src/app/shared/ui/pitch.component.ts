@@ -117,23 +117,7 @@ interface Slot { id: string; side: Side }
       <button type="button" class="pcard"
               [ngClass]="{ selected: isSelected(id), 'swap-target': isTarget(side) }"
               [attr.aria-label]="p?.name"
-              (click)="tap(id, side)"
-              (pointerdown)="pressStart($event, id)" (pointermove)="pressMove($event)" (pointerup)="pressCancel()"
-              (pointerleave)="pressCancel()" (pointercancel)="pressCancel()" (contextmenu)="$event.preventDefault()">
-        @if (flipped().has(id) && p && !sharing()) {
-          @if (p.attrs) {
-            <div class="pcard-back pop">
-              @for (a of backAttrs(p); track a.k) {
-                <div><b class="num">{{ a.v | r10 }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
-              }
-            </div>
-          } @else {
-            <div class="pop flex flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center">
-              <app-crest [earned]="p.earned" [size]="2.5" />
-            </div>
-          }
-          <div class="pb-1 text-center text-[9px] font-black uppercase">{{ firstName(label(p)) }}</div>
-        } @else {
+              (click)="tap(id, side, $event)">
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
             @if (p?.overall !== undefined && !sharing()) {
               <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
@@ -147,7 +131,6 @@ interface Slot { id: string; side: Side }
             </span>
           </div>
           <div class="pcard-name">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</div>
-        }
       </button>
       <!-- The MVP crown sits above the card (inside it, the card cut it off over the photo). -->
       @if (mvp() === id) { <span class="pcard-crown" aria-label="MVP">👑</span> }
@@ -178,7 +161,6 @@ export class PitchComponent {
   changed = output<{ teamA: string[]; teamB: string[] }>();
 
   readonly selected = signal<Slot | null>(null);
-  readonly flipped = signal(new Set<string>());
   readonly broken = signal(new Set<string>());
   /** While the pitch is turned into a picture for the group: no ratings, real names. */
   readonly sharing = signal(false);
@@ -228,43 +210,13 @@ export class PitchComponent {
     return !!sel && sel.side !== side;
   };
 
-  // Hold a player (about a third of a second) to see the photo big, with his details.
-  private pressTimer: ReturnType<typeof setTimeout> | null = null;
-  private pressAt: { x: number; y: number } | null = null;
-  private justHeld = false;
-
-  pressStart(e: PointerEvent, id: string) {
-    this.justHeld = false;
-    this.pressCancel();
-    const p = this.players()[id];
-    if (!p || this.sharing() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const card = e.currentTarget as HTMLElement;
-    this.pressAt = { x: e.clientX, y: e.clientY };
-    this.pressTimer = setTimeout(() => {
-      this.pressTimer = null;
-      this.justHeld = true; // the tap that follows the release must not also flip or select the card
-      try { navigator.vibrate?.(12); } catch { /* no vibration */ }
-      this.viewer.show({ url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card });
-    }, 350);
-  }
-  /** A finger that moves is scrolling, not holding. */
-  pressMove(e: PointerEvent) {
-    if (this.pressAt && Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 10) this.pressCancel();
-  }
-  pressCancel() {
-    if (this.pressTimer) clearTimeout(this.pressTimer);
-    this.pressTimer = null;
-    this.pressAt = null;
-  }
-
-  tap(id: string, side: Side) {
-    if (this.justHeld) { this.justHeld = false; return; }
+  /** A tap opens the player's card. While the organizer arranges teams, it picks players to swap instead. */
+  tap(id: string, side: Side, event: Event) {
     if (!this.editable()) {
-      this.flipped.update(set => {
-        const next = new Set(set);
-        if (next.has(id)) next.delete(id); else next.add(id);
-        return next;
-      });
+      const p = this.players()[id];
+      if (!p || this.sharing()) return;
+      const card = event.currentTarget as HTMLElement;
+      this.viewer.show({ url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card });
       return;
     }
     const sel = this.selected();
@@ -305,11 +257,6 @@ export class PitchComponent {
     this.emit(side === 'A' ? [...this.teamA(), sel.id] : this.teamA(), side === 'B' ? [...this.teamB(), sel.id] : this.teamB());
   }
 
-
-  backAttrs(p: PublicPlayer) {
-    const keys = p.position === 'GK' ? (['goalkeeping', 'defence', 'passing', 'pace'] as const) : (['pace', 'attack', 'passing', 'defence'] as const);
-    return keys.map(k => ({ k, v: p.attrs?.[k] ?? 60 }));
-  }
 
   nameOf = (id: string) => this.players()[id]?.name ?? '';
   firstName = (name: string) => name.split(' ')[0];

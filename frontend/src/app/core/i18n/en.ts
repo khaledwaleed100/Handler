@@ -56,7 +56,7 @@ export const en = {
     remind: 'Remind those who haven\'t', reminded: 'Reminder sent to {n}', remindWait: 'Reminded recently',
     notified: 'Notified', emailed: 'Emailed', noneSent: 'No updates yet. Tell the group what you changed.', both: 'Write both Arabic fields, or neither.'
   },
-  photo: { close: 'Close', profile: 'View profile' },
+  photo: { skills: 'Show skills', hideSkills: 'Hide skills', close: 'Close', profile: 'View profile' },
   card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
   auth: {
@@ -135,7 +135,7 @@ export const en = {
     adjust: 'Rating adjustment', adjustHint: 'Small correction, up to 5 points either way. Fades over 5 matches. The player sees the number, not your reason.',
     reason: 'Reason', reasons: { injury_return: 'Coming back from injury', new_player: 'New, ratings haven\'t caught up yet', plays_differently: 'Plays differently than ratings show' },
     history: 'History', removeMember: 'Remove from group', removeConfirm: 'Remove {name}? Their account and ratings are deleted.', call: 'Call', whatsapp: 'WhatsApp', noPhone: 'No phone shared',
-    feedback: 'Feedback', noFeedback: 'No feedback yet', autoReminders: 'Automatic reminders', autoRemindersHint: 'Everyone gets a reminder the day before; confirmed players get one about 2 hours before kick-off.', testEmail: 'Send me a test email', testEmailHint: 'Checks that emails from the app actually arrive.', testEmailSent: 'Test email sent to {to}. Check your inbox (and spam).', replies: 'Replies', noReplies: 'No replies yet', isNew: 'new', wasBefore: 'was: {x}', showAll: 'Show all ({n})', repliesHint: 'Replies from the last 24 hours; older ones drop off by themselves. New replies reach your phone, grouped at most every 15 minutes; a changed answer comes at once.', level: 'Level', levelAuto: 'Automatic', levelLocked: 'Set by you', levelHint: 'Tap a level to hold this player there. Only you see levels; players see their character.', release: 'Release: let results decide again', report: 'Rating report', addFavorite: 'Add to favourites', removeFavorite: 'Remove from favourites'
+    feedback: 'Feedback', noFeedback: 'No feedback yet', autoReminders: 'Automatic reminders', autoRemindersHint: 'Everyone gets a reminder the day before; confirmed players get one about 2 hours before kick-off.', testEmail: 'Send me a test email', testEmailHint: 'Checks that emails from the app actually arrive.', testEmailSent: 'Test email sent to {to}. Check your inbox (and spam).', replies: 'Replies', noReplies: 'No replies yet', isNew: 'new', wasBefore: 'was: {x}', showAll: 'Show all ({n})', repliesHint: 'Replies from the last 24 hours; older ones drop off by themselves. New replies reach your phone, grouped at most every 15 minutes; a changed answer comes at once.', level: 'Level', levelAuto: 'Automatic', levelLocked: 'Set by you', levelHint: 'Tap a level to hold this player there. Only you see levels.', release: 'Release: let results decide again', report: 'Rating report', addFavorite: 'Add to favourites', removeFavorite: 'Remove from favourites'
   },
 
   poll: {
