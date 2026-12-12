@@ -4,7 +4,7 @@ import { SheetDirective } from '../../core/popup.service';
 import { TPipe } from '../../core/i18n/i18n.service';
 import { avatarColor, initialsOf } from './avatar.component';
 import { BadgesComponent } from './badges.component';
-import { CharacterComponent } from './character.component';
+import { CrestComponent } from './crest.component';
 import { PhotoView, PhotoViewerService } from './photo-viewer.service';
 
 /**
@@ -15,7 +15,7 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
 @Component({
   selector: 'app-photo-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SheetDirective, RouterLink, TPipe, CharacterComponent, BadgesComponent],
+  imports: [SheetDirective, RouterLink, TPipe, CrestComponent, BadgesComponent],
   template: `
     @if (viewer.shown(); as v) {
       <div class="photo-backdrop" [class.closing]="viewer.closing()" appSheet (dismiss)="viewer.close()" (click)="viewer.close()">
@@ -27,9 +27,8 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
             <h2 class="display text-3xl leading-tight">{{ v.name }}</h2>
             @if (v.player; as p) {
               <div class="flex items-center justify-center gap-2">
-                <app-character [style]="p.style" [size]="2.5" />
+                <app-crest [earned]="p.earned" [size]="2.25" />
                 <span class="photo-chip">{{ ('pos.' + p.position) | t }}</span>
-                <span class="text-sm font-bold opacity-80">{{ ('style.' + p.style) | t }}</span>
               </div>
               <div class="photo-stats">
                 <div><b class="num">{{ p.stats.matches }}</b><small>{{ 'card.matches' | t }}</small></div>

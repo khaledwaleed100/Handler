@@ -10,7 +10,6 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { PlayerReport, ReportEntry } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { CharacterComponent } from '../../shared/ui/character.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
@@ -18,7 +17,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
+  imports: [Rating10Pipe, NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page report">
       <header class="no-print mb-4 flex items-center gap-2">
@@ -33,10 +32,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           <app-avatar [url]="r.player.avatarUrl" [name]="r.player.name" [size]="3.5" />
           <div class="min-w-0 flex-1">
             <div class="line-clamp-2 break-words text-xl font-black leading-tight">{{ r.player.name }}</div>
-            <div class="text-sm muted">{{ ('style.' + r.player.style) | t }} · {{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
+            <div class="text-sm muted">{{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
             <div class="text-xs muted">{{ 'report.record' | t: { m: r.player.stats.matches, w: r.player.stats.wins, d: r.player.stats.draws, l: r.player.stats.losses } }}</div>
           </div>
-          <app-character [style]="r.player.style" [size]="3.5" [level]="r.player.level" />
           <div class="text-3xl font-black num">{{ r.player.overall | r10 }}</div>
         </div>
         <p class="hint">{{ 'report.about' | t }} {{ 'report.made' | t: { date: today } }}</p>

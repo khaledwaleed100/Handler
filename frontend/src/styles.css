@@ -293,7 +293,8 @@
   .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--text); }
   .backdrop > * { position: absolute; opacity: .06; }
   .dark .backdrop > * { opacity: .07; }
-  .bd-ball { width: 4.5rem; height: 4.5rem; }
+  .bd-ball, .bd-item { width: 4.5rem; height: 4.5rem; }
+  .bd-f { top: 57%; inset-inline-end: 4%; width: 3.25rem; height: 3.25rem; animation: bd-float 30s ease-in-out infinite; }
   .bd-a { top: 14%; inset-inline-end: 6%; animation: bd-drift 22s linear infinite; }
   .bd-b { top: 42%; inset-inline-start: -1.5rem; animation: bd-float 26s ease-in-out infinite; }
   .bd-c { top: 70%; inset-inline-end: 18%; width: 3rem; height: 3rem; animation: bd-drift 30s linear infinite reverse; }
@@ -648,6 +649,9 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .medal.m1 { background: linear-gradient(145deg, #e0a36d, #9a5a2a); }
 .medal.m2 { background: linear-gradient(145deg, #f4f6f8, #a3abb6); }
 .medal.m3 { background: linear-gradient(145deg, #ffe58a, #c9961c); }
+.medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
+.medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }
+.medal.m6 { background: linear-gradient(145deg, #e8ccff, #8b3fe0); color: #1e0636; }
 .medal-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .55rem .2rem .25rem; border-radius: 999px; font-size: .75rem; font-weight: 700;
   background: var(--primary-soft); }
 .medal-chip.m3 { background: rgba(212, 173, 85, .18); }

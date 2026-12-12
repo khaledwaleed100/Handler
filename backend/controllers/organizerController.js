@@ -216,7 +216,6 @@ export const setLevel = async (req, res) => {
     player.adjustment = undefined; // a level replaces any older correction
     // The organizer's call is the truth: a level set by hand (or released) also resets the
     // "best this year" the player sees, so an earlier, higher level can't stay on their crest.
-    player.bestLevel = undefined;
     if (level) player.overall = LEVEL_OVERALL[level];
     // From here the next recalculation may move at most one step.
     if (player.ratingAnchor?.key) player.ratingAnchor.base = player.overall;

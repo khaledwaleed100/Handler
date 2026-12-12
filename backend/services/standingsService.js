@@ -14,7 +14,7 @@ import { refreshBadges } from './badgeService.js';
 import { matchRatings, podium } from './matchRatings.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
-    applySummary, levelOf, levelOfTier, tierOf, nextOverall, raterBiases, raterWeights, startSkills, styleOf, weekOf
+    applySummary, tierOf, nextOverall, raterBiases, raterWeights, startSkills, weekOf
 } from './ratingService.js';
 
 /** The top three of the old "pick the best player" vote, its winner first. */
@@ -246,13 +246,6 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         let overall = anchor ? nextOverall(anchor.base, anchor.weekBase ?? anchor.base, target.overall) : target.overall;
         if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
         if (overall !== p.overall) changes.push({ playerId: String(p._id), name: p.name, from: p.overall ?? null, to: overall, fromTier: tierOf(p.overall ?? overall), toTier: tierOf(overall) });
-        const year = new Date().getUTCFullYear();
-        // Best tier this year (older records only have a level: they count from its first step).
-        const tierNow = tierOf(overall);
-        const before = p.bestLevel?.year === year ? Math.max(p.bestLevel.tier || 0, p.bestLevel.level ? (p.bestLevel.level - 1) * 3 + 1 : 0) : 0;
-        const bestTier = Math.max(before, tierNow);
-        const bestLevel = { year, level: Math.max(levelOfTier(bestTier), levelOf(overall)), tier: bestTier };
-
         // A locked player's rating isn't moved by matches, so their past lines stay as they were.
         if (anchor && !p.lockedLevel) {
             const match = s.playedMatches[s.playedMatches.length - 1];
@@ -261,7 +254,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                     filter: { player: p._id, match, kind: 'match' },
                     update: {
                         // Teammates' part is only recorded when this match's answers were counted.
-                        $set: { to: overall, style: styleOf(target.attrs, p.position, { gkRaters: l?.gkN || 0, gkAverage: l?.gkN ? l.gkSum / l.gkN : null }), resultEffect: s.lastResultEffect || 0, peer: l?.lastMatch === match ? { before: rounded(l.before), after: rounded(l.after), raters: l.last.votes, softened: l.last.softened, score: l.last.score } : null },
+                        $set: { to: overall, resultEffect: s.lastResultEffect || 0, peer: l?.lastMatch === match ? { before: rounded(l.before), after: rounded(l.after), raters: l.last.votes, softened: l.last.softened, score: l.last.score } : null },
                         // Where the match started is written once and never rewritten.
                         $setOnInsert: { from: anchor.base, at: new Date() }
                     },
@@ -290,7 +283,6 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                         ratingAnchor: anchor || { key: null, base: overall, peer: {} },
                         // Drives the private "you're on the up" cheer; there is no "going down".
                         rising: !!anchor && overall > anchor.base,
-                        bestLevel,
                         provisional: target.provisional,
                         concernFlag: hasConcern(recent)
                     }

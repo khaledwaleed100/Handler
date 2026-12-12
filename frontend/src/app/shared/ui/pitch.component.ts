@@ -1,12 +1,12 @@
 import { Rating10Pipe } from '../../core/rating.pipe';
-import { nameTeams, teamTitle } from '../../core/team-names';
+import { teamTitle } from '../../core/team-names';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Position, PublicPlayer, TeamName } from '../../core/models';
+import { Position, PublicPlayer } from '../../core/models';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
-import { CharacterComponent } from './character.component';
+import { CrestComponent } from './crest.component';
 import { PhotoViewerService } from './photo-viewer.service';
 
 type Side = 'A' | 'B' | 'bench';
@@ -23,7 +23,7 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CharacterComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CrestComponent],
   template: `
     <!-- Strength bar -->
     @if (showStrength() && hasNumbers() && !sharing()) {
@@ -129,8 +129,7 @@ interface Slot { id: string; side: Side }
             </div>
           } @else {
             <div class="pop flex flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center">
-              <app-character [style]="p.style" [size]="2.5" />
-              <span class="text-[9px] font-black uppercase leading-tight">{{ ('style.' + p.style) | t }}</span>
+              <app-crest [earned]="p.earned" [size]="2.5" />
             </div>
           }
           <div class="pb-1 text-center text-[9px] font-black uppercase">{{ firstName(label(p)) }}</div>
@@ -139,7 +138,7 @@ interface Slot { id: string; side: Side }
             @if (p?.overall !== undefined && !sharing()) {
               <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
             } @else if (p) {
-              <app-character class="relative z-10" [style]="p.style" [size]="2" />
+              <app-crest class="relative z-10" [earned]="p.earned" [size]="2" />
             } @else { <span class="pcard-ovr">–</span> }
             <span class="pcard-pos">{{ ('pos.short_' + (p?.position || 'MID')) | t }}</span>
             <span class="pcard-avatar">
@@ -172,10 +171,9 @@ export class PitchComponent {
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
   /** Names sent with the match; without them (the organizer's draft) they're worked out here. */
-  teamNames = input<{ a: TeamName; b: TeamName } | null | undefined>(null);
-  private names = computed(() => this.teamNames() ?? nameTeams(
-    this.teamA().map(id => this.players()[id]).filter(Boolean), this.teamB().map(id => this.players()[id]).filter(Boolean)));
-  sideName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.names(), which);
+  /** The match, so both sides get their names for it. */
+  matchId = input<string | null>(null);
+  sideName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.matchId(), which);
 
   changed = output<{ teamA: string[]; teamB: string[] }>();
 

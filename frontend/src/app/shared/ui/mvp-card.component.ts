@@ -68,7 +68,7 @@ export class MvpCardComponent {
   i18n = inject(I18n);
   private ui = inject(Ui);
   match = input.required<MatchWithPlayers>();
-  teamName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.match().teamNames, which);
+  teamName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.match()._id, which);
   groupName = input('');
   card = viewChild<ElementRef<HTMLElement>>('card');
   readonly publicName = publicName;

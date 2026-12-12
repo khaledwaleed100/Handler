@@ -6,7 +6,7 @@
  */
 import Match from '../models/Match.js';
 import RatingHistory from '../models/RatingHistory.js';
-import { levelOf, styleOf } from './ratingService.js';
+import { levelOf } from './ratingService.js';
 
 /** Peer averages are shown only once enough people have rated that nobody can be singled out. */
 const peerChanges = (peer) => {
@@ -57,7 +57,7 @@ export const playerReport = async (player) => {
         player: {
             _id: id, name: player.name, position: player.position, avatarUrl: player.avatarUrl,
             overall: player.overall, level: levelOf(player.overall), lockedLevel: player.lockedLevel ?? null,
-            style: styleOf(player.attrs, player.position, player.peer), stats: player.stats, attrs: player.attrs
+            stats: player.stats, attrs: player.attrs
         },
         entries
     };

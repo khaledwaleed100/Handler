@@ -61,54 +61,6 @@ export const stepOf = (overall) => {
 };
 /** 1-15: (level - 1) * 3 + step. */
 export const tierOf = (overall) => (levelOf(overall) - 1) * 3 + stepOf(overall);
-export const levelOfTier = (tier) => Math.ceil(tier / 3);
-
-/** The character players see instead of numbers: their strongest skill. */
-const STYLE_OF_SKILL = { pace: 'rocket', attack: 'finisher', passing: 'playmaker', defence: 'wall', physical: 'engine', goalkeeping: 'keeper' };
-const USUAL_SKILL = { GK: 'goalkeeping', DEF: 'defence', MID: 'passing', FWD: 'attack' };
-/**
- * Two skills that stand out together give a blended crest (an animal for the pair); a player who is strong at
- * everything is the Lion. Keys are the two skills in the usual order.
- */
-const PAIR_STYLE = {
-    'pace+attack': 'falcon', 'pace+passing': 'panther', 'pace+defence': 'greyhound', 'pace+physical': 'buffalo',
-    'attack+passing': 'wolf', 'attack+defence': 'tiger', 'attack+physical': 'shark',
-    'passing+defence': 'owl', 'passing+physical': 'orca', 'defence+physical': 'bear'
-};
-const OUTFIELD_SKILLS = ['pace', 'attack', 'passing', 'defence', 'physical'];
-/** The second skill is this close to the first, and the third is clearly behind: that pair stands out. */
-export const HYBRID_GAP = 5;
-export const HYBRID_CLEAR = 2;
-/** Strong at everything: all five outfield skills within this of each other, and above average. */
-export const ALL_ROUNDER_SPREAD = 6;
-export const ALL_ROUNDER_MIN = 66;
-
-export const styleOf = (attrs, position, peer) => {
-    // Goalkeeping starts low for everyone, so someone who plays in goal keeps the Keeper crest until
-    // enough teammates have rated them there. After that their real average decides.
-    const keeper = position === 'GK';
-    if (keeper && (peer?.gkRaters || 0) < MIN_RATERS) return STYLE_OF_SKILL.goalkeeping;
-    const rated = keeper ? peer?.gkAverage ?? peer?.attrs?.goalkeeping ?? 0 : 0;
-    const value = (a) => Math.max(attrs?.[a] ?? NEUTRAL, a === 'goalkeeping' ? rated : 0);
-    const best = Math.max(...ATTRIBUTES.map(value));
-    // A tie goes to the skill that matches where they like to play.
-    const usual = USUAL_SKILL[position] || 'passing';
-    const single = STYLE_OF_SKILL[value(usual) === best ? usual : ATTRIBUTES.find(a => value(a) === best)];
-    if (single === STYLE_OF_SKILL.goalkeeping) return single;
-    // A blended crest or the Lion has to be earned: it needs teammates' ratings, not just where a player started.
-    if ((peer?.raterCount || 0) < MIN_RATERS) return single;
-
-    // All of the outfield skills, strongest first (a tie goes to where they like to play).
-    const ranked = OUTFIELD_SKILLS.map(a => ({ a, v: value(a) }))
-        .sort((x, y) => y.v - x.v || (x.a === usual ? -1 : y.a === usual ? 1 : 0) || OUTFIELD_SKILLS.indexOf(x.a) - OUTFIELD_SKILLS.indexOf(y.a));
-    const mean = ranked.reduce((s, r) => s + r.v, 0) / ranked.length;
-    if (ranked[0].v - ranked[4].v <= ALL_ROUNDER_SPREAD && mean >= ALL_ROUNDER_MIN) return 'lion';
-    if (ranked[0].v - ranked[1].v <= HYBRID_GAP && ranked[1].v - ranked[2].v >= HYBRID_CLEAR) {
-        const pair = [ranked[0].a, ranked[1].a].sort((x, y) => OUTFIELD_SKILLS.indexOf(x) - OUTFIELD_SKILLS.indexOf(y)).join('+');
-        return PAIR_STYLE[pair];
-    }
-    return single;
-};
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

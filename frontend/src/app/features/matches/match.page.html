@@ -126,7 +126,7 @@
     <!-- ── The pitch (published teams, members' view) ── -->
     @if (!isOrg() && m.status !== 'cancelled') {
       @if (m.teamsPublished && (m.teamA.length || m.teamB.length)) {
-        <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [teamNames]="m.teamNames" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" [showStrength]="m.status === 'upcoming'" /></div>
+        <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [matchId]="m._id" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" [showStrength]="m.status === 'upcoming'" /></div>
       } @else if (m.status === 'upcoming' && !m.kickedOff) {
         <p class="card card-pad mt-4 text-center text-sm muted">👕 {{ 'match.teamsHidden' | t }}</p>
       }
@@ -349,7 +349,7 @@
 
       <!-- Completed match: pitch with goals for the organizer too -->
       @if (m.status === 'completed' && tab() === 'result') {
-        <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [teamNames]="m.teamNames" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" /></div>
+        <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [matchId]="m._id" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" /></div>
       }
     }
   }
@@ -371,7 +371,7 @@
             <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.25" />
             <a class="min-w-0 flex-1" [routerLink]="['/squad', id]">
               <span class="line-clamp-2 break-words font-semibold leading-tight">{{ name(id) }} @if (id === me()) { <span class="muted">·</span> 👤 }</span>
-              <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : (players()[id] ? (('style.' + players()[id].style) | t) : '') }}</span>
+              <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : '' }}</span>
             </a>
             @if (editable) {
               <select class="input !min-h-0 !w-auto !py-1.5 text-sm" [ngModel]="group.key === 'confirmed' || group.key === 'waitlist' ? 'in' : group.key"

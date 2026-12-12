@@ -9,12 +9,10 @@ export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 export type Attributes = Record<Attribute, number>;
 export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'streak' | 'unbeaten';
 /** Badges earned for good, in the order they're listed. */
-export const BADGE_KEYS = ['goals', 'hatTrick', 'topScorer', 'potm', 'totw', 'potw', 'potmo', 'matches', 'streak', 'unbeaten', 'fullMonth', 'cleanSheet', 'duo', 'quick'] as const;
+export const BADGE_KEYS = ['goals', 'braces', 'hatTrick', 'topScorer', 'wins', 'winRun', 'unbeaten', 'cleanSheet', 'keeperMatches', 'matches', 'streak', 'fullMonth', 'onTime', 'duo', 'kudos', 'quick', 'paid', 'potm', 'rated7'] as const;
 export type BadgeKey = typeof BADGE_KEYS[number];
 /** tier: 1 bronze, 2 silver, 3 gold. n: how many so far. */
-export interface EarnedBadge { key: BadgeKey; tier: 1 | 2 | 3; n: number }
-/** A team's name: the animal of its most common crest and its strongest skill. */
-export interface TeamName { animal: PlayerStyle; trait: Attribute }
+export interface EarnedBadge { key: BadgeKey; tier: number; n: number; next: number | null }
 export type Result = 'W' | 'D' | 'L';
 
 export interface PlayerStats {
@@ -26,8 +24,6 @@ export interface PlayerStats {
   mvp: number;
 }
 
-/** The crest (animal) shown instead of a rating. */
-export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine' | 'keeper' | 'falcon' | 'panther' | 'wolf' | 'tiger' | 'owl' | 'bear' | 'lion' | 'greyhound' | 'buffalo' | 'shark' | 'orca';
 
 /** What everyone can see. The rating fields arrive only for the organizer. */
 export interface PublicPlayer {
@@ -39,7 +35,6 @@ export interface PublicPlayer {
   realName?: string;
   position: Position;
   avatarUrl: string | null;
-  style: PlayerStyle;
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
@@ -52,8 +47,6 @@ export interface PublicPlayer {
   tier?: number;
   lockedLevel?: number | null;
   /** Only on yourself: your level as you see it (best this year, never drops). */
-  myLevel?: number;
-  myTier?: number;
   provisional?: boolean;
   attrs?: Attributes;
 }
@@ -67,6 +60,8 @@ export interface Reliability {
 
 /** What a player sees about themselves. */
 export interface SelfPlayer extends PublicPlayer {
+  /** Every medal with progress, for your own crest page. */
+  medals?: EarnedBadge[];
   /** Their rating went up after their latest match (there is no "down"). */
   rising: boolean;
   reliability: Reliability;
@@ -156,7 +151,6 @@ export interface Match {
   teamsPublished: boolean;
   teamA: string[];
   teamB: string[];
-  teamNames?: { a: TeamName; b: TeamName } | null;
   score: { a: number; b: number } | null;
   stats: { player: string; goals: number }[];
   mvp: string | null;
@@ -334,11 +328,8 @@ export interface WeeklySummary {
 
 /** My private progress page. */
 export interface Progress {
-  level: number;
+  medals: EarnedBadge[];
   tier?: number;
-  milestones: { level: number; tier?: number; at: string }[];
-  style: PlayerStyle;
-  crests: { style: PlayerStyle; at: string }[];
   streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };
   season: { played: number; ofTotal: number; mvp: number };
   partner: { player: PublicPlayer; together: number; wins: number; isDuo: boolean } | null;

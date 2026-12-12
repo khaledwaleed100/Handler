@@ -5,8 +5,8 @@
  *
  *   - Everyone:        public card (name, position, character, stats, form, positive badges) and ratings,
  *                        unless the viewer or the player turned ratings off (it works both ways).
- *   - The player:      + own punctuality, the private "on the up" cheer and their own level
- *                        (best this year, so it never drops) and always their own ratings.
+ *   - The player:      + own punctuality, the private "on the up" cheer, progress on every medal
+ *                        and always their own ratings.
  *   - The organizer:   + every rating and level, contact details, punctuality, concern flag
  *
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
@@ -14,9 +14,8 @@
  */
 import Player from '../models/Player.js';
 import User from '../models/User.js';
-import { MIN_RATERS, eloToSkill, levelOf, levelOfTier, styleOf, tierOf } from './ratingService.js';
-import { shownBadges } from './badgeService.js';
-import { teamNamesFor } from './teamNames.js';
+import { MIN_RATERS, eloToSkill, levelOf, tierOf } from './ratingService.js';
+import { medalProgress, shownBadges } from './badgeService.js';
 import { rsvpLists } from './matchService.js';
 import { publicKey } from './pushService.js';
 
@@ -68,26 +67,16 @@ export const publicPlayer = (doc, { viewer = null } = {}) => {
         name: p.name,
         position: p.position,
         avatarUrl: p.avatarUrl,
-        style: styleOf(p.attrs, p.position, p.peer),
         stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p),
-        // Earned for good: { key, tier (1 bronze, 2 silver, 3 gold), n }.
+        // The crest: earned medals, { key, tier (1 bronze to 6 legend), n, next }.
         earned: shownBadges(p),
         streaks: { attendance: p.streaks?.attendance || 0, unbeaten: p.streaks?.unbeaten || 0 },
         ...(seesNumbers(p, viewer) ? { overall: p.overall, provisional: p.provisional, attrs: p.attrs } : {}),
         ...(viewer?.isOrganizer ? { level: levelOf(p.overall), tier: tierOf(p.overall), lockedLevel: p.lockedLevel ?? null } : {})
     };
 };
-
-/** The level a player sees for themselves: their best this year, or today's if that's higher. */
-export const ownTier = (p) => {
-    const now = tierOf(p.overall ?? 60);
-    const b = p.bestLevel;
-    if (b?.year !== new Date().getUTCFullYear()) return now;
-    return Math.max(now, b.tier || 0, b.level ? (b.level - 1) * 3 + 1 : 0);
-};
-export const ownLevel = (p) => levelOfTier(ownTier(p));
 
 /** What a player sees about themselves. */
 export const selfPlayer = (doc, { organizer = false } = {}) => {
@@ -96,8 +85,7 @@ export const selfPlayer = (doc, { organizer = false } = {}) => {
     return {
         ...publicPlayer(p, { viewer: { isOrganizer: organizer, player: p } }),
         rising: !!p.rising,
-        myLevel: ownLevel(p),
-        myTier: ownTier(p),
+        medals: medalProgress(p),
         reliability: p.reliability,
         ...(organizer ? {
             selfRating: p.selfRating,
@@ -111,7 +99,7 @@ export const organizerPlayer = (doc, user) => {
     const p = plain(doc);
     const u = plain(user) || {};
     // The organizer works with today's level (`level`), not the player's never-dropping one.
-    const { myLevel, myTier, ...self } = selfPlayer(p, { organizer: true });
+    const { medals, ...self } = selfPlayer(p, { organizer: true });
     return {
         ...self,
         role: u.role,
@@ -167,8 +155,6 @@ const matchSummary = (m, viewer, byId = null) => {
         teamsPublished: m.teamsPublished,
         teamA: showTeams ? m.teamA.map(String) : [],
         teamB: showTeams ? m.teamB.map(String) : [],
-        // Names from each side's crests and strongest skill (two words each, no numbers).
-        teamNames: showTeams && byId ? teamNamesFor(m, byId) : null,
         score: m.status === 'completed' ? m.score : null,
         stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,

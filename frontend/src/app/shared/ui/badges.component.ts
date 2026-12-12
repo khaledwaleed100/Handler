@@ -5,18 +5,16 @@ import { IconComponent } from './icon.component';
 import { HintService } from './hint-sheet.component';
 
 const ICON: Record<BadgeKey, string> = {
-  goals: 'ball', hatTrick: 'ball', topScorer: 'flag', potm: 'star', totw: 'users', potw: 'trophy', potmo: 'trophy',
-  matches: 'calendar', streak: 'flame', unbeaten: 'shield', fullMonth: 'check', cleanSheet: 'lock', duo: 'users', quick: 'clock'
+  goals: 'ball', braces: 'ball', hatTrick: 'ball', topScorer: 'flag', wins: 'trophy', winRun: 'trophy', unbeaten: 'shield',
+  cleanSheet: 'lock', keeperMatches: 'lock', matches: 'calendar', streak: 'flame', fullMonth: 'check', onTime: 'clock',
+  duo: 'users', kudos: 'star', quick: 'clock', paid: 'check', potm: 'star', rated7: 'flame'
 };
 
-/** Badges whose number reads as an amount ("Goals 12"); the rest as times ("Hat-trick ×2"). */
-const PLAIN_COUNT: BadgeKey[] = ['goals', 'matches', 'streak', 'unbeaten', 'duo'];
-
 /**
- * Badges earned for good, as medals: bronze, silver or gold. Just the medal and its number;
+ * Medals, the parts of the crest: bronze up to legend. Just the medal and its number;
  * tapping one opens what it is and how it's earned.
  *   chips: the earned ones in a row (profiles)
- *   all:   every badge, the ones not earned yet greyed out (your own page)
+ *   all:   every medal, the ones not earned yet greyed out (your own page)
  */
 @Component({
   selector: 'app-badges',
@@ -25,12 +23,12 @@ const PLAIN_COUNT: BadgeKey[] = ['goals', 'matches', 'streak', 'unbeaten', 'duo'
   template: `
     <div [class]="mode() === 'all' ? 'stagger badge-grid' : 'flex flex-wrap gap-2'">
       @for (row of rows(); track row.key) {
-        <button type="button" class="medal-btn" [class.rise]="mode() === 'all'" [class.badge-off]="!row.b"
+        <button type="button" class="medal-btn" [class.rise]="mode() === 'all'" [class.badge-off]="!row.b?.tier"
                 [attr.aria-label]="name(row.key)" (click)="open(row.key, row.b)">
           <span [class]="'medal ' + (mode() === 'all' ? 'medal-lg' : 'medal-md') + ' m' + (row.b?.tier || 0)">
             <app-icon [name]="icon[row.key]" [size]="mode() === 'all' ? 20 : 15" />
           </span>
-          @if (row.b && row.b.n > 1) { <span class="medal-count num">{{ row.b.n }}</span> }
+          @if (row.b?.tier && row.b!.n > 1) { <span class="medal-count num">{{ row.b!.n }}</span> }
         </button>
       }
     </div>`
@@ -53,10 +51,11 @@ export class BadgesComponent {
   name = (key: BadgeKey) => this.i18n.t('earned.' + key);
 
   open(key: BadgeKey, b: EarnedBadge | undefined) {
-    const count = PLAIN_COUNT.includes(key) ? `${b?.n}` : `×${b?.n}`;
-    const sub = b ? `${this.i18n.t('earned.tier' + b.tier)} · ${count}` : this.i18n.t('earned.notYet');
+    const tier = b?.tier || 0;
+    const progress = b?.next ? ` · ${b.n}/${b.next}` : b ? ` · ${b.n}` : '';
     this.hints.show({
-      icon: ICON[key], medal: (b?.tier || 0) as 0 | 1 | 2 | 3, title: this.name(key), sub,
+      icon: ICON[key], medal: tier, title: this.name(key),
+      sub: (tier ? this.i18n.t('earned.tier' + tier) : this.i18n.t('earned.notYet')) + progress,
       label: this.i18n.t('earned.how'), text: this.i18n.t('earned.' + key + 'Hint')
     });
   }

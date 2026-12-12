@@ -1,27 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { InfoService, InfoTopic } from '../../core/info.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { PlayerStyle } from '../../core/models';
+import { EarnedBadge } from '../../core/models';
+import { CREST_SECTIONS, TIER_COLOURS } from '../../core/medals';
 import { SheetDirective } from '../../core/popup.service';
-import { CharacterComponent } from './character.component';
+import { CrestComponent } from './crest.component';
 
-/** Screens whose explanation includes the crests and levels. */
+/** Screens whose explanation includes the crest. */
 const WITH_CRESTS: InfoTopic[] = ['squad', 'player', 'me'];
-const CRESTS: { style: PlayerStyle; skills: string[] }[] = [
-  { style: 'rocket', skills: ['pace'] }, { style: 'finisher', skills: ['attack'] }, { style: 'playmaker', skills: ['passing'] },
-  { style: 'wall', skills: ['defence'] }, { style: 'engine', skills: ['physical'] }, { style: 'keeper', skills: ['goalkeeping'] },
-  { style: 'falcon', skills: ['pace', 'attack'] }, { style: 'panther', skills: ['pace', 'passing'] }, { style: 'wolf', skills: ['attack', 'passing'] },
-  { style: 'tiger', skills: ['attack', 'physical'] }, { style: 'owl', skills: ['passing', 'defence'] }, { style: 'bear', skills: ['defence', 'physical'] },
-  { style: 'greyhound', skills: ['pace', 'defence'] }, { style: 'buffalo', skills: ['pace', 'physical'] },
-  { style: 'shark', skills: ['attack', 'physical'] }, { style: 'orca', skills: ['passing', 'physical'] },
-  { style: 'lion', skills: ['everything'] }
-];
-
 /** Explains the screen you're on. Closes with the button, a tap outside, or Back. */
 @Component({
   selector: 'app-info-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, SheetDirective, CharacterComponent],
+  imports: [TPipe, SheetDirective, CrestComponent],
   template: `
     @if (info.topic(); as topic) {
       <div class="sheet-backdrop" appSheet (dismiss)="close()" (click)="close()">
@@ -36,28 +27,15 @@ const CRESTS: { style: PlayerStyle; skills: string[] }[] = [
           @if (crests()) {
             <h3 class="mt-5 font-black">{{ 'info.crests.title' | t }}</h3>
             <p class="mt-1 text-sm muted">{{ 'info.crests.text' | t }}</p>
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              @for (c of list; track c.style) {
-                <div class="sunk flex items-center gap-3 p-3">
-                  <app-character [style]="c.style" [size]="3.25" />
-                  <div class="min-w-0">
-                    <div class="font-bold">{{ ('style.' + c.style) | t }} <span class="text-xs font-semibold muted">· {{ skillsText(c.skills) }}</span></div>
-                    <div class="text-sm muted">{{ ('styleHint.' + c.style) | t }}</div>
-                  </div>
-                </div>
-              }
+            <div class="mt-3 flex items-center justify-center gap-4">
+              <app-crest [earned]="sample" [size]="5" />
+              <ul class="text-sm">
+                @for (part of parts; track part.id) { <li class="font-bold">{{ ('earned.section.' + part.id) | t }}</li> }
+              </ul>
             </div>
-            <h3 class="mt-5 font-black">{{ 'info.levels.title' | t }}</h3>
-            <p class="mt-1 text-sm muted">{{ 'info.levels.text' | t }}</p>
-            <div class="mt-3 grid grid-cols-5 gap-1 text-center text-xs font-bold">
-              @for (n of [1, 2, 3, 4, 5]; track n) {
-                <div class="flex flex-col items-center gap-1"><app-character [style]="'rocket'" [size]="3.25" [tier]="n * 3 - 2" />{{ ('level.' + n) | t }}</div>
-              }
-            </div>
-            <!-- The three steps of one level. -->
-            <div class="mt-3 flex justify-center gap-5 text-center text-xs font-bold">
-              @for (s of [1, 2, 3]; track s) {
-                <div class="flex flex-col items-center gap-1"><app-character [style]="'playmaker'" [size]="3" [tier]="6 + s" />{{ ('level.3' | t) + ' ' + ['I', 'II', 'III'][s - 1] }}</div>
+            <div class="mt-3 flex flex-wrap justify-center gap-2 text-xs font-bold">
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <span class="chip"><span class="h-2.5 w-2.5 rounded-full" [style.background]="colours[n]"></span>{{ ('earned.tier' + n) | t }}</span>
               }
             </div>
           }
@@ -69,9 +47,10 @@ const CRESTS: { style: PlayerStyle; skills: string[] }[] = [
 export class InfoSheetComponent {
   private i18n = inject(I18n);
   info = inject(InfoService);
-  readonly list = CRESTS;
-  /** "Pace + Attack", or "Everything" for the all-rounder. */
-  skillsText = (skills: string[]) => skills.map(s => this.i18n.t(s === 'everything' ? 'info.everything' : 'attr.' + s)).join(' + ');
+  readonly parts = CREST_SECTIONS;
+  readonly colours = TIER_COLOURS;
+  /** A crest with one medal in each part, one per tier, to show the colours. */
+  readonly sample: EarnedBadge[] = CREST_SECTIONS.map((part, i) => ({ key: part.keys[0], tier: i + 1, n: 0, next: null }));
   lines = computed(() => {
     const topic = this.info.topic();
     return topic ? this.i18n.t(`info.${topic}.text`).split('\n') : [];

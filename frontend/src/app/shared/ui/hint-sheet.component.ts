@@ -6,7 +6,7 @@ import { IconComponent } from './icon.component';
 export interface Hint {
   icon: string;
   /** Medal colour: 0 not earned yet, 1 bronze, 2 silver, 3 gold; 'live' for the green streak chips. */
-  medal: 0 | 1 | 2 | 3 | 'live';
+  medal: number | 'live';
   title: string;
   /** e.g. "Silver · 12" or "Not yet". */
   sub?: string;

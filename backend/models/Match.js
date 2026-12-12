@@ -79,6 +79,10 @@ const matchSchema = new mongoose.Schema({
     // Never sent to anyone, so it's left out unless asked for.
     peerSummary: { type: [mongoose.Schema.Types.Mixed], select: false },
     ratingsSummarized: { type: Boolean, default: false },
+    // Positive stickers after a match (who gave one is never shown).
+    kudos: [{ from: { type: ObjectId, ref: 'Player' }, to: { type: ObjectId, ref: 'Player' }, sticker: String, _id: false }],
+    // Who paid their share, ticked by the organizer.
+    paid: [{ type: ObjectId, ref: 'Player' }],
     // Each player's average from the votes (1-99), for those enough people rated; the top three, best first.
     playerRatings: [{ player: { type: ObjectId, ref: 'Player' }, score: Number, _id: false }],
     mvpTop: [{ type: ObjectId, ref: 'Player' }]

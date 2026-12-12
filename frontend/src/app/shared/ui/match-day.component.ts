@@ -152,7 +152,7 @@ export class MatchDayComponent implements OnInit {
     .map(s => this.nameOf(s.player) + (s.goals > 1 ? ` ×${s.goals}` : '')));
   map = computed(() => mapLink(this.match()));
 
-  teamName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.match().teamNames, which);
+  teamName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.match()._id, which);
   nameOf = (id: string) => this.match().players[id]?.name ?? this.i18n.t('card.formerPlayer');
   firstName = (id: string) => (this.match().players[id]?.name || '?').split(' ')[0];
 

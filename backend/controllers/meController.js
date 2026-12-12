@@ -1,3 +1,4 @@
+import { medalProgress } from '../services/badgeService.js';
 import RatingHistory from '../models/RatingHistory.js';
 import { AVATAR_UPLOAD } from '../services/photoService.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
@@ -11,8 +12,7 @@ import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { RATING_CHANGES_PER_MONTH, meView, ownLevel, ownTier, publicPlayer, thisMonth } from '../services/views.js';
-import { levelOfTier, styleOf, tierOf } from '../services/ratingService.js';
+import { RATING_CHANGES_PER_MONTH, meView, publicPlayer, thisMonth } from '../services/views.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { publicKey } from '../services/pushService.js';
@@ -308,24 +308,11 @@ export const getPlayer = async (req, res) => {
     });
 };
 
-// @route GET /api/me/progress  — my private progress: best levels, crests, streaks, awards, best partner
+// @route GET /api/me/progress  — my private progress: medals, streaks, season and best partner
 export const getProgress = async (req, res) => {
     const player = requirePlayer(req);
-    const year = new Date().getUTCFullYear();
-    const since = new Date(Date.UTC(year, 0, 1));
-    const [history, matches] = await Promise.all([
-        RatingHistory.find({ player: player._id, kind: 'match' }).sort({ at: 1 }).select('to style at match').lean(),
-        Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean()
-    ]);
-    // Tiers only ever go up here: the first time each new best step was reached this year.
-    const milestones = [];
-    let best = 0;
-    for (const h of history.filter(x => new Date(x.at) >= since)) {
-        const tier = tierOf(h.to);
-        if (tier > best) { best = tier; milestones.push({ level: levelOfTier(tier), tier, at: h.at }); }
-    }
-    const crests = [];
-    for (const h of history) if (h.style && !crests.some(c => c.style === h.style)) crests.push({ style: h.style, at: h.at });
+    const since = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
+    const matches = await Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean();
     const me = String(player._id);
     const mine = pairs(matches).filter(p => p.players.includes(me));
     const partner = mine.filter(p => p.together >= DUO_MIN_TOGETHER).sort((a, b) => b.wins / b.together - a.wins / a.together || b.together - a.together)[0]
@@ -334,11 +321,7 @@ export const getProgress = async (req, res) => {
     const partnerDoc = partnerId ? await Player.findById(partnerId) : null;
     const playedThisYear = matches.filter(m => [...m.teamA, ...m.teamB].some(x => String(x) === me)).length;
     res.json({
-        level: ownLevel(player),
-        tier: ownTier(player),
-        milestones,
-        style: styleOf(player.attrs, player.position, player.peer),
-        crests,
+        medals: medalProgress(player),
         streaks: player.streaks || {},
         season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length },
         partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: { isOrganizer: isOrganizer(req), player } }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null

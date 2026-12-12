@@ -1,9 +1,8 @@
 import { describe, it, expect } from '@jest/globals';
 import { LEVEL_OVERALL, levelOf, tierOf } from '../services/ratingService.js';
-import { countAchievements, BADGES } from '../services/badgeService.js';
-import { nameTeams } from '../services/teamNames.js';
+import { BADGES, SECTIONS, countAchievements, medalProgress, shownBadges, tierFor } from '../services/badgeService.js';
 
-/** Tiers (three steps per level), badges, and team names. No database needed. */
+/** Rating tiers, and the medals on a player's crest. No database needed. */
 describe('tiers', () => {
     it('splits each level into three steps, 15 in all', () => {
         expect(tierOf(40)).toBe(1);
@@ -20,7 +19,7 @@ describe('tiers', () => {
 
 const id = (n) => `p${n}`;
 const players = [
-    { _id: id(1), position: 'FWD', stats: { matches: 26 }, streaks: { bestAttendance: 6, bestUnbeaten: 2 } },
+    { _id: id(1), position: 'FWD', stats: { matches: 26, wins: 12 }, streaks: { bestAttendance: 6, bestUnbeaten: 2 } },
     { _id: id(2), position: 'GK', stats: { matches: 3 }, streaks: {} },
     { _id: id(3), position: 'MID', stats: { matches: 3 }, streaks: {} },
     { _id: id(4), position: 'DEF', stats: { matches: 3 }, streaks: {} }
@@ -30,55 +29,58 @@ const match = (day, extra) => ({
     teamA: [id(1), id(2)], teamB: [id(3), id(4)], score: { a: 2, b: 0 }, stats: [], rsvps: [], ...extra
 });
 
-describe('badges', () => {
+describe('medals', () => {
     const matches = [
         match(3, { stats: [{ player: id(1), goals: 3 }], mvp: id(1), ratingsFinalized: true,
+            playerRatings: [{ player: id(1), score: 72 }, { player: id(3), score: 69 }],
+            attendance: [{ player: id(1), state: 'on_time' }, { player: id(2), state: 'late', dispute: { state: 'accepted' } }, { player: id(3), state: 'late' }],
+            kudos: [{ from: id(2), to: id(1), sticker: 'spirit' }, { from: id(3), to: id(1), sticker: 'pass' }], paid: [id(1)],
             rsvps: [{ player: id(3), status: 'in', at: new Date('2026-10-01') }, { player: id(1), status: 'in', at: new Date('2026-10-02') }] }),
         match(10, { stats: [{ player: id(3), goals: 1 }], score: { a: 0, b: 1 } }),
-        match(17, { stats: [{ player: id(1), goals: 1 }], mvp: id(4), ratingsFinalized: false })
+        match(17, { stats: [{ player: id(1), goals: 2 }], mvp: id(4), ratingsFinalized: false })
     ];
-    const polls = [
-        { type: 'team', auto: true, winners: [id(1), id(3)] },
-        { type: 'weekly', isActive: false, winner: id(3) },
-        { type: 'weekly', isActive: true, winner: id(4) }
-    ];
-    const counts = countAchievements(players, matches, polls, new Date('2026-12-06'));
+    const counts = countAchievements(players, matches, new Date('2026-12-06'));
 
-    it('counts goals, hat-tricks, Player of the Match and top scorer of a finished month', () => {
-        expect(counts.get(id(1))).toMatchObject({ goals: 4, hatTrick: 1, potm: 1, topScorer: 1, matches: 26, streak: 6 });
-        // Player of the Match only counts once the rating round is over.
-        expect(counts.get(id(4)).potm).toBeUndefined();
+    it('counts attacking: goals, braces, hat-tricks and top scorer of a finished month', () => {
+        expect(counts.get(id(1))).toMatchObject({ goals: 5, braces: 2, hatTrick: 1, topScorer: 1 });
     });
-    it('gives a clean sheet only to a keeper whose team let nothing in', () => {
-        expect(counts.get(id(2)).cleanSheet).toBe(2);
+    it('counts winning, with the longest run of wins', () => {
+        expect(counts.get(id(1))).toMatchObject({ wins: 12, winRun: 1 });
+        expect(counts.get(id(3)).winRun).toBe(1);
+    });
+    it('counts defending only for keepers', () => {
+        expect(counts.get(id(2))).toMatchObject({ cleanSheet: 2, keeperMatches: 3 });
         expect(counts.get(id(4)).cleanSheet).toBeUndefined();
     });
-    it('counts awards, the first "I\'m in", teammates together and full months', () => {
-        expect(counts.get(id(1)).totw).toBe(1);
-        expect(counts.get(id(3))).toMatchObject({ totw: 1, potw: 1, quick: 1, duo: 3, fullMonth: 1 });
-        // An open vote has no winner yet.
-        expect(counts.get(id(4)).potw).toBeUndefined();
+    it('counts commitment and team spirit', () => {
+        expect(counts.get(id(1))).toMatchObject({ onTime: 1, kudos: 2, paid: 1, duo: 3, matches: 26, streak: 6, fullMonth: 1 });
+        expect(counts.get(id(2)).onTime).toBe(1);
+        expect(counts.get(id(3))).toMatchObject({ quick: 1 });
+        expect(counts.get(id(3)).onTime).toBeUndefined();
     });
-    it('has three steps for every badge', () => {
-        for (const b of Object.values(BADGES)) expect(b.steps).toHaveLength(3);
+    it('counts form from finished rounds: Player of the Match and ratings of 7.0 or more', () => {
+        expect(counts.get(id(1))).toMatchObject({ potm: 1, rated7: 1 });
+        expect(counts.get(id(3)).rated7).toBeUndefined();
+        expect(counts.get(id(4)).potm).toBeUndefined();
     });
-});
 
-describe('team names', () => {
-    const fast = { style: 'rocket', attrs: { pace: 75, attack: 60, passing: 60, defence: 60, physical: 60 } };
-    const wall = { style: 'wall', attrs: { pace: 60, attack: 60, passing: 60, defence: 76, physical: 62 } };
-    it('takes the most common crest and the strongest skill', () => {
-        expect(nameTeams([fast, fast, wall], [wall, wall, fast])).toEqual({
-            a: { animal: 'rocket', trait: 'pace' },
-            b: { animal: 'wall', trait: 'defence' }
-        });
+    it('has six tiers for every medal, and every medal in one of six sections', () => {
+        for (const b of Object.values(BADGES)) {
+            expect(b.steps).toHaveLength(6);
+            expect([...b.steps].sort((a, c) => a - c)).toEqual(b.steps);
+        }
+        expect(Object.keys(SECTIONS)).toEqual(['attacking', 'winning', 'defending', 'commitment', 'spirit', 'form']);
+        expect(Object.values(SECTIONS).flat().sort()).toEqual(Object.keys(BADGES).sort());
     });
-    it('never gives both sides the same name', () => {
-        const names = nameTeams([fast, fast], [fast, fast]);
-        expect(names.a).not.toEqual(names.b);
-        expect(names.b.animal).toBe('rocket');
+    it('goes bronze at 10 goals, silver at 20, up to legend at 100', () => {
+        expect([9, 10, 20, 30, 50, 75, 100].map(n => tierFor('goals', n))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     });
-    it('has no name without players', () => {
-        expect(nameTeams([], [fast])).toBeNull();
+    it('shows only earned medals to others, and progress on every medal to the player', () => {
+        const p = { earned: [{ key: 'goals', tier: 1, n: 12 }, { key: 'wins', tier: 0, n: 3 }, { key: 'oldOne', tier: 3, n: 1 }] };
+        expect(shownBadges(p)).toEqual([{ key: 'goals', tier: 1, n: 12, next: 20 }]);
+        const all = medalProgress(p);
+        expect(all).toHaveLength(Object.keys(BADGES).length);
+        expect(all.find(m => m.key === 'wins')).toEqual({ key: 'wins', tier: 0, n: 3, next: 5 });
+        expect(all.find(m => m.key === 'paid')).toEqual({ key: 'paid', tier: 0, n: 0, next: 5 });
     });
 });

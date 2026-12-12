@@ -6,18 +6,18 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Progress } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { CharacterComponent, tierName } from '../../shared/ui/character.component';
+import { CrestComponent } from '../../shared/ui/crest.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /**
- * My progress, for my eyes only: my level (best this year), the crests I've had, streaks,
- * this season's numbers and my best partner. No rating numbers, and nothing that goes down.
+ * My progress, for my eyes only: my crest and the medals closest to their next tier, streaks,
+ * this season's numbers and my best partner.
  */
 @Component({
   selector: 'app-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent, TiltDirective],
+  imports: [RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
   template: `
     <div class="page">
       <header class="page-head">
@@ -27,14 +27,26 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
       @if (data(); as p) {
         <div class="hero-card flex items-center gap-4 rise" appTilt>
-          <app-character [style]="p.style" [size]="5" [level]="p.level" [tier]="p.tier" />
+          <app-crest [earned]="p.medals" [size]="5" />
           <div class="min-w-0">
-            <div class="text-xs font-bold uppercase tracking-widest gold">{{ 'me.level' | t }}</div>
-            <div class="display text-4xl">{{ p.tier ? tierName(p.tier) : (('level.' + p.level) | t) }}</div>
-            <div class="text-sm opacity-80">{{ ('style.' + p.style) | t }} · {{ ('styleHint.' + p.style) | t }}</div>
+            <div class="display text-4xl">{{ earnedCount(p) }}</div>
+            <div class="text-sm opacity-80">{{ 'prog.medals' | t }}</div>
           </div>
         </div>
         <p class="hint">{{ 'prog.private' | t }}</p>
+
+        <h2 class="section-title">{{ 'prog.next' | t }}</h2>
+        <div class="card">
+          @for (m of closest(p); track m.key) {
+            <div class="card-pad !py-2.5" [class.divider]="!$first">
+              <div class="flex justify-between gap-2 text-sm font-bold">
+                <span>{{ ('earned.' + m.key) | t }} · {{ ('earned.tier' + (m.tier + 1)) | t }}</span>
+                <span class="num" dir="ltr">{{ m.n }}/{{ m.next }}</span>
+              </div>
+              <div class="progress mt-1"><div [style.width.%]="(m.n / m.next!) * 100"></div></div>
+            </div>
+          }
+        </div>
 
         <h2 class="section-title">{{ 'prog.streaks' | t }}</h2>
         <div class="grid grid-cols-2 gap-2">
@@ -66,35 +78,10 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
               <span class="block truncate font-bold">{{ d.player.name }}</span>
               <span class="text-sm muted">{{ 'prog.together' | t: { n: d.together, w: d.wins } }}</span>
             </span>
-            <app-character [style]="d.player.style" [size]="2.5" />
+            <app-crest [earned]="d.player.earned" [size]="2.25" />
           </a>
         }
 
-        <h2 class="section-title">{{ 'prog.milestones' | t }}</h2>
-        <div class="card">
-          @for (m of p.milestones; track m.level) {
-            <div class="row-link !py-2.5" [class.divider]="!$first">
-              <app-character [style]="p.style" [size]="2.25" [level]="m.level" [tier]="m.tier" />
-              <span class="flex-1 font-bold">{{ m.tier ? tierName(m.tier) : (('level.' + m.level) | t) }}</span>
-              <span class="text-xs muted">{{ i18n.date(m.at, { day: 'numeric', month: 'short' }) }}</span>
-            </div>
-          } @empty {
-            <p class="card-pad text-center text-sm muted">{{ 'prog.noMilestones' | t }}</p>
-          }
-        </div>
-
-        @if (p.crests.length) {
-          <h2 class="section-title">{{ 'prog.crests' | t }}</h2>
-          <div class="flex flex-wrap gap-3">
-            @for (c of p.crests; track c.style) {
-              <div class="card flex w-[6.5rem] flex-col items-center gap-1 p-3 text-center">
-                <app-character [style]="c.style" [size]="3" />
-                <span class="text-xs font-bold">{{ ('style.' + c.style) | t }}</span>
-                <span class="text-[10px] muted">{{ i18n.date(c.at, { month: 'short', year: 'numeric' }) }}</span>
-              </div>
-            }
-          </div>
-        }
       } @else {
         <app-skeleton kind="profile" />
       }
@@ -107,7 +94,9 @@ export class ProgressPage implements OnInit {
   data = signal<Progress | null>(null);
   /** The flame grows with the streak: full size at 20 in a row. */
   flame = (n = 0) => 1 + Math.min(n, 20) * 0.045;
-  tierName = (tier: number) => tierName(k => this.i18n.t(k), tier);
+  earnedCount = (p: Progress) => p.medals.filter(m => m.tier).length;
+  /** The three medals nearest their next tier. */
+  closest = (p: Progress) => p.medals.filter(m => m.next).sort((a, b) => b.n / b.next! - a.n / a.next!).slice(0, 3);
 
   async ngOnInit() {
     // The saved copy shows at once; the fresh one replaces it (or stays when offline).

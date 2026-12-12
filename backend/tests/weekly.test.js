@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
-import { computeRatings, styleOf, levelOf, weekOf, LEVEL_OVERALL } from '../services/ratingService.js';
+import { computeRatings, levelOf, weekOf, LEVEL_OVERALL } from '../services/ratingService.js';
 
 /** Who may vote and how much it counts, the automatic Team of the Week, and the best duo. */
 let mongoServer;
@@ -115,7 +115,7 @@ describe('My progress and streaks', () => {
         await recomputeStandings();
         const { body, status } = await request(app).get('/api/me/progress').set(auth('omar'));
         expect(status).toBe(200);
-        expect(body.level).toBeGreaterThanOrEqual(1);
+        expect(body.medals.find(m => m.key === 'matches').n).toBeGreaterThan(0);
         expect(body.season.played).toBeGreaterThan(0);
         expect(body.streaks).toEqual(expect.objectContaining({ attendance: expect.any(Number), unbeaten: expect.any(Number) }));
         expect(body.partner.player.name).toBeTruthy();
