@@ -40,6 +40,9 @@ const userSchema = new mongoose.Schema({
         emailNotifications: { type: Boolean, default: true }
     },
 
+    // How often the "show ratings" setting was changed this month (the setting itself is on the Player).
+    ratingToggles: { month: { type: String, default: '' }, count: { type: Number, default: 0 } },
+
     // This person's private nicknames for other players: playerId → name.
     aliases: { type: Map, of: String },
 

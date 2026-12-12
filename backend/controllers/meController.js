@@ -11,7 +11,7 @@ import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { meView, ownLevel, ownTier, publicPlayer } from '../services/views.js';
+import { RATING_CHANGES_PER_MONTH, meView, ownLevel, ownTier, publicPlayer, thisMonth } from '../services/views.js';
 import Poll from '../models/Poll.js';
 import { levelOfTier, styleOf, tierOf } from '../services/ratingService.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
@@ -80,6 +80,23 @@ export const updateMe = async (req, res) => {
     await user.save();
     await player.save();
     res.json(await meView(user, await Player.findById(player._id)));
+};
+
+// @route PUT /api/me/ratings-visibility  { show: boolean }
+export const setRatingVisibility = async (req, res) => {
+    const player = requirePlayer(req);
+    const show = v.bool(req.body?.show, 'Show ratings');
+    if (show === !!player.ratingsHidden) {
+        const month = thisMonth();
+        // Counted and checked in one step, so two quick taps can't slip past the limit.
+        const counted = await User.updateOne({ _id: req.user._id, 'ratingToggles.month': month, 'ratingToggles.count': { $lt: RATING_CHANGES_PER_MONTH } }, { $inc: { 'ratingToggles.count': 1 } });
+        if (!counted.modifiedCount) {
+            const fresh = await User.updateOne({ _id: req.user._id, 'ratingToggles.month': { $ne: month } }, { $set: { ratingToggles: { month, count: 1 } } });
+            if (!fresh.modifiedCount) throw httpError(403, 'You used your 3 changes this month. You can change it again next month.');
+        }
+        await Player.updateOne({ _id: player._id }, { $set: { ratingsHidden: !show } });
+    }
+    res.json(await meView(await User.findById(req.user._id), await Player.findById(player._id)));
 };
 
 // @route PUT /api/me/password  { currentPassword, newPassword }
@@ -258,10 +275,10 @@ export const deleteMe = async (req, res) => {
 
 // @route GET /api/players  — the squad, as public cards
 export const listPlayers = async (req, res) => {
-    // Members get names in alphabetical order: sorting by rating would give the ratings away.
-    const numbers = isOrganizer(req);
-    const players = await Player.find().collation({ locale: 'en' }).sort(numbers ? { overall: -1, name: 1 } : { name: 1 });
-    res.json(players.map(p => publicPlayer(p, { numbers })));
+    // Members get names in alphabetical order (the app sorts the ratings it may see): a sorted list would give hidden ratings away.
+    const players = await Player.find().collation({ locale: 'en' }).sort(isOrganizer(req) ? { overall: -1, name: 1 } : { name: 1 });
+    const viewer = { isOrganizer: isOrganizer(req), player: req.player };
+    res.json(players.map(p => publicPlayer(p, { viewer })));
 };
 
 // @route GET /api/players/:id  — one public card plus recent matches
@@ -274,7 +291,7 @@ export const getPlayer = async (req, res) => {
         .sort({ kickoff: -1 }).limit(300).select('place kickoff teamA teamB score stats mvp ratingsFinalized').lean();
 
     res.json({
-        player: publicPlayer(player, { numbers: isOrganizer(req) }),
+        player: publicPlayer(player, { viewer: { isOrganizer: isOrganizer(req), player: req.player } }),
         recent: recent.map(m => {
             const onA = m.teamA.some(id => String(id) === String(player._id));
             const mine = m.stats.find(s => String(s.player) === String(player._id));
@@ -326,6 +343,6 @@ export const getProgress = async (req, res) => {
         crests,
         streaks: player.streaks || {},
         season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length, teamOfTheWeek: teams },
-        partner: partnerDoc ? { player: publicPlayer(partnerDoc), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
+        partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: { isOrganizer: isOrganizer(req), player } }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
     });
 };

@@ -1,3 +1,4 @@
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { BadgesComponent } from './badges.component';
 import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
@@ -8,7 +9,6 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { HintService } from './hint-sheet.component';
 import { ratingTier } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
-import { CountUpDirective } from './count-up.directive';
 import { IconComponent } from './icon.component';
 
 /**
@@ -20,7 +20,7 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TPipe, AvatarComponent, CountUpDirective, CharacterComponent, IconComponent, TiltDirective, BadgesComponent],
+  imports: [Rating10Pipe, NgClass, TPipe, AvatarComponent, CharacterComponent, IconComponent, TiltDirective, BadgesComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
@@ -28,7 +28,7 @@ import { IconComponent } from './icon.component';
           <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="3" />
           @if (player().overall !== undefined) {
             <span class="absolute -bottom-1 -end-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-black text-white ring-2 ring-[var(--bg-elev)] num"
-                  [ngClass]="'tier-' + tier()">{{ player().overall }}</span>
+                  [ngClass]="'tier-' + tier()">{{ player().overall | r10 }}</span>
           }
         </div>
         <div class="min-w-0 flex-1">
@@ -64,7 +64,7 @@ import { IconComponent } from './icon.component';
           <div class="relative flex items-center gap-4">
             <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" [zoom]="true" />
             <div class="min-w-0 flex-1">
-              @if (player().overall !== undefined) { <div class="text-5xl font-black leading-none num" [countUp]="player().overall!"></div> }
+              @if (player().overall !== undefined) { <div class="text-5xl font-black leading-none num" dir="ltr">{{ player().overall | r10 }}</div> }
               <div class="mt-1 break-words text-xl font-black leading-tight">{{ player().name }}</div>
               @if (player().realName) { <div class="truncate text-xs opacity-90">({{ player().realName }})</div> }
               <div class="text-sm font-bold opacity-90">{{ ('pos.' + player().position) | t }}</div>
@@ -81,7 +81,7 @@ import { IconComponent } from './icon.component';
         <div class="grid grid-cols-6 gap-2 p-4">
           @for (a of attrs(); track a.key) {
             <div class="text-center">
-              <div class="text-lg font-black num">{{ a.value }}</div>
+              <div class="text-lg font-black num">{{ a.value | r10 }}</div>
               <div class="text-[10px] font-bold uppercase muted">{{ ('attr.short_' + a.key) | t }}</div>
               <div class="progress mt-1 !h-1"><div [style.width.%]="a.value"></div></div>
             </div>

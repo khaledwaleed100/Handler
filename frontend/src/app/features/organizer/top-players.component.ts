@@ -1,3 +1,4 @@
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -15,7 +16,7 @@ import { SkillBarComponent } from '../../shared/ui/skill-bar.component';
 @Component({
   selector: 'app-top-players',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, AvatarComponent, IconComponent, SkillBarComponent, SheetDirective],
+  imports: [Rating10Pipe, TPipe, AvatarComponent, IconComponent, SkillBarComponent, SheetDirective],
   template: `
     @if (data(); as d) {
       <div class="card card-pad">
@@ -34,7 +35,7 @@ import { SkillBarComponent } from '../../shared/ui/skill-bar.component';
                 @else { <span class="muted">{{ 'top.none' | t }}</span> }
                 <app-icon name="edit" [size]="14" class="muted" />
               </button>
-              <span class="num w-8 text-end text-lg font-black">{{ b.value }}</span>
+              <span class="num w-8 text-end text-lg font-black">{{ b.value | r10 }}</span>
             </div>
             <app-skill-bar [value]="b.value" (valueChange)="setValue(a, $event)" [label]="('attr.' + a) | t" [index]="i" />
           </div>

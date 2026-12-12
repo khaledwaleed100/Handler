@@ -132,6 +132,18 @@
           <button [class.on]="theme.theme() === 'light'" (click)="setTheme('light')">☀️ {{ 'me.light' | t }}</button>
         </div>
       </div>
+      @if (auth.ratingVisibility(); as rv) {
+        <div class="row-link">
+          <app-icon name="eye" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">{{ 'me.ratings' | t }}</span>
+            <span class="text-xs muted">{{ (rv.locked ? 'me.ratingsLocked' : 'me.ratingsHint') | t: { n: rv.left } }}</span>
+          </span>
+          <button class="btn btn-sm" [ngClass]="rv.show ? 'btn-primary' : 'btn-ghost'" [disabled]="rv.locked || busy()" [attr.aria-pressed]="rv.show" (click)="toggleRatings()">
+            {{ (rv.show ? 'me.notifOn' : 'me.notifOff') | t }}
+          </button>
+        </div>
+      }
       <div class="row-link">
         <app-icon name="bell" />
         <span class="flex-1 font-semibold">{{ 'me.notifications' | t }}</span>

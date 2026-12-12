@@ -1,3 +1,4 @@
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { nameTeams, teamTitle } from '../../core/team-names';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
@@ -27,7 +28,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {

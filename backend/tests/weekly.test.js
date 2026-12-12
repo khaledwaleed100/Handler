@@ -278,7 +278,8 @@ describe('My progress and streaks', () => {
         expect(body.season.played).toBeGreaterThan(0);
         expect(body.streaks).toEqual(expect.objectContaining({ attendance: expect.any(Number), unbeaten: expect.any(Number) }));
         expect(body.partner.player.name).toBeTruthy();
-        expect(JSON.stringify(body)).not.toMatch(/"overall"|"attrs"|"to":/);
+        // The partner's card carries today's rating; the player's own history stays as levels only.
+        expect(JSON.stringify(body)).not.toMatch(/"to":|"selfRating"/);
     });
 
     it('gives a streak badge from three in a row', async () => {

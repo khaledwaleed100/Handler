@@ -3,9 +3,10 @@
  * contains player or match data goes through one of these functions, so the
  * privacy rules live in one place:
  *
- *   - Everyone:        public card (name, position, character, stats, form, positive badges). No ratings.
+ *   - Everyone:        public card (name, position, character, stats, form, positive badges) and ratings,
+ *                        unless the viewer or the player turned ratings off (it works both ways).
  *   - The player:      + own punctuality, the private "on the up" cheer and their own level
- *                        (best this year, so it never drops). No numbers.
+ *                        (best this year, so it never drops) and always their own ratings.
  *   - The organizer:   + every rating and level, contact details, punctuality, concern flag
  *
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
@@ -22,6 +23,14 @@ import { publicKey } from './pushService.js';
 
 /** Notifications the organizer sends by hand (automatic reminders aren't shown as messages). */
 const ORGANIZER_SENT = ['ask', 'soon', 'message', 'details'];
+
+/** Changes of the "show ratings" setting allowed in a calendar month. */
+export const RATING_CHANGES_PER_MONTH = 3;
+export const thisMonth = (now = new Date()) => new Date(now).toLocaleDateString('en-CA', { timeZone: process.env.TZ_DISPLAY || 'Africa/Cairo' }).slice(0, 7);
+export const ratingVisibility = (user, player) => {
+    const used = user?.ratingToggles?.month === thisMonth() ? user.ratingToggles.count || 0 : 0;
+    return { show: !player?.ratingsHidden, used, left: Math.max(0, RATING_CHANGES_PER_MONTH - used), locked: used >= RATING_CHANGES_PER_MONTH };
+};
 
 const plain = (doc) => (doc?.toObject ? doc.toObject() : doc);
 
@@ -41,8 +50,18 @@ export const badgesFor = (p) => {
 
 const statsOf = ({ matches = 0, wins = 0, draws = 0, losses = 0, goals = 0, mvp = 0 } = {}) => ({ matches, wins, draws, losses, goals, mvp });
 
-/** What everyone may see. Ratings (numbers) are added only when `numbers` is true: the organizer. */
-export const publicPlayer = (doc, { numbers = false } = {}) => {
+/**
+ * May this viewer see this player's ratings? The organizer always may, and everyone may see their own.
+ * Otherwise it works both ways: someone who turned ratings off sees nobody's, and nobody sees theirs.
+ */
+export const seesNumbers = (player, viewer) => {
+    if (!viewer) return false;
+    if (viewer.isOrganizer || (viewer.player && String(viewer.player._id) === String(player._id))) return true;
+    return !viewer.player?.ratingsHidden && !player.ratingsHidden;
+};
+
+/** What everyone may see. Ratings (numbers) are added for a `viewer` who may see them (see seesNumbers). */
+export const publicPlayer = (doc, { viewer = null } = {}) => {
     const p = plain(doc);
     if (!p) return null;
     return {
@@ -57,7 +76,8 @@ export const publicPlayer = (doc, { numbers = false } = {}) => {
         // Earned for good: { key, tier (1 bronze, 2 silver, 3 gold), n }.
         earned: shownBadges(p),
         streaks: { attendance: p.streaks?.attendance || 0, unbeaten: p.streaks?.unbeaten || 0 },
-        ...(numbers ? { overall: p.overall, level: levelOf(p.overall), tier: tierOf(p.overall), lockedLevel: p.lockedLevel ?? null, provisional: p.provisional, attrs: p.attrs } : {})
+        ...(seesNumbers(p, viewer) ? { overall: p.overall, provisional: p.provisional, attrs: p.attrs } : {}),
+        ...(viewer?.isOrganizer ? { level: levelOf(p.overall), tier: tierOf(p.overall), lockedLevel: p.lockedLevel ?? null } : {})
     };
 };
 
@@ -71,16 +91,16 @@ export const ownTier = (p) => {
 export const ownLevel = (p) => levelOfTier(ownTier(p));
 
 /** What a player sees about themselves. */
-export const selfPlayer = (doc, { numbers = false } = {}) => {
+export const selfPlayer = (doc, { organizer = false } = {}) => {
     const p = plain(doc);
     const showPeer = (p.peer?.raterCount || 0) >= MIN_RATERS;
     return {
-        ...publicPlayer(p, { numbers }),
+        ...publicPlayer(p, { viewer: { isOrganizer: organizer, player: p } }),
         rising: !!p.rising,
         myLevel: ownLevel(p),
         myTier: ownTier(p),
         reliability: p.reliability,
-        ...(numbers ? {
+        ...(organizer ? {
             selfRating: p.selfRating,
             peer: showPeer ? { attrs: p.peer.attrs, raterCount: p.peer.raterCount } : null,
             resultsSkill: Math.round(eloToSkill(p.elo ?? 1000))
@@ -92,7 +112,7 @@ export const organizerPlayer = (doc, user) => {
     const p = plain(doc);
     const u = plain(user) || {};
     // The organizer works with today's level (`level`), not the player's never-dropping one.
-    const { myLevel, myTier, ...self } = selfPlayer(p, { numbers: true });
+    const { myLevel, myTier, ...self } = selfPlayer(p, { organizer: true });
     return {
         ...self,
         role: u.role,
@@ -106,7 +126,7 @@ export const organizerPlayer = (doc, user) => {
 };
 
 /** Loads all players referenced by the matches, as public cards keyed by id. */
-const loadPlayerCards = async (matches, numbers) => {
+const loadPlayerCards = async (matches, viewer) => {
     const ids = new Set();
     for (const m of matches) {
         for (const r of m.rsvps || []) ids.add(String(r.player));
@@ -116,7 +136,7 @@ const loadPlayerCards = async (matches, numbers) => {
     }
     const players = (await Player.find({ _id: { $in: [...ids] } })).map(plain);
     return {
-        cards: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers })])),
+        cards: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { viewer })])),
         byId: new Map(players.map(p => [String(p._id), p]))
     };
 };
@@ -183,17 +203,18 @@ const matchSummary = (m, viewer, byId = null) => {
 
 export const matchView = async (match, viewer) => {
     const m = plain(match);
-    const { cards, byId } = await loadPlayerCards([m], viewer.isOrganizer);
+    const { cards, byId } = await loadPlayerCards([m], viewer);
     return { ...matchSummary(m, viewer, byId), players: cards };
 };
 
 export const matchListView = async (matches, viewer) => {
     const list = matches.map(plain);
-    const { cards, byId } = await loadPlayerCards(list, viewer.isOrganizer);
+    const { cards, byId } = await loadPlayerCards(list, viewer);
     return { matches: list.map(m => matchSummary(m, viewer, byId)), players: cards };
 };
 
 export const meView = async (user, player) => ({
+    ratingVisibility: ratingVisibility(user, player),
     user: {
         _id: String(user._id),
         name: user.name,
@@ -204,7 +225,7 @@ export const meView = async (user, player) => ({
         hasPassword: !!user.hasPassword,
         preferences: user.preferences
     },
-    player: player ? selfPlayer(player, { numbers: user.role === 'organizer' }) : null,
+    player: player ? selfPlayer(player, { organizer: user.role === 'organizer' }) : null,
     // Private nicknames this person gave to others.
     aliases: Object.fromEntries(user.aliases || []),
     pushKey: publicKey()

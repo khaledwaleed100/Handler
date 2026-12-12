@@ -281,7 +281,7 @@ export const suggestTeams = async (req, res) => {
         players.map(p => ({ id: String(p._id), overall: p.overall, position: p.position })),
         { preferences, recentTeams: await recentTeams(3), count: 3 }
     );
-    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers: true })])) });
+    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { viewer: { isOrganizer: true } })])) });
 };
 
 // @route PUT /api/matches/:id/teams  (organizer)  { teamA, teamB, publish }

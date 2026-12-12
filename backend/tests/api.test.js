@@ -361,14 +361,14 @@ describe('Rating round', () => {
         expect(after.mvp).toBe(mvp);
     });
 
-    it('shows the peer breakdown to the organizer once 4+ people rated, and never to the player', async () => {
+    it('shows the peer breakdown to the organizer once 4+ people rated, and never the parts to the player', async () => {
         const me = (await request(app).get('/api/me').set(auth('p1'))).body;
         expect(me.player.peer).toBeUndefined();
-        expect(me.player.overall).toBeUndefined();
+        expect(typeof me.player.overall).toBe('number');
         expect(me.player.style).toBeTruthy();
         const row = (await request(app).get('/api/organizer/overview').set(auth('boss'))).body.members.find(m => m._id === people.p1.playerId);
         expect(row.peer.raterCount).toBe(4);
-        // Four "above" answers move pace a fifth of the way from 65 (a self-rating of 70) towards 77.
+        // Four "above" answers move pace a fifth of the way, times 4/6, from 65 (a self-rating of 70) towards 77.
         expect(row.peer.attrs.pace).toBe(67);
         expect(row.provisional).toBe(false);
     });

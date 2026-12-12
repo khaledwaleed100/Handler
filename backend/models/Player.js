@@ -95,7 +95,9 @@ const playerSchema = new mongoose.Schema({
 
     // "Several different people aren't enjoying games with this player."
     // Organizer-only, never exposed to members.
-    concernFlag: { type: Boolean, default: false }
+    concernFlag: { type: Boolean, default: false },
+    // Turned off by the player: they see nobody's ratings and nobody sees theirs.
+    ratingsHidden: { type: Boolean, default: false }
 }, { timestamps: true });
 
 const Player = mongoose.model('Player', playerSchema);

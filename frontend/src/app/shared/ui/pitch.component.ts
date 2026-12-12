@@ -1,3 +1,4 @@
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { nameTeams, teamTitle } from '../../core/team-names';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
@@ -22,17 +23,17 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, TPipe, CharacterComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CharacterComponent],
   template: `
     <!-- Strength bar -->
     @if (showStrength() && hasNumbers() && !sharing()) {
       <div class="mb-3">
         <div class="mb-1.5 flex items-center justify-between text-xs font-bold">
-          <span style="color: var(--team-a)">{{ sideName('a') }} · {{ 'match.strength' | t: { n: strength().a } }}</span>
+          <span style="color: var(--team-a)">{{ sideName('a') }} · {{ 'match.strength' | t: { n: (strength().a | r10) } }}</span>
           <span class="chip" [ngClass]="strength().balance >= 95 ? 'chip-primary' : strength().balance >= 88 ? 'chip-warn' : 'chip-danger'">
             {{ 'match.balance' | t: { n: strength().balance } }}
           </span>
-          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: strength().b } }} · {{ sideName('b') }}</span>
+          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: (strength().b | r10) } }} · {{ sideName('b') }}</span>
         </div>
         <div class="flex h-2 overflow-hidden rounded-full" style="background: var(--bg-sunk)">
           <div class="h-full transition-all duration-500" style="background: var(--team-a)" [style.width.%]="strength().shareA"></div>
@@ -123,7 +124,7 @@ interface Slot { id: string; side: Side }
           @if (p.attrs) {
             <div class="pcard-back pop">
               @for (a of backAttrs(p); track a.k) {
-                <div><b class="num">{{ a.v }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
+                <div><b class="num">{{ a.v | r10 }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
               }
             </div>
           } @else {
@@ -136,7 +137,7 @@ interface Slot { id: string; side: Side }
         } @else {
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
             @if (p?.overall !== undefined && !sharing()) {
-              <span class="pcard-ovr num">{{ p!.overall }}</span>
+              <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
             } @else if (p) {
               <app-character class="relative z-10" [style]="p.style" [size]="2" />
             } @else { <span class="pcard-ovr">–</span> }
@@ -183,7 +184,8 @@ export class PitchComponent {
   readonly broken = signal(new Set<string>());
   /** While the pitch is turned into a picture for the group: no ratings, real names. */
   readonly sharing = signal(false);
-  hasNumbers = computed(() => Object.values(this.players()).some(p => p.overall !== undefined));
+  // Team strength needs every rating: with some hidden, an average would be wrong.
+  hasNumbers = computed(() => [...this.teamA(), ...this.teamB()].every(id => this.players()[id]?.overall !== undefined));
   photoFailed = (url: string) => this.broken.update(set => new Set(set).add(url));
   label = (p: PublicPlayer) => (this.sharing() ? publicName(p) : p.name);
 

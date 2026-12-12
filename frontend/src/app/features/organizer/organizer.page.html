@@ -170,7 +170,7 @@
                   </span>
                   <!-- Wraps on narrow phones, so "Active 2h ago" moves under the rest instead of being cut. -->
                   <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs muted">
-                    <span class="shrink-0 whitespace-nowrap">{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
+                    <span class="shrink-0 whitespace-nowrap">{{ ('pos.short_' + m.position) | t }} · {{ m.overall | r10 }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
                     <app-icon name="bell" [size]="12" [class.off]="!m.usage.push" class="usage-dot" />
                     <app-icon name="mail" [size]="12" [class.off]="!m.usage.email" class="usage-dot" />
                     <span class="whitespace-nowrap num">{{ activeLabel(m.usage.lastActiveAt) }}</span>

@@ -309,7 +309,7 @@ export const removeMember = async (req, res) => {
 export const getLeaders = async (req, res) => {
     const period = req.query.period || 'season';
     if (!PERIODS.includes(period)) throw httpError(400, 'Invalid period');
-    res.json(await leaders(period));
+    res.json(await leaders(period, { isOrganizer: req.user.role === 'organizer', player: req.player }));
 };
 
 // @route GET /api/home  — everything the Home tab needs in one request

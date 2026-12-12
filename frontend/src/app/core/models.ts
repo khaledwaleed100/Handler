@@ -116,10 +116,14 @@ export interface User {
   preferences: { theme: 'light' | 'dark'; lang: 'en' | 'ar'; emailNotifications?: boolean };
 }
 
+export interface RatingVisibility { show: boolean; used: number; left: number; locked: boolean }
+
 export interface Me {
   user: User;
   player: SelfPlayer | null;
   pushKey?: string | null;
+  /** The "show ratings" setting and how many of this month's 3 changes are used. */
+  ratingVisibility?: RatingVisibility;
   /** Your private nicknames: player id → nickname. */
   aliases?: Record<string, string>;
 }

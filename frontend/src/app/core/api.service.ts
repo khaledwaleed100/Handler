@@ -97,6 +97,8 @@ export class Api {
   feedback(message: string) { return this.post<{ ok: boolean }>('/me/feedback', { message }); }
   deleteAccount(password: string) { return this.del<{ ok: boolean }>('/me', { password }); }
 
+  setRatingVisibility(show: boolean) { return this.put<Me>('/me/ratings-visibility', { show }); }
+
   // What's new
   announcements() { return firstValueFrom(this.http.get<Announcement[]>(`${this.base}/announcements`)); }
   markAnnouncementSeen(id: string) { return this.post<{ ok: boolean }>(`/announcements/${id}/seen`); }

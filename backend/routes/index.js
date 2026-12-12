@@ -56,6 +56,7 @@ router.get('/settings', org.publicSettings);
 router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
 router.delete('/me', me.deleteMe);
+router.put('/me/ratings-visibility', me.setRatingVisibility);
 router.put('/me/password', me.changePassword);
 router.put('/me/aliases/:playerId', me.setAlias);
 router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);

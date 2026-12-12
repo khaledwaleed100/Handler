@@ -175,6 +175,21 @@ export class MePage implements OnInit {
     this.theme.set(t); // also saved to the account
   }
 
+  /** Turning ratings off works both ways; only 3 changes a month, so the last ones ask first. */
+  async toggleRatings() {
+    const rv = this.auth.ratingVisibility();
+    if (!rv || rv.locked) return;
+    if (rv.left <= 2) {
+      const ok = await this.ui.confirm({
+        title: this.i18n.t(rv.left === 2 ? 'me.ratingsWarnTitle' : 'me.ratingsLastTitle'),
+        body: this.i18n.t(rv.left === 2 ? 'me.ratingsWarnBody' : 'me.ratingsLastBody'),
+        confirm: this.i18n.t('me.ratingsChange')
+      });
+      if (!ok) return;
+    }
+    try { this.auth.applyMe(await this.api.setRatingVisibility(!rv.show)); } catch (err) { this.ui.error(err); }
+  }
+
   async toggleEmails() {
     const on = this.auth.user()?.preferences?.emailNotifications !== false;
     try {

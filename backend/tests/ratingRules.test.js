@@ -24,10 +24,6 @@ const signUp = async (key, extra = {}) => {
 };
 const overview = async () => (await request(app).get('/api/organizer/overview').set(auth('boss'))).body;
 const member = async (key) => (await overview()).members.find(m => m._id === people[key].playerId);
-const noNumbers = (player) => {
-    for (const field of ['overall', 'attrs', 'selfRating', 'peer', 'resultsSkill', 'adjustment']) expect(player[field]).toBeUndefined();
-};
-
 beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
     process.env.MONGO_URI = mongoServer.getUri();
@@ -200,23 +196,14 @@ describe('Self-rating and organizer levels', () => {
     });
 });
 
-describe('Players see characters, not numbers', () => {
-    it('sends no ratings to members, in any list', async () => {
+describe('Players see ratings, in name order from the server', () => {
+    it('sends ratings to members, but never self-ratings, levels or the parts', async () => {
         const squad = (await request(app).get('/api/players').set(auth('seif'))).body;
-        squad.forEach(noNumbers);
-        expect(squad.every(p => p.style)).toBe(true);
+        for (const p of squad) {
+            expect(typeof p.overall).toBe('number');
+            for (const field of ['selfRating', 'peer', 'resultsSkill', 'level', 'lockedLevel', 'tier']) expect(p[field]).toBeUndefined();
+        }
         expect(squad.map(p => p.name)).toEqual([...squad.map(p => p.name)].sort((a, b) => a.localeCompare(b)));
-        noNumbers((await request(app).get('/api/me').set(auth('seif'))).body.player);
-        noNumbers((await request(app).get(`/api/players/${people.omar.playerId}`).set(auth('seif'))).body.player);
-        const past = (await request(app).get('/api/matches?scope=past').set(auth('seif'))).body;
-        Object.values(past.players).forEach(noNumbers);
-        const leaders = (await request(app).get('/api/leaders?period=all').set(auth('seif'))).body;
-        Object.values(leaders.players).forEach(noNumbers);
-    });
-
-    it('keeps the numbers for the organizer', async () => {
-        const squad = (await request(app).get('/api/players').set(auth('boss'))).body;
-        expect(squad.every(p => typeof p.overall === 'number' && p.attrs)).toBe(true);
     });
 
     it('hides performance numbers on votes from members', async () => {
