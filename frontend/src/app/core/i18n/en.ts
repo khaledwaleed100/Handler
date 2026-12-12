@@ -13,7 +13,7 @@ export const en = {
   form: { title: 'Match ratings' },
   kudos: { limit: 'Two stickers only. Tap one of yours to take it back.', title: 'Kudos', hint: 'Give up to two stickers. Nobody sees who sent them.', who: 'Who?', sticker: 'Sticker', send: 'Send kudos', spirit: 'Great spirit', pass: 'Best pass', worker: 'Hardest worker', joker: 'Made us laugh' },
   pay: { paid: 'Paid', unpaid: 'Not paid', youPaid: 'Your share is marked as paid.' },
-  lineup: { title: 'Line-ups', watch: 'Watch the line-ups', skip: 'Skip', tap: 'Tap for the next one' },
+  lineup: { title: 'Line-ups', watch: 'Watch the line-ups', skip: 'Skip', tap: 'Tap for the next one', tapClose: 'Tap to close', everyone: 'Who\'s playing' },
   clock: { hour: 'Hour', minutes: 'Minutes', period: 'AM or PM' },
   earned: {
     title: 'Badges', all: 'All badges', none: 'No medals yet. They come with goals, wins and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', tier4: 'Platinum', tier5: 'Diamond', tier6: 'Legend', notYet: 'Not yet',

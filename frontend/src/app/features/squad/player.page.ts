@@ -1,3 +1,4 @@
+import { MeTilesComponent } from '../../shared/ui/me-tiles.component';
 import { FormChartComponent } from '../../shared/ui/form-chart.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
@@ -18,7 +19,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-player',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormChartComponent, NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
+  imports: [MeTilesComponent, FormChartComponent, NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
@@ -27,7 +28,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <app-info topic="player" />
       </header>
       @if (profile(); as pr) {
-        <app-player-card [player]="pr.player" variant="full" class="rise block" />
+        <app-player-card [player]="pr.player" variant="full" [collapsible]="true" class="rise block" />
+        @if (pr.player._id === auth.player()?._id) { <app-me-tiles class="mt-4" /> }
         @if (pr.player._id !== auth.player()?._id) {
           <div class="mt-3 flex gap-2">
             <button class="btn btn-soft flex-1" (click)="nickname(pr.player)">✏️ {{ (pr.player.realName ? 'squad.editNickname' : 'squad.addNickname') | t }}</button>

@@ -20,14 +20,7 @@
       @case ('hub') {
         <!-- My card, then one icon for each thing. -->
         <app-player-card [player]="p" variant="full" [collapsible]="true" class="block rise" />
-        <nav class="me-grid stagger mt-4" [attr.aria-label]="'me.title' | t">
-          @for (tile of tiles; track tile.key) {
-            <a class="me-tile" [routerLink]="tile.key === 'progress' ? '/me/progress' : '/me'" [queryParams]="tile.key === 'progress' ? {} : { tab: tile.key }">
-              <span class="me-icon" [style.background]="tile.colour"><app-icon [name]="tile.icon" [size]="28" /></span>
-              <span class="me-label">{{ tile.label | t }}</span>
-            </a>
-          }
-        </nav>
+        <app-me-tiles class="mt-4" />
         @if (p.rising) { <p class="card card-pad mt-4 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
       }
       @case ('medals') {

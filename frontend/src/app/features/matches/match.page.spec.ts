@@ -223,4 +223,33 @@ describe('MatchPage team-maker', () => {
       expect(api.match).not.toHaveBeenCalled();
     });
   });
+
+  describe('line-up walk-out', () => {
+    it('plays everyone who is in, before there are teams', async () => {
+      await open(confirmed());
+      expect(page.walkout()).toEqual({ a: ids, b: [] });
+    });
+
+    it('plays the two teams once there are teams', async () => {
+      await open(confirmed({ teamA: ['a1', 'a2'], teamB: ['b1'], teamsPublished: true }));
+      expect(page.walkout()).toEqual({ a: ['a1', 'a2'], b: ['b1'] });
+    });
+
+    it('is not offered for a cancelled match, or with nobody in', async () => {
+      await open(confirmed({ status: 'cancelled' }));
+      expect(page.walkout()).toBeNull();
+      await open(confirmed({ rsvp: { confirmed: [], waitlist: [], out: [] } }));
+      expect(page.walkout()).toBeNull();
+    });
+  });
+
+  it('switches the players coming between list and grid, and remembers it', async () => {
+    localStorage.removeItem('match:grid');
+    await open(confirmed());
+    expect(page.playersGrid()).toBeFalse();
+    page.togglePlayersGrid();
+    expect(page.playersGrid()).toBeTrue();
+    expect(localStorage.getItem('match:grid')).toBe('1');
+    localStorage.removeItem('match:grid');
+  });
 });

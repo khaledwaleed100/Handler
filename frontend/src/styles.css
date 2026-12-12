@@ -227,6 +227,9 @@
   }
   .input:focus { outline: none; border-color: var(--primary); }
   textarea.input { @apply py-3; min-height: 6rem; }
+  /* iPhone draws date boxes its own way: shorter than other fields, centred, sometimes too wide. */
+  input[type=date].input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; line-height: 2.5rem; }
+  input[type=date].input::-webkit-date-and-time-value { text-align: start; margin: 0; }
   .hint { @apply text-xs mt-1.5; color: var(--text-muted); }
   .error-text { @apply text-sm font-semibold; color: var(--danger); }
 
@@ -482,7 +485,7 @@
   @media (min-width: 640px) { .pcard-avatar { width: 2.5rem; height: 2.5rem; bottom: -1.25rem; } }
   .pcard-avatar img { @apply w-full h-full object-cover; }
   .pcard-name {
-    @apply flex flex-1 items-end justify-center truncate px-1 pb-1.5 text-center text-[10px] font-black uppercase tracking-wide sm:text-[11px];
+    @apply flex flex-1 items-end justify-center px-0.5 pb-1.5 text-center text-[10px] font-black uppercase sm:text-[11px];
   }
   .pcard-badges { @apply absolute z-20 flex gap-0.5; top: -0.4rem; inset-inline-end: -0.4rem; }
   .pcard-badges > span {
@@ -683,8 +686,14 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .rbox-low { background: #c2410c; }
 .rbox-none { background: var(--bg-sunk); color: var(--text-muted); }
 /* The profile's icons, laid out like a phone's home screen. */
-.me-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem .5rem; padding: .25rem 0; }
-.me-tile { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
+/* Rows are centred, so a short last row never leaves an empty slot; wide screens fit all seven in one. */
+.me-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.1rem .5rem; padding: .25rem 0; }
+.me-tile { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; width: calc((100% - 1.5rem) / 4); }
+@media (min-width: 640px) { .me-tile { width: calc((100% - 3rem) / 7); } }
+.badge-chips:not(.contents) { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* The reply choice inside a small player card: it wraps instead of being cut off. */
+.players-grid .choice { gap: .2rem; padding-inline: .45rem; font-size: .75rem; }
+.players-grid .choice span { white-space: normal; line-height: 1.15; text-align: start; }
 .me-icon { display: flex; align-items: center; justify-content: center; width: 3.9rem; height: 3.9rem; border-radius: 1.15rem; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.22); transition: transform .14s var(--ease-spring); }
 .me-tile:active .me-icon { transform: scale(.9); }
 .me-label { font-size: .74rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
@@ -735,7 +744,11 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
   animation: fade-in .25s ease both;
 }
 .lineup.side-b { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.14), transparent 60%), linear-gradient(165deg, #1d4ed8, #0a1433 70%); }
-.lineup.versus { background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 3rem, transparent 3rem 6rem), linear-gradient(170deg, #1b7449, #062416); }
+.lineup.versus { background: #0b1110; padding-top: calc(env(safe-area-inset-top) + 4.25rem); }
+/* The last screen: the pitch as on the match page, sized so it always fits the screen's height. */
+.lineup-pitch { width: min(100%, calc((100dvh - 13rem) * 2 / 3)); color: var(--text); animation: fade-in .35s ease both; pointer-events: none; }
+.lineup-pitch .pitch { max-height: none; }
+@media (min-width: 768px) { .lineup-pitch { width: min(100%, 56rem, calc((100dvh - 12rem) * 4 / 3)); } }
 .lineup-stage { display: flex; flex-direction: column; align-items: center; gap: .65rem; width: 100%; max-width: 26rem; text-align: center; }
 .lineup-place { font-size: .9rem; font-weight: 700; opacity: .8; animation: lineup-rise .4s var(--ease-out) both; }
 .lineup-team { font-size: clamp(3.2rem, 17vw, 5.5rem); line-height: .95; animation: lineup-slam .55s var(--ease-spring) both; }
@@ -746,13 +759,10 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .lineup-name { font-size: clamp(2.4rem, 12vw, 3.6rem); line-height: 1; overflow-wrap: anywhere; animation: lineup-from-side .45s .12s var(--ease-out) both; }
 .lineup-role { font-size: .95rem; font-weight: 700; opacity: .85; animation: lineup-from-side .45s .2s var(--ease-out) both; }
 .lineup-extras { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 4rem; animation: lineup-rise .4s .3s var(--ease-out) both; }
-.lineup-versus { flex-direction: row; align-items: flex-start; justify-content: center; gap: .75rem; }
-.lineup-column { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; animation: lineup-from-start .5s var(--ease-out) both; }
-.lineup-column.from-end { animation-name: lineup-from-side; }
-.lineup-column h3 { font-size: 2rem; line-height: 1; margin-bottom: .35rem; }
+.lineup-column { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; animation: lineup-from-start .5s var(--ease-out) both; }
+.lineup-column h3 { grid-column: 1 / -1; font-size: 2rem; line-height: 1; margin-bottom: .35rem; color: #ff9db0; }
 .lineup-mini { display: flex; align-items: center; gap: .5rem; padding: .3rem .5rem; border-radius: 999px; background: rgba(0,0,0,.3); text-align: start; animation: lineup-rise .35s calc(.15s + var(--i) * .07s) var(--ease-out) both; }
 .lineup-mini b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
-.lineup-vs { align-self: center; font-size: 1.6rem; opacity: .8; }
 .lineup-progress { position: absolute; inset-inline: 1rem; bottom: calc(env(safe-area-inset-bottom) + 2.1rem); height: 3px; border-radius: 3px; background: rgba(255,255,255,.2); }
 .lineup-progress i { display: block; height: 100%; border-radius: 3px; background: #f7f3e8; transition: width .3s var(--ease-out); }
 .lineup-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom) + .6rem); inset-inline: 0; text-align: center; font-size: .72rem; font-weight: 700; opacity: .7; }

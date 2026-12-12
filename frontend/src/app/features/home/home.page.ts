@@ -121,7 +121,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           @if (!(h.next && dayMatch() === h.next)) { <h2 class="section-title">{{ 'home.nextMatch' | t }}</h2> }
           @if (h.next) {
             <!-- On match day the big card above already shows when and where: just the replies here. -->
-            <app-rsvp-card [match]="h.next" [compact]="dayMatch() === h.next" (changed)="onRsvp($event)" />
+            <app-rsvp-card [match]="h.next" [compact]="dayMatch() === h.next" (changed)="onRsvp($event)" class="block" [class.mt-3]="dayMatch() === h.next" />
           } @else {
             <div class="card card-pad text-center">
               <app-icon name="calendar" [size]="36" class="muted" />

@@ -11,10 +11,12 @@ import { HintService } from './hint-sheet.component';
  */
 @Component({
   selector: 'app-badges',
+  // Chips join the row around them (give the host class="contents"); on its own the host is a wrapping row.
+  host: { '[class.badge-chips]': "mode() === 'chips'" },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MedalCrestComponent],
   template: `
-    <div [class]="mode() === 'all' ? 'stagger badge-grid' : 'flex flex-wrap gap-2'">
+    <div [class]="mode() === 'all' ? 'stagger badge-grid' : 'contents'">
       @for (row of rows(); track row.key) {
         <button type="button" class="medal-btn" [class.medal-named]="mode() === 'all'" [class.rise]="mode() === 'all'"
                 [attr.aria-label]="name(row.key) + ', ' + tierName(row.b?.tier || 0)" (click)="open(row.key, row.b)">
