@@ -7,7 +7,7 @@ import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as polls from '../controllers/pollController.js';
 import * as news from '../controllers/announcementController.js';
-import * as votes from '../controllers/ratingsAdminController.js';
+import * as benchmarks from '../controllers/benchmarkController.js';
 import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
@@ -105,15 +105,8 @@ router.post('/polls/:id/close', organizerOnly, polls.closePoll);
 
 router.get('/organizer/overview', organizerOnly, org.overview);
 router.get('/organizer/summary', organizerOnly, org.getSummary);
-router.get('/organizer/ratings', organizerOnly, votes.listMatches);
-router.get('/organizer/ratings/flags', organizerOnly, votes.flags);
-router.get('/organizer/ratings/matches/:id', organizerOnly, votes.matchVotes);
-router.put('/organizer/ratings/ignore', organizerOnly, votes.ignoreMany);
-router.put('/organizer/ratings/:id/ignore', organizerOnly, votes.ignoreOne);
-router.post('/organizer/recalculate', organizerOnly, votes.recalculate);
-router.get('/organizer/benchmarks', organizerOnly, votes.getBenchmarks);
-router.put('/organizer/benchmarks', organizerOnly, votes.setBenchmarks);
-router.get('/organizer/players/:id/ratings', organizerOnly, votes.playerVotes);
+router.get('/organizer/benchmarks', organizerOnly, benchmarks.getBenchmarks);
+router.put('/organizer/benchmarks', organizerOnly, benchmarks.setBenchmarks);
 router.get('/organizer/announcements', organizerOnly, news.organizerList);
 router.post('/organizer/announcements', organizerOnly, news.create);
 router.delete('/organizer/announcements/:id', organizerOnly, news.remove);

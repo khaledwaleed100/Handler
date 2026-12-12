@@ -15,7 +15,7 @@ const peerChanges = (peer) => {
     const changes = Object.entries(peer.after || {})
         .map(([skill, to]) => ({ skill, from: peer.before?.[skill] ?? null, to }))
         .filter(c => c.to !== null && c.from !== c.to);
-    return { raters: peer.raters, changes };
+    return { raters: peer.raters, softened: peer.softened || 0, score: peer.score ?? null, changes };
 };
 
 export const playerReport = async (player) => {

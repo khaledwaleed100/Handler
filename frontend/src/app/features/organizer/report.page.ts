@@ -102,6 +102,7 @@ export class ReportPage implements OnInit {
     } else {
       lines.push(t('peerNone'));
     }
+    if (e.peer?.softened) lines.push(t('softened', { n: e.peer.softened }));
     if (e.from !== e.to && Math.abs(e.to! - e.from!) === 3) lines.push(t('capped'));
     return lines;
   }

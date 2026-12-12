@@ -72,7 +72,13 @@ const matchSchema = new mongoose.Schema({
     mvpVotes: [{ voter: { type: ObjectId, ref: 'Player' }, for: { type: ObjectId, ref: 'Player' }, _id: false }],
     mvp: { type: ObjectId, ref: 'Player', default: null },
     ratingsClosesAt: { type: Date, default: null },
-    ratingsFinalized: { type: Boolean, default: false }
+    ratingsFinalized: { type: Boolean, default: false },
+    // 2: rated under the current rules (capped, softened). Unset: rated before them.
+    voteRules: { type: Number, default: null },
+    // What the votes said about each player, naming nobody; the votes themselves are erased once it's saved.
+    // Never sent to anyone, so it's left out unless asked for.
+    peerSummary: { type: [mongoose.Schema.Types.Mixed], select: false },
+    ratingsSummarized: { type: Boolean, default: false }
 }, { timestamps: true });
 
 matchSchema.index({ status: 1, kickoff: 1 });

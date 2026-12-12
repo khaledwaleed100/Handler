@@ -134,6 +134,7 @@ export const finalizeRatings = async (match, { recompute = true } = {}) => {
     const [winner] = mvpRanking(match, 1);
     if (winner) match.mvp = winner.player;
     match.ratingsFinalized = true;
+    match.voteRules = 2;
     await match.save();
     if (recompute) await recomputeStandings();
     if (match.mvp) {

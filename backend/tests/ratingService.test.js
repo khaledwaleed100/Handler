@@ -29,13 +29,17 @@ describe('Below / Average / Above answers', () => {
         expect([1, 2, 3, 4, 5].map(tapToAttr)).toEqual([53, 53, 65, 77, 77]);
     });
 
-    it('moves a skill a fifth of the way towards what teammates said', () => {
+    it('moves a skill towards what teammates said, more the more of them there are', () => {
         const at65 = { ...startSkills(), pace: 65 };
-        expect(learnSkills(at65, answers(4, 4, 4, 4)).pace).toBeCloseTo(67.4);
+        // Four voters: a fifth of the way, times 4 / (4 + 2).
+        expect(learnSkills(at65, answers(4, 4, 4, 4)).pace).toBeCloseTo(65 + 0.2 * (4 / 6) * 12);
         expect(learnSkills(at65, answers(3, 3, 3, 3)).pace).toBe(65);
-        // One "below" among four is mostly ignored; two make a small dent.
-        expect(learnSkills(at65, answers(2, 3, 3, 3)).pace).toBe(65);
-        expect(learnSkills(at65, answers(2, 2, 3, 3)).pace).toBeCloseTo(63.8);
+        // One "below" among four is softened; two make a bigger dent.
+        const one = learnSkills(at65, answers(2, 3, 3, 3)).pace;
+        const two = learnSkills(at65, answers(2, 2, 3, 3)).pace;
+        expect(one).toBeLessThan(65);
+        expect(one).toBeGreaterThan(64.5);
+        expect(two).toBeLessThan(one);
         // A skill nobody answered doesn't move.
         expect(learnSkills(at65, [{ rater: 'r', scores: { attack: 4 } }]).pace).toBe(65);
     });
@@ -55,20 +59,15 @@ describe('Below / Average / Above answers', () => {
 });
 
 describe('hasConcern', () => {
-    const r = (rater, playAgain) => ({ rater, playAgain });
+    const m = (noPlayAgain, votes = 4) => ({ noPlayAgain, votes });
 
-    it('needs at least 3 different people', () => {
-        expect(hasConcern([r('a', false), r('b', false), r('c', true)])).toBe(false);
-        expect(hasConcern([r('a', false), r('b', false), r('c', false), r('d', true)])).toBe(true);
+    it('needs at least 3 such answers', () => {
+        expect(hasConcern([m(2)])).toBe(false);
+        expect(hasConcern([m(2), m(1, 3)])).toBe(true);
     });
 
     it('does not flag when most people are happy', () => {
-        const happy = 'defghijklm'.split('').map(x => r(x, true));
-        expect(hasConcern([r('a', false), r('b', false), r('c', false), ...happy])).toBe(false);
-    });
-
-    it('one person voting many times counts once', () => {
-        expect(hasConcern([r('a', false), r('a', false), r('a', false), r('a', false)])).toBe(false);
+        expect(hasConcern([m(3), m(0), m(0), m(0)])).toBe(false);
     });
 });
 

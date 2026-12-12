@@ -221,7 +221,6 @@
                     </div>
                     <p class="hint">{{ 'org.levelHint' | t }}</p>
                     @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">{{ 'org.release' | t }}</button> }
-                    <a class="btn btn-sm btn-soft btn-block mt-2" routerLink="/organizer/ratings" [queryParams]="{ player: m._id }"><app-icon name="eye" [size]="16" /> {{ 'votes.seeVotes' | t: { name: m.name.split(' ')[0] } }}</a>
                     <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]"><app-icon name="edit" [size]="16" /> {{ 'org.report' | t }}</a>
                   </div>
                   @if (m.role !== 'organizer') {

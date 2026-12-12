@@ -53,7 +53,6 @@ export class OrganizerPage implements OnInit, OnDestroy {
       { key: 'votes', icon: 'vote', value: h.votes.length ? h.votes.map(v => v.voters).join(' · ') : '–', badge: h.votes.length ? 'poll.openChip' : '', link: '/vote' },
       { key: 'inbox', icon: 'mail', value: h.counts.disputes + h.counts.feedback, badge: h.counts.disputes ? 'org.isNew' : '' },
       { key: 'group', icon: 'settings', value: '›', badge: '' },
-      { key: 'ratings', icon: 'eye', value: '›', badge: '', link: '/organizer/ratings' },
       { key: 'announce', icon: 'megaphone', value: '›', badge: '' }
     ];
   });

@@ -88,7 +88,7 @@ export interface ReportEntry {
   goals?: number;
   mvp?: boolean;
   resultEffect?: number;
-  peer?: { raters: number; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
+  peer?: { raters: number; softened: number; score: number | null; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
 }
 
 export interface PlayerReport {
@@ -211,29 +211,6 @@ export interface Benchmark { player: { _id: string; name: string; avatarUrl: str
 
 /** The organizer's view of the votes (he sees who gave which, by name; players are told). */
 export type VoteWord = 'below' | 'average' | 'above';
-export interface VotePerson { _id: string | null; name: string; avatarUrl: string | null }
-export interface VoteView {
-  _id: string;
-  /** Bar votes: where each bar ended, and where it started. Older votes only have `scores`. */
-  levels?: Partial<Record<Attribute, number>>;
-  from?: Partial<Record<Attribute, number>>;
-  scores: Partial<Record<Attribute, VoteWord>>;
-  playAgain: boolean;
-  ignored: { at: string; reason: string } | null;
-  aboutMe: boolean;
-}
-export interface VoteMatchRow { _id: string; place: string; kickoff: string; finalized: boolean; raters: number; votes: number; ignored: number }
-export interface VoteMatchList { dirty: boolean; ignoredTotal: number; matches: VoteMatchRow[] }
-export interface MatchVotes {
-  match: { _id: string; place: string; kickoff: string; finalized: boolean };
-  raters: { rater: VotePerson; votes: (VoteView & { ratee: VotePerson })[] }[];
-}
-export interface PlayerVotes {
-  player: VotePerson;
-  matches: { matchId: string; place: string; kickoff: string; votes: (VoteView & { rater: VotePerson })[] }[];
-}
-export interface VoteFlag { type: 'harsh' | 'generous' | 'mutual'; rater: VotePerson; ratee: VotePerson; matches: number; diff: number; ignored: boolean; aboutMe: boolean }
-export interface RatingChange { playerId: string; name: string; from: number | null; to: number; fromTier: number; toTier: number }
 
 /** "What's new": a message from the organizer. Arabic text is optional. */
 export interface AnnouncementContent {

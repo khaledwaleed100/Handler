@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, AnnouncementSeen, Attribute, Benchmark, MatchVotes, PlayerVotes, RatingChange, VoteFlag, VoteMatchList, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  Announcement, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -113,15 +113,6 @@ export class Api {
   setBenchmark(skill: Attribute, player: string, value: number) {
     return this.put<Record<Attribute, Benchmark>>('/organizer/benchmarks', { [skill]: { player, value } });
   }
-
-  // Organizer: the votes
-  voteMatches() { return firstValueFrom(this.http.get<VoteMatchList>(`${this.base}/organizer/ratings`)); }
-  matchVotes(id: string) { return firstValueFrom(this.http.get<MatchVotes>(`${this.base}/organizer/ratings/matches/${id}`)); }
-  playerVotes(id: string) { return firstValueFrom(this.http.get<PlayerVotes>(`${this.base}/organizer/players/${id}/ratings`)); }
-  voteFlags() { return firstValueFrom(this.http.get<VoteFlag[]>(`${this.base}/organizer/ratings/flags`)); }
-  ignoreVote(id: string, ignored: boolean) { return this.put<{ ok: boolean }>(`/organizer/ratings/${id}/ignore`, { ignored }); }
-  ignoreVotes(rater: string, ratee: string, ignored: boolean) { return this.put<{ ok: boolean; changed: number }>('/organizer/ratings/ignore', { rater, ratee, ignored }); }
-  recalculate(dryRun: boolean) { return this.post<{ applied: boolean; changes: RatingChange[] }>('/organizer/recalculate', { dryRun }); }
 
   // Squad
   leaders(period: AwardPeriod) { return this.get<Leaders>('/leaders', { period }); }
