@@ -139,25 +139,26 @@ const CROWN = 'M35 -1L31 -16L42 -8L50 -21L58 -8L69 -16L65 -1Z';
 @Component({
   selector: 'app-medal-crest',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'inline-flex shrink-0', 'aria-hidden': 'true' },
+  host: { class: 'inline-flex shrink-0', 'aria-hidden': 'true', '[class.mc-arrive]': 'arrive()' },
   template: `
     <svg viewBox="-18 -24 136 136" [style.width.rem]="size()" [style.height.rem]="size()" [style.opacity]="level() ? 1 : 0.55" overflow="visible">
       @if (level() >= 2) {
         @for (side of sides; track side) {
           <g [attr.transform]="side">
-            @for (f of wing; track $index) { <path [attr.d]="f.d" [attr.fill]="f.shade ? metal()[1] : metal()[0]" /> }
+            <g class="mc-wing">@for (f of wing; track $index) { <path [attr.d]="f.d" [attr.fill]="f.shade ? metal()[1] : metal()[0]" /> }</g>
           </g>
         }
       }
       @if (level() >= 3) {
         @for (side of sides; track side) {
-          <g [attr.transform]="side">
+          <g class="mc-laurel" [attr.transform]="side">
             @for (l of leaves; track $index) {
               <ellipse rx="4.8" ry="2.3" [attr.transform]="'translate(' + l[0] + ' ' + l[1] + ') rotate(' + l[2] + ')'" [attr.fill]="$even ? metal()[0] : metal()[1]" />
             }
           </g>
         }
       }
+      <g class="mc-body">
       <path [attr.d]="shield" [attr.fill]="art().shield" />
       <g transform="translate(50 52) scale(.82) translate(-50 -50)">
         @for (p of art().parts; track $index) {
@@ -166,12 +167,15 @@ const CROWN = 'M35 -1L31 -16L42 -8L50 -21L58 -8L69 -16L65 -1Z';
       </g>
       @if (level() === 6) { <path [attr.d]="shield" fill="none" stroke="#fde68a" stroke-width="10" stroke-linejoin="round" /> }
       <path [attr.d]="shield" fill="none" [attr.stroke]="metal()[0]" stroke-width="5.5" stroke-linejoin="round" />
+      </g>
+      <g class="mc-top">
       @if (level() === 4) { <path [attr.d]="topStar" fill="#ffd84d" stroke="#7a5200" stroke-width="1.5" stroke-linejoin="round" /> }
       @if (level() >= 5) {
         <path [attr.d]="crown" fill="#eab308" stroke="#7a5200" stroke-width="1.5" stroke-linejoin="round" />
         <path d="M35 -4H65V2H35Z" fill="#a16207" />
       }
       @if (level() === 6) { <path d="M92 -16L95 -8L103 -5L95 -2L92 6L89 -2L81 -5L89 -8Z" fill="#fff" /> }
+      </g>
     </svg>`
 })
 export class MedalCrestComponent {
@@ -180,6 +184,8 @@ export class MedalCrestComponent {
   tier = input<number>(0);
   /** Width and height in rem, ornaments included. */
   size = input(3);
+  /** Play its arrival: just earned, or just opened. */
+  arrive = input(false);
 
   readonly shield = SHIELD;
   readonly wing = WING;

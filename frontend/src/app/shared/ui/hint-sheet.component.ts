@@ -37,7 +37,7 @@ export class HintService {
         <div class="sheet text-center" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
           <div class="sheet-handle"></div>
           @if (h.crest) {
-            <app-medal-crest class="pop" [key]="h.crest" [tier]="h.medal === 'live' ? 0 : h.medal" [size]="7.5" />
+            <app-medal-crest [key]="h.crest" [tier]="h.medal === 'live' ? 0 : h.medal" [size]="7.5" [arrive]="true" />
           } @else {
             <span class="medal medal-xl pop" [class]="'medal medal-xl ' + (h.medal === 'live' ? 'm-live' : 'm' + h.medal)"><app-icon [name]="h.icon" [size]="30" /></span>
           }

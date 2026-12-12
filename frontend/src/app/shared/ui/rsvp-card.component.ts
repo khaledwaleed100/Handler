@@ -1,5 +1,5 @@
 import { TiltDirective } from './tilt.directive';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -10,7 +10,7 @@ import { Ui } from '../../core/ui.service';
 import { Forecast, WeatherService } from '../../core/services/weather.service';
 import { googleCalendarLink, mapLink } from '../../core/util';
 import { IconComponent } from './icon.component';
-import { celebrate } from '../../core/celebrate';
+import { kickBall } from '../../core/motion';
 
 /** The "next match" card: when, where, weather, how many are in, and big In (or Join waitlist) / Out buttons. */
 @Component({
@@ -88,6 +88,7 @@ export class RsvpCardComponent implements OnInit {
   private auth = inject(AuthService);
   private ui = inject(Ui);
   private weatherService = inject(WeatherService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   match = input.required<MatchWithPlayers>();
   showLink = input(true);
@@ -144,7 +145,8 @@ export class RsvpCardComponent implements OnInit {
     this.changed.emit(guess);
     if (guess.myPlace === 'confirmed') {
       const r = (event?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect();
-      if (r) celebrate({ x: r.left + r.width / 2, y: r.top });
+      const bar = this.host.nativeElement.querySelector('.progress')?.getBoundingClientRect();
+      if (r && bar) kickBall(r, { x: bar.left + bar.width * Math.min(1, guess.rsvp.confirmed.length / guess.capacity), y: bar.top + bar.height / 2 });
     }
     try {
       this.changed.emit(await this.api.rsvp(before._id, status));

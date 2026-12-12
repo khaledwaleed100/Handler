@@ -49,7 +49,7 @@
 
     @if (tabbed()) {
       <div class="seg mb-3" role="tablist">
-        @for (t of viewTabs; track t) {
+        @for (t of viewTabs(); track t) {
           <button type="button" role="tab" [class.on]="viewTab() === t" [attr.aria-selected]="viewTab() === t" (click)="viewTab.set(t)">{{ ('match.view_' + t) | t }}</button>
         }
       </div>
@@ -58,7 +58,8 @@
     <!-- ── Completed: scoreboard ─────────────────── -->
     @if (m.status === 'completed' && m.score && show('score')) {
       <div class="card overflow-hidden">
-        <div class="p-5 text-center text-white" style="background: linear-gradient(135deg, #0f172a, #1e293b)">
+        <div class="relative overflow-hidden p-5 text-center text-white" style="background: linear-gradient(135deg, #0f172a, #1e293b)">
+          @if (fullTime()) { <span class="net-ripple" aria-hidden="true"></span> }
           <div class="text-xs font-bold uppercase tracking-wider opacity-70">{{ 'match.completed' | t }} · {{ i18n.date(m.kickoff, { day: 'numeric', month: 'short' }) }}</div>
           <div class="mt-2 flex items-center justify-center gap-5" dir="ltr">
             <div class="flex-1 text-end"><div class="text-xs font-bold" style="color: var(--team-a)">{{ teamName('a') }}</div></div>
@@ -162,7 +163,7 @@
     }
 
     <!-- ── The pitch (published teams, members' view) ── -->
-    @if (!isOrg() && m.status !== 'cancelled' && show('lineup')) {
+    @if ((!isOrg() || tabbed()) && m.status !== 'cancelled' && show('lineup')) {
       @if (m.teamsPublished && (m.teamA.length || m.teamB.length)) {
         <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" [showStrength]="m.status === 'upcoming'" /></div>
       } @else if (m.status === 'upcoming' && !m.kickedOff) {
@@ -182,8 +183,8 @@
         <span><span class="block text-sm font-bold">🔁 {{ 'match.repeatWeekly' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.repeatHint' | t }}</span></span>
       </label>
     }
-    @if (isOrg() && m.status !== 'cancelled') {
-      <div class="seg mt-5">
+    @if (isOrg() && m.status !== 'cancelled' && show('manage')) {
+      <div class="seg" [class.mt-5]="!tabbed()">
         @for (t of tabs(); track t) {
           <button [class.on]="tab() === t" (click)="tab.set(t)">
             {{ ('match.tab' + (t === 'players' ? 'Players' : t === 'teams' ? 'Teams' : t === 'checkin' ? 'Checkin' : 'Result')) | t }}
@@ -294,7 +295,7 @@
                 </div>
               }
               <div class="mt-4">
-                <app-pitch [teamA]="draftA()" [teamB]="draftB()" [bench]="bench()" [players]="players()" [editable]="true" [showStrength]="true"
+                <app-pitch [teamA]="draftA()" [teamB]="draftB()" [bench]="bench()" [players]="players()" [editable]="true" [showStrength]="true" [dealing]="dealing()"
                            (changed)="onPitchChange($event)" />
               </div>
               <div class="mt-3 flex items-center justify-center">
@@ -314,37 +315,36 @@
 
           <!-- Check-in -->
           @case ('checkin') {
-            <p class="hint mb-3">{{ (afterMatch() ? 'match.checkinAfterHint' : 'match.checkinHint') | t }}</p>
-            <div class="card">
+            <p class="hint mb-2">{{ (afterMatch() ? 'match.checkinAfterHint' : 'match.checkinHint') | t }}</p>
+            <p class="mb-2 text-sm font-bold">{{ 'match.checkinCount' | t: { a: arrivedCount(), p: m.paid?.length || 0, n: checkinList().length } }}</p>
+            <div class="card checkin" [class.before]="!afterMatch()">
+              <div class="checkin-row checkin-head" aria-hidden="true">
+                <span></span><span></span>
+                @if (afterMatch()) {
+                  <small>{{ 'match.colOnTime' | t }}</small><small>{{ 'match.colLate' | t }}</small>
+                } @else {
+                  <small>{{ 'match.colArrived' | t }}</small>
+                }
+                <small>{{ 'match.colNoShow' | t }}</small><small>{{ 'pay.paid' | t }}</small>
+              </div>
               @for (id of checkinList(); track id) {
                 @let a = attendanceOf(id);
-                <div class="row-link flex-wrap">
-                  <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.5" />
-                  <div class="min-w-0 flex-1">
-                    <div class="line-clamp-2 break-words font-bold leading-tight">{{ name(id) }}</div>
-                    <div class="text-xs font-semibold" [ngClass]="a?.state === 'on_time' ? 'text-emerald-500' : a ? 'text-amber-500' : 'muted'">
-                      @switch (a?.state) {
-                        @case ('on_time') { ✓ {{ 'match.onTime' | t }} · {{ time(a!.arrivedAt) }} }
-                        @case ('late') { {{ 'match.late' | t: { n: a!.minutesLate } }} · {{ time(a!.arrivedAt) }} }
-                        @case ('no_show') { ✗ {{ 'match.noShow' | t }} }
-                        @default { — }
-                      }
-                    </div>
+                @let paid = m.paid?.includes(id);
+                <div class="checkin-row">
+                  <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2" />
+                  <div class="min-w-0">
+                    <div class="line-clamp-2 break-words text-sm font-bold leading-tight">{{ name(id) }}</div>
+                    @if (a?.state === 'late') { <div class="text-[11px] font-bold text-amber-500">{{ 'match.late' | t: { n: a!.minutesLate } }}</div> }
                   </div>
-                  @let paid = m.paid?.includes(id);
-                  <button class="btn btn-sm" [ngClass]="paid ? 'btn-primary' : 'btn-ghost'" [disabled]="busy()" [attr.aria-pressed]="paid" (click)="setPaid(id, !paid)">
-                    <app-icon name="money" [size]="16" /> {{ (paid ? 'pay.paid' : 'pay.unpaid') | t }}
-                  </button>
-                  @if (a) {
-                    <button class="btn btn-sm btn-ghost" [disabled]="busy()" (click)="checkIn(id, 'clear')">{{ 'match.undo' | t }}</button>
-                  } @else if (afterMatch()) {
-                    <button class="btn btn-sm btn-primary" [disabled]="busy()" (click)="checkIn(id, 'arrived', 0)">{{ 'match.onTimeBtn' | t }}</button>
-                    <button class="btn btn-sm btn-soft" [disabled]="busy()" (click)="checkInLate(id)">{{ 'match.lateBtn' | t }}</button>
-                    <button class="btn btn-sm btn-danger" [disabled]="busy()" (click)="checkIn(id, 'no_show')" [attr.aria-label]="'match.noShow' | t">✗</button>
+                  <!-- Tapping the answer that's on clears it. -->
+                  @if (afterMatch()) {
+                    <button type="button" class="tick ok" [class.on]="a?.state === 'on_time'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'on_time'" [attr.aria-label]="name(id) + ': ' + ('match.onTime' | t)" (click)="checkIn(id, a?.state === 'on_time' ? 'clear' : 'arrived', 0)"><app-icon name="check" [size]="18" /></button>
+                    <button type="button" class="tick late" [class.on]="a?.state === 'late'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'late'" [attr.aria-label]="name(id) + ': ' + ('match.colLate' | t)" (click)="a?.state === 'late' ? checkIn(id, 'clear') : checkInLate(id)"><app-icon name="clock" [size]="18" /></button>
                   } @else {
-                    <button class="btn btn-sm btn-primary" [disabled]="busy()" (click)="checkIn(id, 'arrived')">{{ 'match.arrived' | t }}</button>
-                    <button class="btn btn-sm btn-danger" [disabled]="busy()" (click)="checkIn(id, 'no_show')" [attr.aria-label]="'match.noShow' | t">✗</button>
+                    <button type="button" class="tick ok" [class.on]="!!a && a.state !== 'no_show'" [disabled]="busy()" [attr.aria-pressed]="!!a && a.state !== 'no_show'" [attr.aria-label]="name(id) + ': ' + ('match.arrived' | t)" (click)="checkIn(id, a && a.state !== 'no_show' ? 'clear' : 'arrived')"><app-icon name="check" [size]="18" /></button>
                   }
+                  <button type="button" class="tick no" [class.on]="a?.state === 'no_show'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'no_show'" [attr.aria-label]="name(id) + ': ' + ('match.noShow' | t)" (click)="checkIn(id, a?.state === 'no_show' ? 'clear' : 'no_show')"><app-icon name="x" [size]="18" /></button>
+                  <button type="button" class="tick paid" [class.on]="paid" [disabled]="busy()" [attr.aria-pressed]="paid" [attr.aria-label]="name(id) + ': ' + ('pay.paid' | t)" (click)="setPaid(id, !paid)"><app-icon name="money" [size]="18" /></button>
                 </div>
               }
             </div>
@@ -389,10 +389,6 @@
         }
       </div>
 
-      <!-- Completed match: pitch with goals for the organizer too -->
-      @if (m.status === 'completed' && tab() === 'result') {
-        <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" /></div>
-      }
     }
   }
 </div>

@@ -106,6 +106,7 @@ interface Slot { id: string; side: Side }
       <span class="relative inline-block">
       <button type="button" class="pcard"
               [ngClass]="{ selected: isSelected(id), 'swap-target': isTarget(side) }"
+              [class.deal]="dealing()" [style.--i]="dealOrder(id)"
               [attr.aria-label]="p?.name"
               (click)="tap(id, side, $event)">
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
@@ -139,6 +140,13 @@ export class PitchComponent {
   editable = input(false);
   landscape = input(true);
   showStrength = input(false);
+  /** New teams were just made: the cards fly on, one after another. */
+  dealing = input(false);
+  /** Alternates the sides, like dealing: A, B, A, B. */
+  dealOrder = (id: string) => {
+    const a = this.teamA().indexOf(id);
+    return a >= 0 ? a * 2 : Math.max(0, this.teamB().indexOf(id)) * 2 + 1;
+  };
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
   sideName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');

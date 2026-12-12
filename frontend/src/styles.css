@@ -763,6 +763,41 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 @keyframes lineup-from-side { from { opacity: 0; transform: translateX(40px); } }
 @keyframes lineup-from-start { from { opacity: 0; transform: translateX(-40px); } }
 
+/* ── Check-in sheet: a row per player, a column per answer ── */
+.checkin { overflow: hidden; }
+.checkin-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) repeat(4, 2.6rem); align-items: center; gap: .3rem; padding: .45rem .6rem; border-top: 1px solid var(--border); }
+.checkin.before .checkin-row { grid-template-columns: 2rem minmax(0, 1fr) repeat(3, 2.6rem); }
+.checkin-head { border-top: 0; padding-bottom: .15rem; }
+.checkin-head small { text-align: center; font-size: .62rem; font-weight: 700; line-height: 1.15; color: var(--text-muted); }
+.tick { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .8rem; background: var(--bg-sunk); color: var(--text-muted); transition: transform .12s var(--ease-spring), background-color .15s; }
+.tick:active { transform: scale(.9); }
+.tick.on { color: #fff; }
+.tick.ok.on { background: #157f4c; }
+.tick.late.on { background: #9a5b06; }
+.tick.no.on { background: #b4233a; }
+.tick.paid.on { background: #1d4ed8; }
+
+/* ── Moments ── */
+.net-ripple {
+  position: absolute; inset: -20%; pointer-events: none;
+  background: repeating-linear-gradient(60deg, transparent 0 13px, rgba(255,255,255,.55) 13px 14.5px), repeating-linear-gradient(-60deg, transparent 0 13px, rgba(255,255,255,.55) 13px 14.5px);
+  animation: net-ripple 1.8s ease-out both;
+}
+@keyframes net-ripple { 0% { opacity: 0; transform: scale(1.18); } 12% { opacity: .5; } 30% { transform: scale(.94) skewX(3deg); } 50% { transform: scale(1.05) skewX(-2deg); } 70% { transform: scale(.98) skewX(1deg); } 100% { opacity: 0; transform: scale(1); } }
+.podium-in { animation: podium-in .7s var(--d, .3s) var(--ease-spring) both; }
+@keyframes podium-in { from { opacity: 0; transform: translateY(70px) scale(.5); } }
+.mc-arrive .mc-body { transform-box: view-box; transform-origin: 50px 50px; animation: mc-drop .6s .15s var(--ease-spring) both; }
+.mc-arrive .mc-wing { transform-box: view-box; transform-origin: 14px 40px; animation: mc-unfold .55s .7s var(--ease-spring) both; }
+.mc-arrive .mc-laurel { animation: fade-in .5s 1s both; }
+.mc-arrive .mc-top { animation: mc-land .55s 1.25s var(--ease-spring) both; }
+@keyframes mc-drop { from { opacity: 0; transform: translateY(-90px) scale(.6); } }
+@keyframes mc-unfold { from { opacity: 0; transform: scale(.1) rotate(35deg); } }
+@keyframes mc-land { from { opacity: 0; transform: translateY(-45px); } }
+.rbox-rise { animation: rbox-rise .45s ease-in-out infinite alternate; }
+@keyframes rbox-rise { to { transform: scale(1.12); } }
+.pcard.deal { animation: deal-in .6s calc(var(--i, 0) * 110ms) var(--ease-spring) both; }
+@keyframes deal-in { from { opacity: 0; transform: translateY(55vh) rotate(-18deg) scale(.45); } }
+
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }

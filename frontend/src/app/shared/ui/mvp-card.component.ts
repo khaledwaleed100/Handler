@@ -1,5 +1,7 @@
 import { TiltDirective } from './tilt.directive';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { celebrate } from '../../core/celebrate';
+import { firstTime } from '../../core/motion';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { MatchWithPlayers } from '../../core/models';
 import { Ui } from '../../core/ui.service';
@@ -32,7 +34,7 @@ import { IconComponent } from './icon.component';
                  card's width, so it looks the same on every phone and in the shared picture. -->
             <div class="mt-4 flex items-end justify-center gap-[3%]">
               @for (s of podium(); track s.id) {
-                <div class="flex min-w-0 flex-col items-center text-center" [style.width.%]="s.rank === 1 ? (podium().length === 1 ? 40 : 38) : 26">
+                <div class="flex min-w-0 flex-col items-center text-center" [class.podium-in]="reveal()" [style.--d]="delay(s.rank)" [style.width.%]="s.rank === 1 ? (podium().length === 1 ? 40 : 38) : 26">
                   <div class="potm-hex w-full" [style.background]="metal[s.rank]">
                     <div class="potm-hex-in"><div class="w-[80%]"><app-avatar [url]="s.p.avatarUrl" [name]="publicName(s.p)" [fill]="true" /></div></div>
                   </div>
@@ -63,7 +65,22 @@ import { IconComponent } from './icon.component';
       </div>
     }`
 })
-export class MvpCardComponent {
+export class MvpCardComponent implements OnInit {
+  /** The first time this card is seen, the podium fills from third place to the winner. */
+  reveal = signal(false);
+  delay = (rank: number) => (this.podium().length - rank) * 0.9 + 0.3 + 's';
+  private confetti: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => { if (this.confetti) clearTimeout(this.confetti); });
+  }
+
+  ngOnInit() {
+    if (!this.player() || !firstTime('reveal:' + this.match()._id)) return;
+    this.reveal.set(true);
+    this.confetti = setTimeout(() => celebrate({ count: 160 }), ((this.podium().length - 1) * 0.9 + 0.7) * 1000);
+  }
+
   i18n = inject(I18n);
   private ui = inject(Ui);
   match = input.required<MatchWithPlayers>();

@@ -19,7 +19,7 @@ import { MedalCrestComponent } from './medal-crest.component';
       <div class="sheet-backdrop levelup-backdrop" appSheet (dismiss)="close()" (click)="close()">
         <div class="levelup-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
           <div class="levelup-rays" aria-hidden="true"></div>
-          <div class="levelup-crest"><app-medal-crest [key]="s.medal.key" [tier]="s.medal.tier" [size]="11" /></div>
+          <div class="levelup-crest"><app-medal-crest [key]="s.medal.key" [tier]="s.medal.tier" [size]="11" [arrive]="true" /></div>
           <div class="display mt-4 text-3xl">{{ ('earned.tier' + s.medal.tier) | t }} · {{ ('earned.' + s.medal.key) | t }}</div>
           <p class="mt-2 text-sm muted">{{ 'levelUp.hint' | t }}</p>
           <button type="button" class="btn btn-primary btn-block mt-5" (click)="close()">{{ 'levelUp.ok' | t }}</button>

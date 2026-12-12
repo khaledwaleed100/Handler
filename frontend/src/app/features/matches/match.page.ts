@@ -1,3 +1,4 @@
+import { firstTime } from '../../core/motion';
 import { LineupIntroComponent } from '../../shared/ui/lineup-intro.component';
 import { KudosCardComponent } from '../../shared/ui/kudos-card.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
@@ -56,6 +57,9 @@ export class MatchPage implements OnInit {
   intro = signal(false);
   /** Plays by itself the first time this phone opens a coming match with its teams out. */
   private welcome(m: MatchWithPlayers) {
+    if (m.status === 'completed' && firstTime('fulltime:' + m._id)) this.fullTime.set(true);
+    // A link straight to one of the organizer's tools (from Home) opens "Manage".
+    if (this.tabParam() && this.isOrg()) this.viewTab.set('manage');
     if (m.status !== 'upcoming' || !m.teamsPublished || !m.teamA.length || !m.teamB.length) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const key = 'lineup:' + m._id;
@@ -66,10 +70,21 @@ export class MatchPage implements OnInit {
     this.intro.set(true);
   }
   /** A finished match, for members: one of three views. The organizer keeps the full page with his tools. */
-  readonly viewTabs = ['lineup', 'score', 'ratings'] as const;
-  viewTab = signal<'lineup' | 'score' | 'ratings'>('score');
-  tabbed = computed(() => this.match()?.status === 'completed' && !this.isOrg());
-  show = (view: 'lineup' | 'score' | 'ratings') => !this.tabbed() || this.viewTab() === view;
+  viewTabs = computed(() => (this.isOrg() ? ['score', 'lineup', 'ratings', 'manage'] : ['lineup', 'score', 'ratings']) as ('lineup' | 'score' | 'ratings' | 'manage')[]);
+  viewTab = signal<'lineup' | 'score' | 'ratings' | 'manage'>('score');
+  tabbed = computed(() => this.match()?.status === 'completed');
+  show = (view: 'lineup' | 'score' | 'ratings' | 'manage') => !this.tabbed() || this.viewTab() === view;
+  /** How many are checked in as here (on time or late). */
+  arrivedCount = computed(() => (this.match()?.attendance || []).filter(a => a.state !== 'no_show').length);
+  /** The net behind the score ripples, once per match. */
+  fullTime = signal(false);
+  /** The cards are being dealt onto the pitch (new teams made). */
+  dealing = signal(false);
+  private dealCards() {
+    this.dealing.set(false);
+    requestAnimationFrame(() => this.dealing.set(true));
+    setTimeout(() => this.dealing.set(false), 2000);
+  }
   ratingRows = computed(() => [...(this.match()?.playerRatings || [])].sort((a, b) => b.score - a.score));
   notifyNote = '';
   notifyOpen = signal<NotifyKind | null>(null);
@@ -281,6 +296,7 @@ export class MatchPage implements OnInit {
     this.draftA.set(o.teamA);
     this.draftB.set(o.teamB);
     this.dirty.set(true);
+    this.dealCards();
     this.ui.haptic();
   }
   onPitchChange(e: { teamA: string[]; teamB: string[] }) {

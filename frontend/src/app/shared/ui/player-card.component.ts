@@ -56,7 +56,7 @@ import { IconComponent } from './icon.component';
           <div class="fcard-top">
             <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
             <div class="fcard-pennant" [attr.data-pos]="player().position">
-              <app-rating [value]="player().overall" size="lg" />
+              <app-rating [value]="player().overall" size="lg" [remember]="collapsible() ? player()._id : null" />
             </div>
           </div>
           <h2 class="fcard-name display">{{ player().name }}</h2>
