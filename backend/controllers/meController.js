@@ -1,3 +1,4 @@
+import Notification from '../models/Notification.js';
 import { medalProgress } from '../services/badgeService.js';
 import RatingHistory from '../models/RatingHistory.js';
 import { AVATAR_UPLOAD } from '../services/photoService.js';
@@ -216,6 +217,21 @@ export const disputeAttendance = async (req, res) => {
     res.json({ ok: true });
 };
 
+// @route GET /api/me/notifications  — my updates inbox
+export const getInbox = async (req, res) => {
+    const [items, unread] = await Promise.all([
+        Notification.find({ user: req.user._id }).sort({ createdAt: -1, _id: -1 }).limit(50).select('title body url read createdAt').lean(),
+        Notification.countDocuments({ user: req.user._id, read: false })
+    ]);
+    res.json({ items, unread });
+};
+
+// @route POST /api/me/notifications/read
+export const markInboxRead = async (req, res) => {
+    await Notification.updateMany({ user: req.user._id, read: false }, { $set: { read: true } });
+    res.json({ ok: true });
+};
+
 // @route POST /api/me/push  { subscription }
 export const addPushSubscription = async (req, res) => {
     const sub = req.body?.subscription;
@@ -272,6 +288,7 @@ export const deleteMe = async (req, res) => {
         await player.deleteOne();
     }
     await Feedback.deleteMany({ userId: user._id });
+    await Notification.deleteMany({ user: user._id });
     await user.deleteOne();
     await recomputeStandings();
 

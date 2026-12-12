@@ -7,7 +7,7 @@ import Player from '../models/Player.js';
 import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
 import { recomputeStandings } from './standingsService.js';
-import { notifyPlayers } from './pushService.js';
+import { keepInInbox, notifyPlayers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -126,6 +126,17 @@ export const completeMatch = async (match, { score, stats }) => {
     return match;
 };
 
+/** Puts each changed rating in that player's own inbox (no phone notification: it's not urgent). */
+const noteRatings = async (changes) => {
+    if (!changes.length) return;
+    const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) } }).select('user').lean();
+    const userOf = new Map(players.map(p => [String(p._id), p.user]));
+    for (const c of changes) {
+        if (!userOf.has(c.playerId)) continue;
+        await keepInInbox([userOf.get(c.playerId)], { title: `Your rating is now ${(c.to / 10).toFixed(1)}`, body: c.from === null ? '' : `It was ${(c.from / 10).toFixed(1)}.`, url: '/me' });
+    }
+};
+
 /** Tells a match's Player of the Match (decided by the ratings) once the round has closed. */
 const tellWinner = async (matchId, place) => {
     const { mvp } = await Match.findById(matchId).select('mvp').lean() || {};
@@ -143,7 +154,7 @@ export const finalizeRatings = async (match) => {
     match.ratingsFinalized = true;
     match.voteRules = 2;
     await match.save();
-    await recomputeStandings();
+    await noteRatings(await recomputeStandings());
     await tellWinner(match._id, match.place);
     // The caller's copy, brought up to date.
     const { mvp, mvpTop, playerRatings } = await Match.findById(match._id).select('mvp mvpTop playerRatings').lean();
@@ -160,7 +171,7 @@ export const finalizeDueMatches = async () => {
     });
     if (!due.length) return 0;
     await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: 2 } });
-    await recomputeStandings();
+    await noteRatings(await recomputeStandings());
     for (const m of due) await tellWinner(m._id, m.place);
     broadcast('matches');
     broadcast('players');

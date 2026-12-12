@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  Announcement, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -97,6 +97,8 @@ export class Api {
   feedback(message: string) { return this.post<{ ok: boolean }>('/me/feedback', { message }); }
   deleteAccount(password: string) { return this.del<{ ok: boolean }>('/me', { password }); }
 
+  inbox() { return firstValueFrom(this.http.get<{ items: InboxItem[]; unread: number }>(`${this.base}/me/notifications`)); }
+  inboxRead() { return this.post<{ ok: boolean }>('/me/notifications/read'); }
   setRatingVisibility(show: boolean) { return this.put<Me>('/me/ratings-visibility', { show }); }
 
   // What's new

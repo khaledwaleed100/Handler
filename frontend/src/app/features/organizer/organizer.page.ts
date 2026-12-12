@@ -1,3 +1,4 @@
+import { InboxBellComponent } from '../../shared/ui/inbox-bell.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
@@ -26,7 +27,7 @@ const lastSeenReplies = () => {
 @Component({
   selector: 'app-organizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
+  imports: [InboxBellComponent, Rating10Pipe, NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
   templateUrl: './organizer.page.html'
 })
 export class OrganizerPage implements OnInit, OnDestroy {

@@ -5,6 +5,7 @@
     }
     <h1 class="page-title">{{ (section() === 'hub' ? 'org.title' : 'org.tab_' + section()) | t }}</h1>
     <div class="head-actions">
+      @if (section() === 'hub') { <app-inbox-bell /> }
       <app-info topic="organizer" />
       @if (section() === 'hub') { <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a> }
     </div>

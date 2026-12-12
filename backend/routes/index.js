@@ -54,6 +54,8 @@ router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
+router.get('/me/notifications', me.getInbox);
+router.post('/me/notifications/read', me.markInboxRead);
 router.delete('/me', passwordLimiter, me.deleteMe);
 router.put('/me/ratings-visibility', me.setRatingVisibility);
 router.put('/me/password', passwordLimiter, me.changePassword);

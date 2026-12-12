@@ -1,3 +1,4 @@
+import Notification from '../models/Notification.js';
 import Player from '../models/Player.js';
 import RatingHistory from '../models/RatingHistory.js';
 import { LEVEL_OVERALL } from '../services/ratingService.js';
@@ -290,6 +291,7 @@ export const removeMember = async (req, res) => {
         Preference.updateMany({}, { $pull: { with: player._id, avoid: player._id } }),
         Match.updateMany({ status: 'upcoming' }, { $pull: { rsvps: { player: player._id }, teamA: player._id, teamB: player._id } }),
         Feedback.deleteMany({ userId: player.user }),
+        Notification.deleteMany({ user: player.user }),
         User.updateMany({}, { $pull: { favoritePlayers: player._id } })
     ]);
     await player.deleteOne();

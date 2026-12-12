@@ -8,6 +8,7 @@ export const en = {
   badgeHint: { reliable: 'On time for at least 9 of every 10 matches (after 5 or more).', scorer: 'Scores at least a goal a match on average (after 5 matches).', streak: 'Matches in a row they turned up for. It ends with a missed match.', unbeaten: 'Matches in a row without a loss. It ends with a loss.', mvp: 'Player of the Match awards.', veteran: 'Matches played.' },
   live: 'Right now',
   tacc: { profile: 'Profile' },
+  inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
   earned: {
     title: 'Crest', crest: 'Crest', all: 'All medals', none: 'No medals yet. They come with goals, wins and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', tier4: 'Platinum', tier5: 'Diamond', tier6: 'Legend', notYet: 'Not yet',
     public: 'Everyone can see crests. Tap a medal to see how to earn it.',
@@ -112,7 +113,7 @@ export const en = {
   squad: { addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
 
   me: {
-    rising: 'You\'re on the up!', characterHint: 'Your crest shows what you do best. It can change as you play.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
+    rising: 'You\'re on the up!', characterHint: 'Your crest shows the medals you have earned.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
     title: 'Me', ratingHow: 'How your rating is made', fromSelf: 'Your self-rating', fromPeers: 'Teammates ({n} people)', fromResults: 'Results', peersPending: 'Shown once 4 different people have rated you',
     adjustment: 'Organizer adjustment: {n}', punctuality: 'Punctuality', onTimeOf: 'On time {a} of last {b}', lateDrops: '{n} late drop-outs', noRecord: 'No check-ins yet',
     dispute: 'This is wrong', disputeNote: 'What happened?', sendDispute: 'Send to organizer', pending: 'Waiting for organizer', accepted: 'Corrected ✅', rejected: 'Kept by organizer',

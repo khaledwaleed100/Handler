@@ -111,6 +111,8 @@ export interface User {
   preferences: { theme: 'light' | 'dark'; lang: 'en' | 'ar'; emailNotifications?: boolean };
 }
 
+export interface InboxItem { _id: string; title: string; body: string; url: string; read: boolean; createdAt: string }
+
 export interface RatingVisibility { show: boolean; used: number; left: number; locked: boolean }
 
 export interface Me {

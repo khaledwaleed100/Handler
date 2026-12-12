@@ -1,6 +1,7 @@
 <div class="page">
   <header class="mb-4 flex items-center gap-2">
     <h1 class="page-title min-w-0 flex-1">{{ 'me.title' | t }}</h1>
+    <app-inbox-bell />
     <app-info topic="me" />
     @if (auth.isOrganizer()) {
       <a routerLink="/organizer" class="btn btn-sm btn-soft"><app-icon name="whistle" [size]="18" /> {{ 'nav.organizer' | t }}</a>

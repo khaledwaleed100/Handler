@@ -649,6 +649,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .medal.m1 { background: linear-gradient(145deg, #e0a36d, #9a5a2a); }
 .medal.m2 { background: linear-gradient(145deg, #f4f6f8, #a3abb6); }
 .medal.m3 { background: linear-gradient(145deg, #ffe58a, #c9961c); }
+.inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }
 .medal.m6 { background: linear-gradient(145deg, #e8ccff, #8b3fe0); color: #1e0636; }
