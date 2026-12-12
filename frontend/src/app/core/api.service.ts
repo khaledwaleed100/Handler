@@ -147,8 +147,8 @@ export class Api {
     return this.post<{ recipients: number; match: MatchWithPlayers }>(`/matches/${id}/notify`, { kind, note });
   }
   ratingTask(id: string) { return this.get<RatingTask>(`/matches/${id}/rating-task`); }
-  submitRatings(id: string, ratings: { ratee: string; levels: Partial<Attributes>; playAgain: boolean }[], mvp: string | null) {
-    return this.post<{ ok: boolean }>(`/matches/${id}/ratings`, { ratings, mvp });
+  submitRatings(id: string, ratings: { ratee: string; levels: Partial<Attributes>; playAgain: boolean }[]) {
+    return this.post<{ ok: boolean }>(`/matches/${id}/ratings`, { ratings });
   }
   closeRatings(id: string) { return this.post<MatchWithPlayers>(`/matches/${id}/finalize-ratings`); }
 

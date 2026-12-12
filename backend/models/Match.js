@@ -78,7 +78,10 @@ const matchSchema = new mongoose.Schema({
     // What the votes said about each player, naming nobody; the votes themselves are erased once it's saved.
     // Never sent to anyone, so it's left out unless asked for.
     peerSummary: { type: [mongoose.Schema.Types.Mixed], select: false },
-    ratingsSummarized: { type: Boolean, default: false }
+    ratingsSummarized: { type: Boolean, default: false },
+    // Each player's average from the votes (1-99), for those enough people rated; the top three, best first.
+    playerRatings: [{ player: { type: ObjectId, ref: 'Player' }, score: Number, _id: false }],
+    mvpTop: [{ type: ObjectId, ref: 'Player' }]
 }, { timestamps: true });
 
 matchSchema.index({ status: 1, kickoff: 1 });

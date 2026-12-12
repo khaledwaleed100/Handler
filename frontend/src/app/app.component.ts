@@ -11,7 +11,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { I18n, TPipe } from './core/i18n/i18n.service';
-import { PollService } from './core/services/poll.service';
 import { IconComponent } from './shared/ui/icon.component';
 import { OverlaysComponent } from './shared/ui/overlays.component';
 import { InfoSheetComponent } from './shared/ui/info-sheet.component';
@@ -36,7 +35,6 @@ import { loadingScreen } from './core/loading-screen';
             <a class="tab" [routerLink]="tab.path" routerLinkActive="on" [attr.aria-label]="tab.label | t">
               <app-icon [name]="tab.icon" [size]="24" />
               <span>{{ tab.label | t }}</span>
-              @if (tab.path === '/vote' && polls.pendingVotes() > 0) { <span class="dot"></span> }
             </a>
           }
         </div>
@@ -60,7 +58,6 @@ export class AppComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private i18n = inject(I18n);
-  polls = inject(PollService);
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
@@ -173,7 +170,6 @@ export class AppComponent {
     { path: '/home', icon: 'home', label: 'nav.home' },
     { path: '/matches', icon: 'calendar', label: 'nav.matches' },
     { path: '/squad', icon: 'users', label: 'nav.squad' },
-    { path: '/vote', icon: 'vote', label: 'nav.vote' },
     this.auth.isOrganizer()
       ? { path: '/organizer', icon: 'whistle', label: 'nav.organizer' }
       : { path: '/me', icon: 'user', label: 'nav.me' }

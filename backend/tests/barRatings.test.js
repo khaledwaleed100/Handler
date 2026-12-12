@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { BAR_LEARNING_RATE, BAR_MAX, BAR_MIN, LEARNING_RATE, answerValue, computeRatings, learnSkills, raterBiases, startSkills } from '../services/ratingService.js';
-import { rankPlayers } from '../services/awardsService.js';
 
 const all = (n) => ({ pace: n, attack: n, passing: n, defence: n, physical: n, goalkeeping: n });
 
@@ -65,23 +64,6 @@ describe('Bar votes, the maths', () => {
         expect(skills.strong.pace).toBeGreaterThan(75);
         expect(skills.weak.pace).toBeLessThan(45);
         for (const s of Object.values(skills)) for (const v of Object.values(s)) { expect(v).toBeGreaterThanOrEqual(BAR_MIN); expect(v).toBeLessThanOrEqual(BAR_MAX); }
-    });
-
-    it('scores a week as the plain average of its matches', () => {
-        const m = (id) => ({ _id: id, teamA: ['spiky', 'steady', 'x'], teamB: ['y'], ratingsFinalized: false, stats: [] });
-        const matches = [m('1'), m('2'), m('3')];
-        const r = (ratee, match, n) => ({ ratee, match, levels: all(n) });
-        const ranked = rankPlayers(matches, [
-            r('spiky', '1', 90), r('spiky', '2', 30), r('spiky', '3', 30),
-            r('steady', '1', 60), r('steady', '2', 60), r('steady', '3', 60),
-            r('x', '1', 50), r('y', '1', 50)
-        ]);
-        const score = (id) => ranked.find(x => x.playerId === id).score;
-        expect(score('spiky')).toBeCloseTo(50, 5);
-        expect(score('steady')).toBeCloseTo(60, 5);
-        // Matches count equally however many people voted in them.
-        const uneven = rankPlayers(matches, [r('spiky', '1', 90), r('spiky', '1', 90), r('spiky', '1', 90), r('spiky', '2', 30)]);
-        expect(uneven.find(x => x.playerId === 'spiky').score).toBeCloseTo(60, 5);
     });
 });
 

@@ -12,7 +12,6 @@
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
  * "play with / prefer not" choices.
  */
-import { mvpRanking } from './mvp.js';
 import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { MIN_RATERS, eloToSkill, levelOf, levelOfTier, styleOf, tierOf } from './ratingService.js';
@@ -141,13 +140,8 @@ const loadPlayerCards = async (matches, viewer) => {
     };
 };
 
-/** The saved winner always comes first, even for older matches whose votes weren't kept. */
-const podium = (m) => {
-    const winner = String(m.mvp);
-    const ranked = mvpRanking(m, 4);
-    const top = ranked.find(r => r.player === winner) || { player: winner, votes: 0 };
-    return [top, ...ranked.filter(r => r.player !== winner)].slice(0, 3);
-};
+/** The top three, winner first. Older matches without a saved top three show the winner alone. */
+const podium = (m) => (m.mvpTop?.length ? m.mvpTop.map(String) : [String(m.mvp)]);
 
 const matchSummary = (m, viewer, byId = null) => {
     const me = viewer.player ? String(viewer.player._id) : null;
@@ -178,9 +172,12 @@ const matchSummary = (m, viewer, byId = null) => {
         score: m.status === 'completed' ? m.score : null,
         stats: m.status === 'completed' ? m.stats.map(s => ({ player: String(s.player), goals: s.goals })) : [],
         mvp: m.ratingsFinalized && m.mvp ? String(m.mvp) : null,
-        // The top three of the Player of the Match vote (winner first), once the vote is over.
-        // Only the order of the top three: no vote counts, never who voted for whom.
-        mvpTop: m.ratingsFinalized && m.mvp ? podium(m).map(r => ({ player: r.player })) : [],
+        // The three best rated (winner first), once the rating round is over.
+        mvpTop: m.ratingsFinalized && m.mvp ? podium(m).map(player => ({ player })) : [],
+        // Match ratings the viewer may see (hidden works both ways, as for the overall).
+        playerRatings: m.ratingsFinalized ? (m.playerRatings || [])
+            .filter(x => byId?.has(String(x.player)) && seesNumbers(byId.get(String(x.player)), viewer))
+            .map(x => ({ player: String(x.player), score: x.score })) : [],
         ratings: m.status === 'completed' ? {
             closesAt: m.ratingsClosesAt,
             finalized: m.ratingsFinalized,

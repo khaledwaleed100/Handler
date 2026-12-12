@@ -23,17 +23,7 @@ export const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 900,
     keyGenerator: personKey,
-    message: json('Too many requests, please slow down.'),
-    skip: (req) => req.path.startsWith('/polls')
-});
-
-// Polls are refreshed live while the vote screen is open.
-export const pollLimiter = rateLimit({
-    ...base,
-    windowMs: 60 * 1000,
-    limit: 120,
-    keyGenerator: personKey,
-    message: json('Too many poll requests, slow down for a moment.')
+    message: json('Too many requests, please slow down.')
 });
 
 // Login / sign-up: keyed per IP + email, so one person guessing passwords

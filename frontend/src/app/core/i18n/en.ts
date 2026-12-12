@@ -1,7 +1,7 @@
 /** English strings. Keys are grouped by screen. `{name}` placeholders are filled by the t pipe. */
 export const en = {
   app: { savedCopyServer: 'The server didn\'t answer · showing what you saw {t} ago', name: 'The Handler', waking: 'Waking the server up…', offline: 'You are offline', retry: 'Try again', loading: 'Loading…', save: 'Save', saved: 'Saved', cancel: 'Cancel', close: 'Close', back: 'Back', next: 'Next', done: 'Done', delete: 'Delete', edit: 'Edit', yes: 'Yes', no: 'No', or: 'or', optional: 'optional', copy: 'Copy', copied: 'Copied', share: 'Share', error: 'Something went wrong', confirm: 'Are you sure?', welcome: 'Welcome back, {name} 👋', minChars: 'At least {min} characters ({n}/{min})', savedCopy: 'Offline · showing what you saw {t} ago', savedCopyRecent: 'Offline · showing the last saved copy' },
-  nav: { home: 'Home', matches: 'Matches', squad: 'Squad', vote: 'Vote', me: 'Me', organizer: 'Organizer' },
+  nav: { home: 'Home', matches: 'Matches', squad: 'Squad', me: 'Me', organizer: 'Organizer' },
   pos: { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward', short_GK: 'GK', short_DEF: 'DEF', short_MID: 'MID', short_FWD: 'FWD' },
   attr: { pace: 'Pace', attack: 'Attack', passing: 'Passing', defence: 'Defence', physical: 'Physical', goalkeeping: 'Goalkeeping', short_pace: 'PAC', short_attack: 'ATT', short_passing: 'PAS', short_defence: 'DEF', short_physical: 'PHY', short_goalkeeping: 'GK' },
   badge: { reliable: 'Reliable', mvp: 'MVP ×{n}', scorer: 'Scorer', veteran: 'Veteran', streak: '{n} in a row', unbeaten: 'Unbeaten {n}' },

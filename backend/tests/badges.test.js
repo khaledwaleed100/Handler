@@ -82,14 +82,3 @@ describe('team names', () => {
         expect(nameTeams([], [fast])).toBeNull();
     });
 });
-
-describe('Player of the Match podium', () => {
-    it('ranks by votes, then goals, and keeps at most three', async () => {
-        const { mvpRanking } = await import('../services/mvp.js');
-        const v = (f) => ({ voter: 'x', for: f });
-        const match = { mvpVotes: [v('a'), v('b'), v('a'), v('c'), v('d'), v('b'), v('a')], stats: [{ player: 'c', goals: 2 }, { player: 'd', goals: 0 }] };
-        expect(mvpRanking(match)).toEqual([{ player: 'a', votes: 3 }, { player: 'b', votes: 2 }, { player: 'c', votes: 1 }]);
-        expect(mvpRanking({ mvpVotes: [v('a')] })).toEqual([{ player: 'a', votes: 1 }]);
-        expect(mvpRanking({})).toEqual([]);
-    });
-});

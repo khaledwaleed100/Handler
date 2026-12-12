@@ -11,10 +11,21 @@ import PeerRating, { COUNTED } from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
+import { matchRatings, podium } from './matchRatings.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
     applySummary, levelOf, levelOfTier, tierOf, nextOverall, raterBiases, raterWeights, startSkills, styleOf, weekOf
 } from './ratingService.js';
+
+/** The top three of the old "pick the best player" vote, its winner first. */
+const legacyPodium = (m) => {
+    if (!m.mvp) return [];
+    const votes = new Map();
+    for (const v of m.mvpVotes || []) votes.set(String(v.for), (votes.get(String(v.for)) || 0) + 1);
+    const winner = String(m.mvp);
+    const rest = [...votes.keys()].filter(id => id !== winner).sort((a, b) => votes.get(b) - votes.get(a));
+    return [winner, ...rest].slice(0, 3);
+};
 
 const emptyState = () => ({
     elo: ELO_START,
@@ -92,7 +103,6 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
             if (!s) continue;
             s.stats.goals += st.goals || 0;
         }
-        if (m.mvp && get(m.mvp)) get(m.mvp).stats.mvp += 1;
 
         // Punctuality. Players nobody checked in count as on time (benefit of the doubt).
         const marked = new Set();
@@ -149,8 +159,17 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
             const rules = m.voteRules === 2 ? { weightOf: raterWeights(own), biasOf: raterBiases(own) } : oldRules;
             summaries = [...received].filter(([ratee]) => skills.has(ratee))
                 .map(([ratee, answers]) => ({ player: ratee, ...summarizeVotes(skills.get(ratee), answers, rules) }));
-            if (m.voteRules === 2 || persistLegacy) toStore.push({ match: m._id, summaries });
+            const ratings = matchRatings(summaries);
+            // Under the current rules the ratings decide Player of the Match; old matches keep their winner.
+            if (m.voteRules === 2) {
+                m.mvpTop = podium(ratings, m.stats);
+                m.mvp = m.mvpTop[0] ?? null;
+            } else {
+                m.mvpTop = m.mvpTop?.length ? m.mvpTop : legacyPodium(m);
+            }
+            if (m.voteRules === 2 || persistLegacy) toStore.push({ match: m._id, summaries, playerRatings: ratings, mvp: m.mvp, mvpTop: m.mvpTop });
         }
+        if (m.mvp && get(m.mvp)) get(m.mvp).stats.mvp += 1;
         for (const summary of summaries) {
             const ratee = String(summary.player);
             if (!skills.has(ratee)) continue;
@@ -284,8 +303,8 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     await Player.bulkWrite(ops);
     if (history.length) await RatingHistory.bulkWrite(history);
     // Save each summary first, then erase the votes it came from.
-    for (const { match, summaries } of toStore) {
-        await Match.updateOne({ _id: match }, { $set: { peerSummary: summaries, ratingsSummarized: true, mvpVotes: [] } });
+    for (const { match, summaries, playerRatings, mvp, mvpTop } of toStore) {
+        await Match.updateOne({ _id: match }, { $set: { peerSummary: summaries, ratingsSummarized: true, mvpVotes: [], playerRatings, mvp, mvpTop } });
         await PeerRating.deleteMany({ match });
     }
     // New badges (and their notifications) follow from the new numbers.

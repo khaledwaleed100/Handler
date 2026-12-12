@@ -30,7 +30,7 @@
       }
       <div class="stagger grid grid-cols-2 gap-2">
         @for (t of tiles(); track t.key) {
-          <a class="hub-tile" [routerLink]="t.link ?? '/organizer'" [queryParams]="t.link ? {} : { tab: t.key }">
+          <a class="hub-tile" routerLink="/organizer" [queryParams]="{ tab: t.key }">
             <span class="flex items-start justify-between gap-2"><span class="text-sm font-bold leading-tight muted">{{ ('org.tile_' + t.key) | t }}</span><app-icon [name]="t.icon" [size]="18" class="gold shrink-0" /></span>
             <!-- Pinned to the bottom, so numbers line up across a row even when a label takes two lines. -->
             <span class="mt-auto flex items-end gap-2">
@@ -94,10 +94,6 @@
             <p class="text-sm"><b>▲</b>&nbsp;<span class="muted">{{ levelList(s.levelsUp) }}</span></p>
             <p class="text-sm"><b>▼</b>&nbsp;<span class="muted">{{ levelList(s.levelsDown) }}</span></p>
 
-            @if (s.teamOfTheWeek) {
-              <h3 class="sum-title">{{ 'poll.team' | t }}</h3>
-              <p class="text-sm">{{ s.teamOfTheWeek.join(', ') }}</p>
-            }
 
             <h3 class="sum-title">{{ 'org.sumNext' | t }}</h3>
             @for (m of s.next; track m.kickoff) {

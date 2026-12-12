@@ -205,15 +205,6 @@ describe('Players see ratings, in name order from the server', () => {
         }
         expect(squad.map(p => p.name)).toEqual([...squad.map(p => p.name)].sort((a, b) => a.localeCompare(b)));
     });
-
-    it('hides performance numbers on votes from members', async () => {
-        const poll = (await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'weekly', force: true })).body;
-        expect(poll._id).toBeTruthy();
-        const mine = (await request(app).get('/api/polls').set(auth('seif'))).body[0];
-        mine.candidates.forEach(c => { expect(c.avgRating).toBeUndefined(); expect(c.overall).toBeUndefined(); });
-        const organizer = (await request(app).get('/api/polls').set(auth('boss'))).body[0];
-        expect(typeof organizer.candidates[0].avgRating).toBe('number');
-    });
 });
 
 describe('Private nicknames', () => {

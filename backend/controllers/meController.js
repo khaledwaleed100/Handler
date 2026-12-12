@@ -12,7 +12,6 @@ import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
 import { RATING_CHANGES_PER_MONTH, meView, ownLevel, ownTier, publicPlayer, thisMonth } from '../services/views.js';
-import Poll from '../models/Poll.js';
 import { levelOfTier, styleOf, tierOf } from '../services/ratingService.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
 import { recomputeStandings } from '../services/standingsService.js';
@@ -314,9 +313,8 @@ export const getProgress = async (req, res) => {
     const player = requirePlayer(req);
     const year = new Date().getUTCFullYear();
     const since = new Date(Date.UTC(year, 0, 1));
-    const [history, teams, matches] = await Promise.all([
+    const [history, matches] = await Promise.all([
         RatingHistory.find({ player: player._id, kind: 'match' }).sort({ at: 1 }).select('to style at match').lean(),
-        Poll.countDocuments({ type: 'team', winners: player._id }),
         Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean()
     ]);
     // Tiers only ever go up here: the first time each new best step was reached this year.
@@ -342,7 +340,7 @@ export const getProgress = async (req, res) => {
         style: styleOf(player.attrs, player.position, player.peer),
         crests,
         streaks: player.streaks || {},
-        season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length, teamOfTheWeek: teams },
+        season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length },
         partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: { isOrganizer: isOrganizer(req), player } }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
     });
 };

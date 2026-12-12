@@ -7,7 +7,6 @@ import Match from '../models/Match.js';
 import Feedback from '../models/Feedback.js';
 import PeerRating from '../models/PeerRating.js';
 import Preference from '../models/Preference.js';
-import Poll from '../models/Poll.js';
 import { getSettings, newInviteCode } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
@@ -48,10 +47,9 @@ const usageStats = async (players, users) => {
     const now = Date.now();
     const ids = players.map(p => String(p._id));
     const userList = [...users.values()];
-    const [recent, rated, polls] = await Promise.all([
+    const [recent, rated] = await Promise.all([
         Match.find({ status: { $ne: 'cancelled' } }).sort({ kickoff: -1 }).limit(5).select('rsvps seenBy').lean(),
-        Match.find({ status: 'completed', 'ratingAssignments.0': { $exists: true } }).sort({ kickoff: -1 }).limit(5).select('ratingAssignments').lean(),
-        Poll.find().sort({ createdAt: -1 }).limit(3).select('votes').lean()
+        Match.find({ status: 'completed', 'ratingAssignments.0': { $exists: true } }).sort({ kickoff: -1 }).limit(5).select('ratingAssignments').lean()
     ]);
 
     const members = ids.length;
@@ -73,8 +71,6 @@ const usageStats = async (players, users) => {
             replyRate: avg(recent.map(m => pct(m.rsvps.length, members))),
             seenRate: avg(recent.map(m => pct((m.seenBy || []).length, members))),
             ratingRate: avg(rated.map(m => pct(m.ratingAssignments.filter(a => a.done).length, m.ratingAssignments.length))),
-            // People who voted, not votes cast (Team of the Week gives each person several picks).
-            pollTurnout: avg(polls.map(p => pct(new Set(p.votes.map(x => String(x.userId))).size, members))),
             matchesCounted: recent.length
         },
         repliesByPlayer,
@@ -85,18 +81,16 @@ const usageStats = async (players, users) => {
 /** The Organizer hub: one number per tile, and what needs the organizer now. */
 const hubCounts = async () => {
     const now = new Date();
-    const [replies, members, disputes, feedback, missingResults, votes] = await Promise.all([
+    const [replies, members, disputes, feedback, missingResults] = await Promise.all([
         recentReplies(),
         Player.countDocuments(),
         Match.countDocuments({ 'attendance.dispute.state': 'pending' }),
         Feedback.countDocuments(),
-        Match.countDocuments({ status: 'upcoming', kickoff: { $lte: now } }),
-        Poll.find({ isActive: true }).select('type votes').lean()
+        Match.countDocuments({ status: 'upcoming', kickoff: { $lte: now } })
     ]);
     return {
-        counts: { replies: replies.length, members, disputes, feedback, missingResults, votes: votes.length },
-        latestReplyAt: replies[0]?.at ?? null,
-        votes: votes.map(v => ({ type: v.type, voters: new Set(v.votes.map(x => String(x.userId))).size }))
+        counts: { replies: replies.length, members, disputes, feedback, missingResults },
+        latestReplyAt: replies[0]?.at ?? null
     };
 };
 

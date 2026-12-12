@@ -53,10 +53,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         </div>
 
         <h2 class="section-title">{{ 'prog.season' | t }}</h2>
-        <div class="card grid grid-cols-3 text-center">
+        <div class="card grid grid-cols-2 text-center">
           <div class="p-3"><div class="display text-3xl">{{ p.season.played }}<span class="text-base muted">/{{ p.season.ofTotal }}</span></div><div class="text-[11px] muted">{{ 'prog.played' | t }}</div></div>
           <div class="p-3" style="border-inline-start: 1px solid var(--border)"><div class="display text-3xl">{{ p.season.mvp }}</div><div class="text-[11px] muted">{{ 'match.potm' | t }}</div></div>
-          <div class="p-3" style="border-inline-start: 1px solid var(--border)"><div class="display text-3xl">{{ p.season.teamOfTheWeek }}</div><div class="text-[11px] muted">{{ 'poll.team' | t }}</div></div>
         </div>
 
         @if (p.partner; as d) {

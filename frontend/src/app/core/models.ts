@@ -285,9 +285,8 @@ export type OrganizerSection = 'hub' | 'replies' | 'summary' | 'players' | 'grou
 
 /** The Organizer hub: one number per tile. */
 export interface OrganizerHub {
-  counts: { replies: number; members: number; disputes: number; feedback: number; missingResults: number; votes: number };
+  counts: { replies: number; members: number; disputes: number; feedback: number; missingResults: number };
   latestReplyAt: string | null;
-  votes: { type: string; voters: number }[];
 }
 
 /** The Organizer page's data. Each tab brings its own part; `names` and `counts` come with every part. */
@@ -328,7 +327,6 @@ export interface WeeklySummary {
   ratingRounds: { place: string; kickoff: string; done: number; total: number; closed: boolean }[];
   levelsUp: { playerId: string; name: string; from: number; to: number }[];
   levelsDown: { playerId: string; name: string; from: number; to: number }[];
-  teamOfTheWeek: string[] | null;
   newMembers: string[];
   feedback: number;
   next: { place: string; kickoff: string; confirmed: number; capacity: number; waiting: number }[];
@@ -342,7 +340,7 @@ export interface Progress {
   style: PlayerStyle;
   crests: { style: PlayerStyle; at: string }[];
   streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };
-  season: { played: number; ofTotal: number; mvp: number; teamOfTheWeek: number };
+  season: { played: number; ofTotal: number; mvp: number };
   partner: { player: PublicPlayer; together: number; wins: number; isDuo: boolean } | null;
 }
 
@@ -374,7 +372,6 @@ export interface UsageStats {
   replyRate: number | null;
   seenRate: number | null;
   ratingRate: number | null;
-  pollTurnout: number | null;
   matchesCounted: number;
 }
 

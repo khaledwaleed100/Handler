@@ -12,7 +12,6 @@ import {
     checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
-import { finishWeekIfDone } from '../services/awardsService.js';
 import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js';
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
@@ -206,7 +205,6 @@ export const updateMatch = async (req, res) => {
         }, { email: true }).catch(() => {});
     }
     await match.save();
-    if (match.status === 'cancelled') alertOrganizer(finishWeekIfDone(match));
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));
@@ -400,7 +398,7 @@ export const getRatingTask = async (req, res) => {
     });
 };
 
-// @route POST /api/matches/:id/ratings  { ratings: [{ratee, scores, playAgain}], mvp }
+// @route POST /api/matches/:id/ratings  { ratings: [{ratee, scores | levels, playAgain}] }
 export const submitRatings = async (req, res) => {
     const match = await loadMatch(req.params.id);
     if (match.status !== 'completed' || match.ratingsFinalized) throw httpError(400, 'Rating for this match is closed');
@@ -440,17 +438,10 @@ export const submitRatings = async (req, res) => {
     });
     if (new Set(docs.map(d => String(d.ratee))).size !== docs.length) throw httpError(400, 'Duplicate player');
 
-    const playedIds = new Set([...match.teamA, ...match.teamB].map(String));
-    let mvp = null;
-    if (req.body?.mvp !== undefined && req.body.mvp !== null) {
-        mvp = v.requireId(req.body.mvp, 'MVP');
-        if (!playedIds.has(mvp) || mvp === me) throw httpError(400, 'Pick an MVP who played (not yourself)');
-    }
-
     // Mark done first (atomically) so a double-tap can't submit twice.
     const marked = await Match.updateOne(
         { _id: match._id, ratingAssignments: { $elemMatch: { rater: me, done: false } } },
-        { $set: { 'ratingAssignments.$.done': true }, ...(mvp ? { $push: { mvpVotes: { voter: me, for: mvp } } } : {}) }
+        { $set: { 'ratingAssignments.$.done': true } }
     );
     if (!marked.modifiedCount) throw httpError(409, 'You already rated this match');
 

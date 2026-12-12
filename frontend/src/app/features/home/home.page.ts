@@ -8,7 +8,6 @@ import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Home, MatchWithPlayers } from '../../core/models';
 import { Ui } from '../../core/ui.service';
-import { PollService } from '../../core/services/poll.service';
 import { LiveService } from '../../core/services/live.service';
 import { RsvpCardComponent } from '../../shared/ui/rsvp-card.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -83,13 +82,6 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
               <app-icon name="chevron" class="muted" />
             </a>
           }
-          @if (polls.pendingVotes() > 0) {
-            <a class="card card-pad flex items-center gap-3 rise" routerLink="/vote">
-              <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: rgba(245,158,11,.15)">🏆</span>
-              <span class="flex-1 font-bold">{{ 'home.pollOpen' | t }}</span>
-              <app-icon name="chevron" class="muted" />
-            </a>
-          }
           @for (n of h.todo.needResult || []; track n.matchId) {
             <a class="card card-pad flex items-center gap-3 rise" [routerLink]="['/matches', n.matchId]" [queryParams]="{ tab: 'result' }">
               <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)">📝</span>
@@ -121,7 +113,6 @@ export class HomePage implements OnInit {
   private ui = inject(Ui);
   auth = inject(AuthService);
   i18n = inject(I18n);
-  polls = inject(PollService);
 
   home = signal<Home | null>(null);
   loading = signal(true);
@@ -138,18 +129,17 @@ export class HomePage implements OnInit {
   });
   nothingToDo = computed(() => {
     const t = this.home()?.todo;
-    return !!t && !t.rate.length && !t.disputes && !(t.needResult?.length) && this.polls.pendingVotes() === 0;
+    return !!t && !t.rate.length && !t.disputes && !(t.needResult?.length);
   });
 
-  readonly reload = () => Promise.all([this.load(), this.polls.refresh().catch(() => undefined)]);
+  readonly reload = () => this.load();
 
   constructor() {
-    inject(LiveService).on(['matches', 'polls', 'group', 'players'], () => this.reload());
+    inject(LiveService).on(['matches', 'group', 'players'], () => this.reload());
   }
 
   ngOnInit() {
     this.load();
-    this.polls.refresh().catch(() => {});
   }
 
   async load() {

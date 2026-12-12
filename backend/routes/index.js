@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
-import { authLimiter, pollLimiter, strictLimiter } from '../middlewares/rateLimiter.js';
+import { authLimiter, strictLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
 import * as me from '../controllers/meController.js';
 import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
-import * as polls from '../controllers/pollController.js';
 import * as news from '../controllers/announcementController.js';
 import * as benchmarks from '../controllers/benchmarkController.js';
 import { applyAliases } from '../middlewares/aliases.js';
@@ -83,11 +82,6 @@ router.post('/matches/:id/rsvp', matches.rsvp);
 router.get('/matches/:id/rating-task', matches.getRatingTask);
 router.post('/matches/:id/ratings', matches.submitRatings);
 
-router.get('/polls', pollLimiter, polls.getPolls);
-router.get('/polls/status', pollLimiter, polls.getPollStatus);
-router.get('/polls/history', pollLimiter, polls.getHistory);
-router.get('/polls/live', pollLimiter, polls.getLive);
-router.post('/polls/:id/vote', pollLimiter, polls.voteOnPoll);
 
 // ── Organizer ───────────────────────────────────────────
 router.post('/matches', organizerOnly, matches.createMatch);
@@ -101,8 +95,6 @@ router.post('/matches/:id/result', organizerOnly, matches.saveResult);
 router.post('/matches/:id/notify', organizerOnly, matches.notifyGroup);
 router.post('/matches/:id/finalize-ratings', organizerOnly, matches.closeRatings);
 
-router.post('/polls/generate', organizerOnly, polls.generatePoll);
-router.post('/polls/:id/close', organizerOnly, polls.closePoll);
 
 router.get('/organizer/overview', organizerOnly, org.overview);
 router.get('/organizer/summary', organizerOnly, org.getSummary);

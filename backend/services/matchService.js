@@ -2,7 +2,6 @@
  * Match lifecycle rules: replies (in / out), the waitlist, results,
  * and the post-match rating round. No Express objects here.
  */
-import { mvpRanking } from './mvp.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import { getSettings } from '../models/Settings.js';
@@ -127,23 +126,28 @@ export const completeMatch = async (match, { score, stats }) => {
     return match;
 };
 
-/** Closes the rating round: picks the MVP and feeds the ratings into everyone's numbers. */
-export const finalizeRatings = async (match, { recompute = true } = {}) => {
-    if (match.ratingsFinalized) return match;
+/** Tells a match's Player of the Match (decided by the ratings) once the round has closed. */
+const tellWinner = async (matchId, place) => {
+    const { mvp } = await Match.findById(matchId).select('mvp').lean() || {};
+    if (!mvp) return;
+    notifyPlayers([String(mvp)], {
+        title: "You're Player of the Match 🏅",
+        body: `Your teammates rated you the best at ${place}. Tap to see your card.`,
+        url: `/matches/${matchId}`
+    }, { email: true }).catch(() => {});
+};
 
-    const [winner] = mvpRanking(match, 1);
-    if (winner) match.mvp = winner.player;
+/** Closes the rating round: feeds the ratings into everyone's numbers, which also decides Player of the Match. */
+export const finalizeRatings = async (match) => {
+    if (match.ratingsFinalized) return match;
     match.ratingsFinalized = true;
     match.voteRules = 2;
     await match.save();
-    if (recompute) await recomputeStandings();
-    if (match.mvp) {
-        notifyPlayers([String(match.mvp)], {
-            title: "You're Player of the Match 🏅",
-            body: `Your teammates voted you the best at ${match.place}. Tap to see your card.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
-    }
+    await recomputeStandings();
+    await tellWinner(match._id, match.place);
+    // The caller's copy, brought up to date.
+    const { mvp, mvpTop, playerRatings } = await Match.findById(match._id).select('mvp mvpTop playerRatings').lean();
+    Object.assign(match, { mvp, mvpTop, playerRatings });
     return match;
 };
 
@@ -155,8 +159,9 @@ export const finalizeDueMatches = async () => {
         ratingsClosesAt: { $lte: new Date() }
     });
     if (!due.length) return 0;
-    for (const m of due) await finalizeRatings(m, { recompute: false });
+    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: 2 } });
     await recomputeStandings();
+    for (const m of due) await tellWinner(m._id, m.place);
     broadcast('matches');
     broadcast('players');
     return due.length;

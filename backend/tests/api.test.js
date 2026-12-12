@@ -374,27 +374,6 @@ describe('Rating round', () => {
     });
 });
 
-describe('Polls', () => {
-    it('lets the organizer open a poll early, everyone vote once, and close it', async () => {
-        const created = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'weekly', force: true });
-        expect(created.status).toBe(201);
-        const poll = created.body;
-        const candidate = poll.candidates[0]._id;
-
-        expect((await request(app).post(`/api/polls/${poll._id}/vote`).set(auth('p1')).send({ playerId: candidate })).status).toBe(200);
-        expect((await request(app).post(`/api/polls/${poll._id}/vote`).set(auth('p1')).send({ playerId: candidate })).status).toBe(409);
-        expect((await request(app).post(`/api/polls/${poll._id}/close`).set(auth('p1'))).status).toBe(403);
-
-        const closed = await request(app).post(`/api/polls/${poll._id}/close`).set(auth('boss'));
-        expect(closed.body.winnerId).toBe(candidate);
-    });
-
-    it('has no Team of the Week vote: the app picks that team', async () => {
-        const res = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'team', force: true });
-        expect(res.status).toBe(400);
-    });
-});
-
 describe('Organizer favourites and match details', () => {
     it('stars and un-stars a player, for the organizer only', async () => {
         const id = people.p2.playerId;
