@@ -37,6 +37,12 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           </div>
           <div class="text-3xl font-black num">{{ r.player.overall | r10 }}</div>
         </div>
+        @let sum = totals(r);
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div class="card p-3"><div class="display text-3xl num">{{ sum.matches }}</div><div class="text-[11px] muted">{{ 'report.sumMatches' | t }}</div></div>
+          <div class="card p-3"><div class="display text-3xl num" dir="ltr">{{ sum.change >= 0 ? '+' : '−' }}{{ abs(sum.change) | r10 }}</div><div class="text-[11px] muted">{{ 'report.sumChange' | t }}</div></div>
+          <div class="card p-3"><div class="display text-3xl num">{{ sum.softened }}</div><div class="text-[11px] muted">{{ 'report.sumSoftened' | t }}</div></div>
+        </div>
         <p class="hint">{{ 'report.about' | t }} {{ 'report.made' | t: { date: today } }}</p>
 
         <div class="mt-3 flex flex-col gap-2">
@@ -82,6 +88,17 @@ export class ReportPage implements OnInit {
   }
 
   print() { window.print(); }
+
+  readonly abs = Math.abs;
+  /** Recorded matches, how far the rating moved over them, and how many votes were softened. */
+  totals(r: PlayerReport) {
+    const matches = r.entries.filter(e => e.kind === 'match');
+    return {
+      matches: matches.length,
+      change: matches.reduce((t, e) => t + (e.to! - e.from!), 0),
+      softened: matches.reduce((t, e) => t + (e.peer?.softened || 0), 0)
+    };
+  }
 
   /** Plain sentences explaining one entry. */
   reasons(e: ReportEntry): string[] {

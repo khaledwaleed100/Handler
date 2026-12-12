@@ -47,8 +47,16 @@
       </div>
     }
 
+    @if (tabbed()) {
+      <div class="seg mb-3" role="tablist">
+        @for (t of viewTabs; track t) {
+          <button type="button" role="tab" [class.on]="viewTab() === t" [attr.aria-selected]="viewTab() === t" (click)="viewTab.set(t)">{{ ('match.view_' + t) | t }}</button>
+        }
+      </div>
+    }
+
     <!-- ── Completed: scoreboard ─────────────────── -->
-    @if (m.status === 'completed' && m.score) {
+    @if (m.status === 'completed' && m.score && show('score')) {
       <div class="card overflow-hidden">
         <div class="p-5 text-center text-white" style="background: linear-gradient(135deg, #0f172a, #1e293b)">
           <div class="text-xs font-bold uppercase tracking-wider opacity-70">{{ 'match.completed' | t }} · {{ i18n.date(m.kickoff, { day: 'numeric', month: 'short' }) }}</div>
@@ -80,12 +88,28 @@
     }
 
     <!-- ── Player of the Match card (after the rating round) ── -->
-    @if (m.status === 'completed' && m.mvp) {
+    @if (m.status === 'completed' && m.mvp && show('ratings')) {
       <div class="mt-4"><app-mvp-card [match]="m" [groupName]="groupName()" /></div>
+    }
+    @if (m.status === 'completed' && show('ratings')) {
+      @if (ratingRows().length) {
+        <h2 class="section-title">{{ 'match.view_ratings' | t }}</h2>
+        <div class="card">
+          @for (r of ratingRows(); track r.player) {
+            <a class="row-link !py-2" [class.divider]="!$first" [routerLink]="['/squad', r.player]">
+              <app-avatar [url]="players()[r.player]?.avatarUrl" [name]="name(r.player)" [size]="2.25" />
+              <span class="min-w-0 flex-1 truncate font-semibold">{{ name(r.player) }}</span>
+              <span class="display text-2xl num" dir="ltr">{{ r.score | r10 }}</span>
+            </a>
+          }
+        </div>
+      } @else if (tabbed()) {
+        <p class="card card-pad mt-3 text-center text-sm muted">{{ 'match.noRatings' | t }}</p>
+      }
     }
 
     <!-- ── Kudos: positive stickers after the match ── -->
-    @if (m.status === 'completed') {
+    @if (m.status === 'completed' && show('ratings')) {
       <app-kudos-card [match]="m" [me]="me()" (changed)="match.set($event)" />
       @if (m.myPaid) { <p class="hint text-center"><app-icon name="check" [size]="14" /> {{ 'pay.youPaid' | t }}</p> }
     }
@@ -99,7 +123,7 @@
     }
 
     <!-- ── Messages from the organizer (everyone sees them, the organizer too) ── -->
-    @if (m.messages?.length) {
+    @if (m.messages?.length && show('score')) {
       <h2 class="section-title">📣 {{ 'match.messages' | t }}</h2>
       <div class="card">
         @for (msg of m.messages; track msg.at) {
@@ -130,7 +154,7 @@
     }
 
     <!-- ── The pitch (published teams, members' view) ── -->
-    @if (!isOrg() && m.status !== 'cancelled') {
+    @if (!isOrg() && m.status !== 'cancelled' && show('lineup')) {
       @if (m.teamsPublished && (m.teamA.length || m.teamB.length)) {
         <div class="mt-5"><app-pitch [teamA]="m.teamA" [teamB]="m.teamB" [matchId]="m._id" [players]="players()" [stats]="m.stats" [mvp]="m.mvp" [showStrength]="m.status === 'upcoming'" /></div>
       } @else if (m.status === 'upcoming' && !m.kickedOff) {

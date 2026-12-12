@@ -52,6 +52,12 @@ export class MatchPage implements OnInit {
   loading = signal(true);
   busy = signal(false);
   tab = signal<Tab>('players');
+  /** A finished match, for members: one of three views. The organizer keeps the full page with his tools. */
+  readonly viewTabs = ['lineup', 'score', 'ratings'] as const;
+  viewTab = signal<'lineup' | 'score' | 'ratings'>('score');
+  tabbed = computed(() => this.match()?.status === 'completed' && !this.isOrg());
+  show = (view: 'lineup' | 'score' | 'ratings') => !this.tabbed() || this.viewTab() === view;
+  ratingRows = computed(() => [...(this.match()?.playerRatings || [])].sort((a, b) => b.score - a.score));
   notifyNote = '';
   notifyOpen = signal<NotifyKind | null>(null);
 

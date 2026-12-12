@@ -41,6 +41,18 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         <button [class.on]="scope() === 'past'" (click)="setScope('past')">{{ 'match.past' | t }}</button>
       </div>
 
+      @if (scope() === 'upcoming' && week().length) {
+        <div class="week-strip mb-4" [attr.aria-label]="'match.thisWeek' | t">
+          @for (d of week(); track d.key) {
+            @if (d.matchId) {
+              <a class="week-day has" [routerLink]="['/matches', d.matchId]"><small>{{ i18n.date(d.date, { weekday: 'narrow' }) }}</small><b>{{ i18n.date(d.date, { day: 'numeric' }) }}</b><i></i></a>
+            } @else {
+              <span class="week-day"><small>{{ i18n.date(d.date, { weekday: 'narrow' }) }}</small><b>{{ i18n.date(d.date, { day: 'numeric' }) }}</b></span>
+            }
+          }
+        </div>
+      }
+
       <app-saved-note [at]="savedAt()" />
       @if (loading() && !list()) {
         <app-skeleton kind="cards" [count]="3" />
@@ -79,6 +91,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
                   }
                 </div>
               </div>
+              @if (resultOf(m); as r) {
+                <span class="result-shape" [class]="'result-shape r-' + r" [attr.aria-label]="('match.result_' + r) | t">{{ ('match.short_' + r) | t }}</span>
+              }
               @if (m.status === 'completed' && m.score) {
                 <div class="display text-3xl" dir="ltr">
                   <span style="color: var(--team-a)">{{ m.score.a }}</span><span class="muted">–</span><span style="color: var(--team-b)">{{ m.score.b }}</span>
@@ -153,6 +168,26 @@ export class MatchesPage implements OnInit {
   recentPlaces = signal<string[]>([]);
   venues = signal<Venue[]>([]);
   picking = signal(false);
+  /** The next seven days, with the match on each (from the upcoming list). */
+  week = computed(() => {
+    const matches = this.list()?.matches || [];
+    if (!matches.length) return [];
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() + i);
+      const match = matches.find(m => m.status !== 'cancelled' && new Date(m.kickoff).toDateString() === date.toDateString());
+      return { key: date.toDateString(), date: date.toISOString(), matchId: match?._id };
+    });
+  });
+  /** How it went for me: only on finished matches whose teams I can see and played in. */
+  resultOf(m: Match): 'W' | 'D' | 'L' | null {
+    const me = this.auth.player()?._id;
+    if (m.status !== 'completed' || !m.score || !me) return null;
+    const onA = m.teamA.includes(me);
+    if (!onA && !m.teamB.includes(me)) return null;
+    const [us, them] = onA ? [m.score.a, m.score.b] : [m.score.b, m.score.a];
+    return us > them ? 'W' : us === them ? 'D' : 'L';
+  }
   placeNames = computed(() => [...new Set([...this.venues().map(v => v.name), ...this.recentPlaces()])]);
   readonly today = todayInput();
   form = { place: '', date: todayInput(), time: '20:00', capacity: 10, mapUrl: '', repeatWeekly: false };

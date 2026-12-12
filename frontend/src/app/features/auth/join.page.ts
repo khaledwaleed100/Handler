@@ -40,6 +40,8 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
             }
           </div>
 
+          <p class="mb-3 text-sm font-bold muted" aria-live="polite">{{ 'auth.stepOf' | t: { n: step() } }}</p>
+
           <form (ngSubmit)="next()" class="rise">
             @if (step() === 1) {
               @if (googleEmail()) {
@@ -62,7 +64,10 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
               }
               @if (!googleEmail()) {
                 <label class="field"><span>{{ 'auth.newPassword' | t }}</span>
-                  <input class="input" type="password" name="password" [(ngModel)]="password" required minlength="8" autocomplete="new-password" />
+                  <span class="relative block">
+                    <input class="input !pe-20" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" required minlength="8" autocomplete="new-password" />
+                    <button type="button" class="pw-show" [attr.aria-pressed]="shown()" (click)="shown.set(!shown())">{{ (shown() ? 'auth.hide' : 'auth.show') | t }}</button>
+                  </span>
                   <p class="hint">{{ 'auth.passwordHint' | t }}</p></label>
               }
             }
@@ -119,6 +124,8 @@ export class JoinPage implements OnInit {
   inviteState = signal<'checking' | 'valid' | 'invalid' | 'organizer'>('checking');
   group = signal('');
   step = signal(1);
+  /** The password typed in the clear, on request. */
+  shown = signal(false);
   busy = signal(false);
   error = signal('');
 

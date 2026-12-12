@@ -64,7 +64,7 @@ export const en = {
   photo: { skills: 'Show skills', hideSkills: 'Hide skills', close: 'Close', profile: 'View profile' },
   card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
-  auth: {
+  auth: {stepOf: 'Step {n} of 3', show: 'Show', hide: 'Hide', 
     googleAs: 'Signed in with Google as {email}', setupCode: 'Organizer setup code', setupCodeHint: 'The ORGANIZER_SETUP_CODE you set on the server. Not needed with Google.',
     welcome: 'Welcome back', signIn: 'Sign in', signingIn: 'Signing in…', email: 'Email', password: 'Password', forgot: 'Forgot password?',
     noAccount: 'No account? Ask the organizer for the invite link.', join: 'Join {group}', joinTitle: 'Create your player',
@@ -78,7 +78,7 @@ export const en = {
     code: '6-digit code', setPassword: 'Set new password', resetDone: 'Password changed. Sign in with the new one.', backToLogin: 'Back to sign in'
   },
 
-  home: {
+  home: {now: 'What\'s next', more: 'Other things to do ({n})', 
     hello: 'Hi {name}', nextMatch: 'Next match', noMatch: 'No match scheduled yet', noMatchHint: 'The organizer will post the next one soon.',
     createMatch: 'Create a match', in: 'I\'m in', out: 'Can\'t make it', youreIn: 'You\'re in ✅', youreOut: 'You\'re out',
     waitlist: 'You\'re on the waitlist (#{n})', spots: '{n}/{cap} in', spotsLeft: '{n} spots left', full: 'Full', waiting: '{n} waiting', joinWaitlist: 'Join waitlist', onWaitlist: 'On the waitlist',
@@ -87,7 +87,7 @@ export const en = {
     pollOpen: 'Player of the Week vote is open', kickoffIn: 'Kick-off in {t}', startedAgo: 'Kicked off {t} ago', allDone: 'All caught up'
   },
 
-  match: {
+  match: {view_lineup: 'Lineup', view_score: 'Score', view_ratings: 'Ratings', noRatings: 'No ratings for this match yet.', thisWeek: 'This week', result_W: 'Won', result_D: 'Draw', result_L: 'Lost', short_W: 'W', short_D: 'D', short_L: 'L', 
     cancelShort: 'Cancel', notifyTitle: 'Notify the group', notifyAsk: 'Ask who\'s in', notifyAskHint: 'Everyone who hasn\'t answered yet', notifySoon: 'Kick-off soon', notifySoonHint: 'Confirmed players', notifyMessage: 'Send a message', notifyMessageHint: 'Everyone in the match', notifyDetails: 'Email the details', notifyDetailsHint: 'Everyone in the match gets the place, time, map and teams', quickAdd: 'Favourites · tap to add as "in"', notifyPlaceholder: 'Your message…', notifySend: 'Send', notifySent: 'Sent to {n} people', notifyLast: 'Last sent {t} ago', notifyJustSent: 'Sent just now', notifyHow: 'Arrives as a phone notification and an email.', notifyWhatsapp: 'Post in the WhatsApp group', seen: 'Seen', notSeen: 'Not seen', noReplyTitle: 'Not answered yet',
     upcoming: 'Upcoming', past: 'Past', newMatch: 'New match', place: 'Place', mapLink: 'Map link', date: 'Date', time: 'Kick-off', capacity: 'Players', price: 'Price per player',
     create: 'Create match', creating: 'Creating…', created: 'Match created. Everyone has been notified.', none: 'No matches here yet', cancelled: 'Cancelled', completed: 'Full time',
@@ -114,7 +114,7 @@ export const en = {
     scale: { '1': 'Below', '2': 'Below', '3': 'Average', '4': 'Above', '5': 'Above' }, step: '{i} of {n}'
   },
 
-  squad: { addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
+  squad: { asList: 'List', asGrid: 'Grid', addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
 
   me: {
     rising: 'You\'re on the up!', characterHint: 'Your crest shows the medals you have earned.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
@@ -155,7 +155,7 @@ export const en = {
 
   level: { '1': 'Prospect', '2': 'Regular', '3': 'Core', '4': 'Elite', '5': 'Legend' },
   rateHint: { pace: 'Beating people, getting back fast', attack: 'Dangerous runs and shots, not only goals', passing: 'Counts the pass that made the chance, not only the assist', defence: 'Tackles, blocks, tracking back', physical: 'Strength: winning duels, holding people off', goalkeeping: 'Saves and bravery when in goal' },
-  report: { title: 'Rating report', pdf: 'Save as PDF', softened: '{n} vote(s) were far from the others, so they counted for less.', level: 'Level {n}', record: '{m} played · {w} won · {d} drawn · {l} lost', about: 'Newest first. Changes are exact from the day this report arrived; older matches only list what happened. Players never see who rated them.', made: 'Made on {date}.', youSet: 'You set level {n}', levelWhy: 'You locked the player to this level.', resultW: 'Won {score}', resultD: 'Drew {score}', resultL: 'Lost {score}', goals: 'Goals: {n} (shown for context, goals don\'t change ratings)', mvp: 'Voted Player of the Match (doesn\'t change ratings)', earlier: 'Played before changes were recorded.', resultUp: 'The result pushed the rating up by about {n}', resultDown: 'The result pushed the rating down by about {n}', peerNew: 'Teammates ({n}) now average {to} for {skill}', peerUp: 'Teammates ({n}) rate {skill} higher: {from} → {to}', peerDown: 'Teammates ({n}) rate {skill} lower: {from} → {to}', peerNone: 'No change from teammate ratings to show (needs at least 4 raters).', capped: 'Limited to 0.3 for one match.', empty: 'No matches yet.' },
+  report: { sumMatches: 'matches', sumChange: 'rating change', sumSoftened: 'votes softened', title: 'Rating report', pdf: 'Save as PDF', softened: '{n} vote(s) were far from the others, so they counted for less.', level: 'Level {n}', record: '{m} played · {w} won · {d} drawn · {l} lost', about: 'Newest first. Changes are exact from the day this report arrived; older matches only list what happened. Players never see who rated them.', made: 'Made on {date}.', youSet: 'You set level {n}', levelWhy: 'You locked the player to this level.', resultW: 'Won {score}', resultD: 'Drew {score}', resultL: 'Lost {score}', goals: 'Goals: {n} (shown for context, goals don\'t change ratings)', mvp: 'Voted Player of the Match (doesn\'t change ratings)', earlier: 'Played before changes were recorded.', resultUp: 'The result pushed the rating up by about {n}', resultDown: 'The result pushed the rating down by about {n}', peerNew: 'Teammates ({n}) now average {to} for {skill}', peerUp: 'Teammates ({n}) rate {skill} higher: {from} → {to}', peerDown: 'Teammates ({n}) rate {skill} lower: {from} → {to}', peerNone: 'No change from teammate ratings to show (needs at least 4 raters).', capped: 'Limited to 0.3 for one match.', empty: 'No matches yet.' },
 
   prog: { medals: 'medals on your crest', next: 'Closest medals', title: 'My progress', teaser: 'Your medals, streaks and best partner. Only you see it.', private: 'Only you see this page.', streaks: 'Streaks', attendanceStreak: 'Matches in a row', unbeatenStreak: 'Unbeaten in a row', best: 'Best: {n}', season: 'This season', played: 'Played', duo: 'Your best duo', partner: 'Your most frequent team-mate', together: '{n} matches together · won {w}', milestones: 'Levels reached this year', noMilestones: 'Your first matches will show here.', crests: 'Crests you\'ve had' },
   pager: { label: 'Pages', prev: 'Previous page', next: 'Next page', page: 'Page {n}' },

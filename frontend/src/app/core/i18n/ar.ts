@@ -66,7 +66,7 @@ export const ar: Dict = {
   photo: { skills: 'إظهار المهارات', hideSkills: 'إخفاء المهارات', close: 'إغلاق', profile: 'عرض الملف' },
   card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
 
-  auth: {
+  auth: {stepOf: 'خطوة {n} من 3', show: 'إظهار', hide: 'إخفاء', 
     googleAs: 'تم الدخول بجوجل: {email}', setupCode: 'رمز إعداد المنظم', setupCodeHint: 'الرمز ORGANIZER_SETUP_CODE المضبوط على السيرفر. غير مطلوب مع جوجل.',
     welcome: 'أهلاً بعودتك', signIn: 'تسجيل الدخول', signingIn: 'جارٍ الدخول…', email: 'البريد الإلكتروني', password: 'كلمة المرور', forgot: 'نسيت كلمة المرور؟',
     noAccount: 'ليس لديك حساب؟ اطلب رابط الدعوة من المنظم.', join: 'انضم إلى {group}', joinTitle: 'أنشئ لاعبك',
@@ -80,7 +80,7 @@ export const ar: Dict = {
     code: 'الرمز (6 أرقام)', setPassword: 'تعيين كلمة مرور جديدة', resetDone: 'تم تغيير كلمة المرور. سجّل الدخول بها.', backToLogin: 'العودة لتسجيل الدخول'
   },
 
-  home: {
+  home: {now: 'المطلوب الآن', more: 'حاجات تانية ({n})', 
     hello: 'أهلاً {name}', nextMatch: 'الماتش القادم', noMatch: 'لا يوجد ماتش محدد بعد', noMatchHint: 'سينشر المنظم الماتش القادم قريباً.',
     createMatch: 'إنشاء ماتش', in: 'أنا جاي', out: 'مش هقدر', youreIn: 'أنت مشارك ✅', youreOut: 'أنت معتذر',
     waitlist: 'أنت في قائمة الانتظار (#{n})', spots: '{n}/{cap} مؤكد', spotsLeft: 'باقي {n} أماكن', full: 'العدد مكتمل', waiting: '{n} في الانتظار', joinWaitlist: 'قائمة الانتظار', onWaitlist: 'أنت في الانتظار',
@@ -89,7 +89,7 @@ export const ar: Dict = {
     pollOpen: 'تصويت لاعب الأسبوع مفتوح', kickoffIn: 'البداية بعد {t}', startedAgo: 'بدأ منذ {t}', allDone: 'لا يوجد شيء مطلوب'
   },
 
-  match: {
+  match: {view_lineup: 'التشكيلة', view_score: 'النتيجة', view_ratings: 'التقييمات', noRatings: 'لا توجد تقييمات لهذا الماتش بعد.', thisWeek: 'هذا الأسبوع', result_W: 'فوز', result_D: 'تعادل', result_L: 'خسارة', short_W: 'ف', short_D: 'ت', short_L: 'خ', 
     cancelShort: 'إلغاء', notifyTitle: 'أرسل تنبيهاً للمجموعة', notifyAsk: 'اسأل مين جاي', notifyAskHint: 'كل من لم يرد بعد', notifySoon: 'الماتش قرب', notifySoonHint: 'اللاعبين المؤكدين', notifyMessage: 'أرسل رسالة', notifyMessageHint: 'كل من في الماتش', notifyDetails: 'أرسل التفاصيل بالبريد', notifyDetailsHint: 'كل من في الماتش يصله المكان والموعد والخريطة والفرق', quickAdd: 'المفضلون · اضغط للإضافة كـ "جاي"', notifyPlaceholder: 'رسالتك…', notifySend: 'إرسال', notifySent: 'تم الإرسال إلى {n} أشخاص', notifyLast: 'آخر إرسال منذ {t}', notifyJustSent: 'تم الإرسال الآن', notifyHow: 'يصل كإشعار على الهاتف وكبريد إلكتروني.', notifyWhatsapp: 'انشر في جروب الواتساب', seen: 'شاف', notSeen: 'لم يشاهد', noReplyTitle: 'لم يرد بعد',
     upcoming: 'القادمة', past: 'السابقة', newMatch: 'ماتش جديد', place: 'المكان', mapLink: 'رابط الخريطة', date: 'التاريخ', time: 'موعد البداية', capacity: 'عدد اللاعبين', price: 'السعر للفرد',
     create: 'إنشاء الماتش', creating: 'جارٍ الإنشاء…', created: 'تم إنشاء الماتش وإبلاغ الجميع.', none: 'لا توجد ماتشات هنا بعد', cancelled: 'ملغي', completed: 'انتهى',
@@ -116,7 +116,7 @@ export const ar: Dict = {
     scale: { '1': 'أقل', '2': 'أقل', '3': 'متوسط', '4': 'أعلى', '5': 'أعلى' }, step: '{i} من {n}'
   },
 
-  squad: { addNickname: 'أضف لقباً', editNickname: 'غيّر اللقب', removeNickname: 'إزالة', nicknameFor: 'لقبك لـ {name}', nicknameHint: 'أنت فقط ترى ألقابك. البطاقات المشاركة تستخدم الأسماء الحقيقية.', title: 'اللاعبين', search: 'ابحث عن لاعب', all: 'الكل', sortOverall: 'التقييم', sortGoals: 'الأهداف', sortName: 'الاسم', empty: 'لا يوجد لاعبون', recent: 'آخر الماتشات', noRecent: 'لا توجد ماتشات بعد' },
+  squad: { asList: 'قائمة', asGrid: 'شبكة', addNickname: 'أضف لقباً', editNickname: 'غيّر اللقب', removeNickname: 'إزالة', nicknameFor: 'لقبك لـ {name}', nicknameHint: 'أنت فقط ترى ألقابك. البطاقات المشاركة تستخدم الأسماء الحقيقية.', title: 'اللاعبين', search: 'ابحث عن لاعب', all: 'الكل', sortOverall: 'التقييم', sortGoals: 'الأهداف', sortName: 'الاسم', empty: 'لا يوجد لاعبون', recent: 'آخر الماتشات', noRecent: 'لا توجد ماتشات بعد' },
 
   me: {
     rising: 'مستواك في طالع!', characterHint: 'شعارك يعرض الميداليات التي حصلت عليها.', level: 'مستواك', levelHint: 'لا يراه غيرك. يعرض أفضل مستوى وصلت له هذا العام، فأسبوع سيء لن ينزله.', emails: 'البريد الإلكتروني', emailsHint: 'التحديثات المهمة على البريد أيضاً', setPassword: 'أضف كلمة مرور', deleteConfirmEmail: 'اكتب بريدك لحذف حسابك',
@@ -157,7 +157,7 @@ export const ar: Dict = {
 
   level: { '1': 'واعد', '2': 'منتظم', '3': 'ركيزة', '4': 'نخبة', '5': 'أسطورة' },
   rateHint: { pace: 'يتخطى ويرجع بسرعة', attack: 'جري خطير وتسديد، مش بس أهداف', passing: 'تشمل التمريرة اللي صنعت الفرصة، مش بس الأسيست', defence: 'افتكاك، صد، ورجوع للدفاع', physical: 'القوة: يكسب الالتحامات ويفرض نفسه على الخصم', goalkeeping: 'تصديات وشجاعة وهو في المرمى' },
-  report: { title: 'تقرير التقييم', pdf: 'حفظ PDF', softened: 'عدد الأصوات البعيدة عن الباقين: {n}، لذلك كان وزنها أقل.', level: 'المستوى {n}', record: '{m} ماتش · {w} فوز · {d} تعادل · {l} خسارة', about: 'الأحدث أولاً. التغييرات دقيقة من يوم إضافة التقرير؛ الماتشات الأقدم تعرض ما حدث فقط. لا يرى اللاعبون أبداً من قيّمهم.', made: 'أُعد في {date}.', youSet: 'حددت المستوى {n}', levelWhy: 'ثبّت اللاعب على هذا المستوى.', resultW: 'فوز {score}', resultD: 'تعادل {score}', resultL: 'خسارة {score}', goals: 'أهداف: {n} (للعلم فقط، لا تغيّر التقييم)', mvp: 'رجل الماتش (لا يغيّر التقييم)', earlier: 'قبل بدء تسجيل التغييرات.', resultUp: 'النتيجة رفعت التقييم بحوالي {n}', resultDown: 'النتيجة خفضت التقييم بحوالي {n}', peerNew: 'متوسط الزملاء ({n}) في {skill} الآن {to}', peerUp: 'الزملاء ({n}) يقيّمون {skill} أعلى: {from} → {to}', peerDown: 'الزملاء ({n}) يقيّمون {skill} أقل: {from} → {to}', peerNone: 'لا يوجد تغيير من تقييم الزملاء للعرض (يلزم 4 على الأقل).', capped: 'الحد 0.3 للماتش الواحد.', empty: 'لا توجد ماتشات بعد.' },
+  report: { sumMatches: 'ماتشات', sumChange: 'تغير التقييم', sumSoftened: 'أصوات مخففة', title: 'تقرير التقييم', pdf: 'حفظ PDF', softened: 'عدد الأصوات البعيدة عن الباقين: {n}، لذلك كان وزنها أقل.', level: 'المستوى {n}', record: '{m} ماتش · {w} فوز · {d} تعادل · {l} خسارة', about: 'الأحدث أولاً. التغييرات دقيقة من يوم إضافة التقرير؛ الماتشات الأقدم تعرض ما حدث فقط. لا يرى اللاعبون أبداً من قيّمهم.', made: 'أُعد في {date}.', youSet: 'حددت المستوى {n}', levelWhy: 'ثبّت اللاعب على هذا المستوى.', resultW: 'فوز {score}', resultD: 'تعادل {score}', resultL: 'خسارة {score}', goals: 'أهداف: {n} (للعلم فقط، لا تغيّر التقييم)', mvp: 'رجل الماتش (لا يغيّر التقييم)', earlier: 'قبل بدء تسجيل التغييرات.', resultUp: 'النتيجة رفعت التقييم بحوالي {n}', resultDown: 'النتيجة خفضت التقييم بحوالي {n}', peerNew: 'متوسط الزملاء ({n}) في {skill} الآن {to}', peerUp: 'الزملاء ({n}) يقيّمون {skill} أعلى: {from} → {to}', peerDown: 'الزملاء ({n}) يقيّمون {skill} أقل: {from} → {to}', peerNone: 'لا يوجد تغيير من تقييم الزملاء للعرض (يلزم 4 على الأقل).', capped: 'الحد 0.3 للماتش الواحد.', empty: 'لا توجد ماتشات بعد.' },
 
   prog: { medals: 'ميداليات على شعارك', next: 'أقرب ميداليات', title: 'تقدّمي', teaser: 'ميدالياتك وسلاسلك وأفضل زميل. أنت فقط من يراها.', private: 'أنت فقط من يرى هذه الصفحة.', streaks: 'السلاسل', attendanceStreak: 'ماتشات على التوالي', unbeatenStreak: 'بدون خسارة على التوالي', best: 'الأفضل: {n}', season: 'هذا الموسم', played: 'لعبت', duo: 'أفضل ثنائي لك', partner: 'أكثر زميل لعبت معه', together: '{n} ماتشات معاً · فوز {w}', milestones: 'المستويات التي وصلت لها هذا العام', noMilestones: 'ستظهر هنا بعد أول ماتشاتك.', crests: 'الشعارات التي حصلت عليها' },
   pager: { label: 'الصفحات', prev: 'الصفحة السابقة', next: 'الصفحة التالية', page: 'صفحة {n}' },
