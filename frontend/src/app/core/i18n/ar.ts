@@ -89,7 +89,7 @@ export const ar: Dict = {
     pollOpen: 'تصويت لاعب الأسبوع مفتوح', kickoffIn: 'البداية بعد {t}', startedAgo: 'بدأ منذ {t}', allDone: 'لا يوجد شيء مطلوب'
   },
 
-  match: {view_lineup: 'التشكيلة', view_score: 'النتيجة', view_ratings: 'التقييمات', noRatings: 'لا توجد تقييمات لهذا الماتش بعد.', thisWeek: 'هذا الأسبوع', result_W: 'فوز', result_D: 'تعادل', result_L: 'خسارة', 
+  match: {view_lineup: 'التشكيلة', view_score: 'النتيجة', view_ratings: 'التقييمات', noRatings: 'لا توجد تقييمات لهذا الماتش بعد.', result_W: 'فوز', result_D: 'تعادل', result_L: 'خسارة', 
     cancelShort: 'إلغاء', notifyTitle: 'أرسل تنبيهاً للمجموعة', notifyAsk: 'اسأل مين جاي', notifyAskHint: 'كل من لم يرد بعد', notifySoon: 'الماتش قرب', notifySoonHint: 'اللاعبين المؤكدين', notifyMessage: 'أرسل رسالة', notifyMessageHint: 'كل من في الماتش', notifyDetails: 'أرسل التفاصيل بالبريد', notifyDetailsHint: 'كل من في الماتش يصله المكان والموعد والخريطة والفرق', quickAdd: 'المفضلون · اضغط للإضافة كـ "جاي"', notifyPlaceholder: 'رسالتك…', notifySend: 'إرسال', notifySent: 'تم الإرسال إلى {n} أشخاص', notifyLast: 'آخر إرسال منذ {t}', notifyJustSent: 'تم الإرسال الآن', notifyHow: 'يصل كإشعار على الهاتف وكبريد إلكتروني.', notifyWhatsapp: 'انشر في جروب الواتساب', seen: 'شاف', notSeen: 'لم يشاهد', noReplyTitle: 'لم يرد بعد',
     upcoming: 'القادمة', past: 'السابقة', newMatch: 'ماتش جديد', place: 'المكان', mapLink: 'رابط الخريطة', date: 'التاريخ', time: 'موعد البداية', capacity: 'عدد اللاعبين', price: 'السعر للفرد',
     create: 'إنشاء الماتش', creating: 'جارٍ الإنشاء…', created: 'تم إنشاء الماتش وإبلاغ الجميع.', none: 'لا توجد ماتشات هنا بعد', cancelled: 'ملغي', completed: 'انتهى',
