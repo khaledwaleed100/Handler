@@ -260,10 +260,7 @@
                     }
                   </div>
                 }
-                <select class="input" [(ngModel)]="addPick">
-                  <option value="">{{ 'match.setStatus' | t }}…</option>
-                  @for (p of unanswered(); track p._id) { <option [value]="p._id">{{ favorites().has(p._id) ? '★ ' : '' }}{{ p.name }}</option> }
-                </select>
+                <app-choice [options]="addOptions()" [value]="addPick" [title]="'match.addPlayer' | t" [placeholder]="('match.setStatus' | t) + '…'" (picked)="addPick = $event" />
                 <div class="mt-2 grid grid-cols-2 gap-2">
                   <button class="btn btn-sm btn-primary" [disabled]="!addPick || busy()" (click)="addPlayer('in')">{{ (m.rsvp.confirmed.length >= m.capacity ? 'home.joinWaitlist' : 'home.in') | t }}</button>
                   <button class="btn btn-sm btn-danger" [disabled]="!addPick || busy()" (click)="addPlayer('out')">{{ 'home.out' | t }}</button>
@@ -315,17 +312,12 @@
 
           <!-- Check-in -->
           @case ('checkin') {
-            <p class="hint mb-2">{{ (afterMatch() ? 'match.checkinAfterHint' : 'match.checkinHint') | t }}</p>
+            <p class="hint mb-2">{{ 'match.checkinHint' | t }}</p>
             <p class="mb-2 text-sm font-bold">{{ 'match.checkinCount' | t: { a: arrivedCount(), p: m.paid?.length || 0, n: checkinList().length } }}</p>
-            <div class="card checkin" [class.before]="!afterMatch()">
+            <div class="card checkin">
               <div class="checkin-row checkin-head" aria-hidden="true">
                 <span></span><span></span>
-                @if (afterMatch()) {
-                  <small>{{ 'match.colOnTime' | t }}</small><small>{{ 'match.colLate' | t }}</small>
-                } @else {
-                  <small>{{ 'match.colArrived' | t }}</small>
-                }
-                <small>{{ 'match.colNoShow' | t }}</small><small>{{ 'pay.paid' | t }}</small>
+                <small>{{ 'match.colOnTime' | t }}</small><small>{{ 'match.colLate' | t }}</small><small>{{ 'pay.paid' | t }}</small>
               </div>
               @for (id of checkinList(); track id) {
                 @let a = attendanceOf(id);
@@ -335,15 +327,11 @@
                   <div class="min-w-0">
                     <div class="line-clamp-2 break-words text-sm font-bold leading-tight">{{ name(id) }}</div>
                     @if (a?.state === 'late') { <div class="text-[11px] font-bold text-amber-500">{{ 'match.late' | t: { n: a!.minutesLate } }}</div> }
+                    @if (a?.state === 'no_show') { <div class="text-[11px] font-bold text-amber-500">{{ 'match.noShow' | t }}</div> }
                   </div>
                   <!-- Tapping the answer that's on clears it. -->
-                  @if (afterMatch()) {
-                    <button type="button" class="tick ok" [class.on]="a?.state === 'on_time'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'on_time'" [attr.aria-label]="name(id) + ': ' + ('match.onTime' | t)" (click)="checkIn(id, a?.state === 'on_time' ? 'clear' : 'arrived', 0)"><app-icon name="check" [size]="18" /></button>
-                    <button type="button" class="tick late" [class.on]="a?.state === 'late'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'late'" [attr.aria-label]="name(id) + ': ' + ('match.colLate' | t)" (click)="a?.state === 'late' ? checkIn(id, 'clear') : checkInLate(id)"><app-icon name="clock" [size]="18" /></button>
-                  } @else {
-                    <button type="button" class="tick ok" [class.on]="!!a && a.state !== 'no_show'" [disabled]="busy()" [attr.aria-pressed]="!!a && a.state !== 'no_show'" [attr.aria-label]="name(id) + ': ' + ('match.arrived' | t)" (click)="checkIn(id, a && a.state !== 'no_show' ? 'clear' : 'arrived')"><app-icon name="check" [size]="18" /></button>
-                  }
-                  <button type="button" class="tick no" [class.on]="a?.state === 'no_show'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'no_show'" [attr.aria-label]="name(id) + ': ' + ('match.noShow' | t)" (click)="checkIn(id, a?.state === 'no_show' ? 'clear' : 'no_show')"><app-icon name="x" [size]="18" /></button>
+                  <button type="button" class="tick ok" [class.on]="a?.state === 'on_time'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'on_time'" [attr.aria-label]="name(id) + ': ' + ('match.onTime' | t)" (click)="checkIn(id, a?.state === 'on_time' ? 'clear' : 'arrived', a?.state === 'on_time' ? undefined : 0)"><app-icon name="check" [size]="18" /></button>
+                  <button type="button" class="tick late" [class.on]="a?.state === 'late'" [disabled]="busy()" [attr.aria-pressed]="a?.state === 'late'" [attr.aria-label]="name(id) + ': ' + ('match.colLate' | t)" (click)="a?.state === 'late' ? checkIn(id, 'clear') : checkInLate(id)"><app-icon name="clock" [size]="18" /></button>
                   <button type="button" class="tick paid" [class.on]="paid" [disabled]="busy()" [attr.aria-pressed]="paid" [attr.aria-label]="name(id) + ': ' + ('pay.paid' | t)" (click)="setPaid(id, !paid)"><app-icon name="money" [size]="18" /></button>
                 </div>
               }
@@ -412,12 +400,7 @@
               <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : '' }}</span>
             </a>
             @if (editable) {
-              <select class="input !min-h-0 !w-auto !py-1.5 text-sm" [ngModel]="group.key === 'confirmed' || group.key === 'waitlist' ? 'in' : group.key"
-                      (ngModelChange)="setStatus(id, $event)" [attr.aria-label]="'match.setStatus' | t">
-                <option value="in">{{ 'home.in' | t }}</option>
-                <option value="out">{{ 'home.out' | t }}</option>
-                <option value="remove">{{ 'match.remove' | t }}</option>
-              </select>
+              <app-choice class="shrink-0" [small]="true" [options]="statusOptions()" [value]="group.key === 'out' ? 'out' : 'in'" [title]="name(id)" (picked)="setStatus(id, $any($event))" />
             }
           </div>
         }

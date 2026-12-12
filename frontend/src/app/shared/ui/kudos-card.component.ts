@@ -1,61 +1,85 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Api } from '../../core/api.service';
-import { TPipe } from '../../core/i18n/i18n.service';
+import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Kudo, MatchWithPlayers, STICKERS, Sticker } from '../../core/models';
 import { Ui } from '../../core/ui.service';
+import { AvatarComponent } from './avatar.component';
+import { ChoiceService } from './choice.component';
+import { IconComponent } from './icon.component';
 
 const MARK: Record<Sticker, string> = { spirit: '💛', pass: '🎯', worker: '💪', joker: '😄' };
 const LIMIT = 2;
 const OPEN_DAYS = 7;
 
-/** Positive stickers after a match: what everyone got, and (if you played) your own two to give. */
+/**
+ * Positive stickers after a match: what everyone got, and (if you played) your own two to give.
+ * Tap a sticker, pick who it's for; tap it again to take it back.
+ */
 @Component({
   selector: 'app-kudos-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe],
+  imports: [TPipe, AvatarComponent, IconComponent],
   template: `
     @if (canGive() || received().length) {
       <h2 class="section-title">{{ 'kudos.title' | t }}</h2>
-      <div class="card card-pad">
-        @for (r of received(); track r.player) {
-          <div class="flex items-center justify-between gap-2 py-1">
-            <span class="min-w-0 truncate font-semibold">{{ name(r.player) }}</span>
-            <span class="shrink-0 whitespace-nowrap text-sm">
-              @for (s of r.stickers; track s.sticker) { <span class="chip ms-1">{{ mark[s.sticker] }} {{ ('kudos.' + s.sticker) | t }}@if (s.n > 1) { ×{{ s.n }} }</span> }
-            </span>
-          </div>
-        }
-        @if (canGive()) {
-          <p class="hint" [class.mt-3]="received().length">{{ 'kudos.hint' | t }}</p>
-          @for (slot of picks(); track $index; let i = $index) {
-            <div class="mt-2 grid grid-cols-2 gap-2">
-              <select class="input" [attr.aria-label]="'kudos.who' | t" [value]="slot.to" (change)="set(i, 'to', $any($event.target).value)">
-                <option value="">{{ 'kudos.who' | t }}</option>
-                @for (id of others(); track id) { <option [value]="id" [selected]="id === slot.to">{{ name(id) }}</option> }
-              </select>
-              <select class="input" [attr.aria-label]="'kudos.sticker' | t" [value]="slot.sticker" (change)="set(i, 'sticker', $any($event.target).value)">
-                @for (s of stickers; track s) { <option [value]="s" [selected]="s === slot.sticker">{{ mark[s] }} {{ ('kudos.' + s) | t }}</option> }
-              </select>
+
+      @if (received().length) {
+        <div class="card mb-2">
+          @for (r of received(); track r.player) {
+            <div class="row-link !py-2.5" [class.divider]="!$first">
+              <app-avatar [url]="match().players[r.player]?.avatarUrl" [name]="name(r.player)" [size]="2.25" />
+              <span class="min-w-0 flex-1 truncate font-bold">{{ name(r.player) }}</span>
+              <span class="flex shrink-0 gap-1.5">
+                @for (s of r.stickers; track s.sticker) {
+                  <span class="kudo-got" [attr.aria-label]="(('kudos.' + s.sticker) | t) + ' ×' + s.n" role="img">{{ mark[s.sticker] }}@if (s.n > 1) { <b class="num">{{ s.n }}</b> }</span>
+                }
+              </span>
             </div>
           }
-          <button type="button" class="btn btn-soft btn-block mt-3" [disabled]="busy()" (click)="send()">{{ 'kudos.send' | t }}</button>
-        }
-      </div>
+        </div>
+      }
+
+      @if (canGive()) {
+        <div class="card card-pad">
+          <p class="mb-3 text-sm muted">{{ 'kudos.hint' | t }}</p>
+          <div class="grid grid-cols-2 gap-2">
+            @for (s of stickers; track s) {
+              @let to = picks()[s];
+              <button type="button" class="kudo-tile" [class.on]="!!to" [attr.aria-pressed]="!!to" (click)="tap(s)">
+                <span class="kudo-mark" aria-hidden="true">{{ mark[s] }}</span>
+                <span class="kudo-name">{{ ('kudos.' + s) | t }}</span>
+                @if (to) {
+                  <span class="kudo-who">
+                    <app-avatar [url]="match().players[to]?.avatarUrl" [name]="name(to)" [size]="1.4" />
+                    <span class="min-w-0 truncate">{{ firstName(to) }}</span>
+                    <app-icon name="x" [size]="14" />
+                  </span>
+                } @else {
+                  <span class="kudo-pick">{{ 'kudos.who' | t }}</span>
+                }
+              </button>
+            }
+          </div>
+          <button type="button" class="btn btn-primary btn-block mt-3" [disabled]="busy() || !changed_()" (click)="send()">{{ 'kudos.send' | t }}</button>
+        </div>
+      }
     }`
 })
 export class KudosCardComponent {
   private api = inject(Api);
   private ui = inject(Ui);
+  private i18n = inject(I18n);
+  private choices = inject(ChoiceService);
   match = input.required<MatchWithPlayers>();
   me = input('');
   changed = output<MatchWithPlayers>();
   readonly stickers = STICKERS;
   readonly mark = MARK;
   busy = signal(false);
-  picks = signal<{ to: string; sticker: Sticker }[]>([]);
+  /** Which player each sticker is for, as picked here (not sent yet). */
+  picks = signal<Partial<Record<Sticker, string>>>({});
 
   private played = computed(() => [...this.match().teamA, ...this.match().teamB]);
-  others = computed(() => this.played().filter(id => id !== this.me()));
   canGive = computed(() => this.match().status === 'completed' && this.played().includes(this.me())
     && Date.now() - new Date(this.match().kickoff).getTime() < OPEN_DAYS * 86400000);
   received = computed(() => {
@@ -63,23 +87,37 @@ export class KudosCardComponent {
     for (const k of this.match().kudos || []) by.set(k.player, [...(by.get(k.player) || []), k]);
     return [...by].map(([player, stickers]) => ({ player, stickers }));
   });
+  private sent = computed(() => Object.fromEntries((this.match().myKudos || []).map(k => [k.sticker, k.to])) as Partial<Record<Sticker, string>>);
+  /** Something to send: the picks differ from what was sent before. */
+  changed_ = computed(() => STICKERS.some(s => (this.picks()[s] || '') !== (this.sent()[s] || '')));
 
   constructor() {
     effect(() => {
-      const mine = this.match().myKudos || [];
-      untracked(() => this.picks.set(Array.from({ length: LIMIT }, (_, i) => ({ to: mine[i]?.to ?? '', sticker: mine[i]?.sticker ?? STICKERS[i] }))));
+      const sent = this.sent();
+      untracked(() => this.picks.set({ ...sent }));
     });
   }
 
   name = (id: string) => this.match().players[id]?.name ?? '';
-  set(i: number, key: 'to' | 'sticker', value: string) {
-    this.picks.update(list => list.map((p, j) => (j === i ? { ...p, [key]: value } : p)));
+  firstName = (id: string) => this.name(id).split(' ')[0];
+
+  tap(sticker: Sticker) {
+    const picks = this.picks();
+    if (picks[sticker]) { this.picks.set({ ...picks, [sticker]: undefined }); return; }
+    if (Object.values(picks).filter(Boolean).length >= LIMIT) { this.ui.toast(this.i18n.t('kudos.limit'), 'info'); return; }
+    const taken = new Set(Object.values(picks));
+    this.choices.show({
+      title: `${MARK[sticker]} ${this.i18n.t('kudos.' + sticker)}`,
+      options: this.played().filter(id => id !== this.me() && !taken.has(id)).map(id => ({ value: id, label: this.name(id), avatar: this.match().players[id]?.avatarUrl, person: true })),
+      pick: id => this.picks.update(p => ({ ...p, [sticker]: id }))
+    });
   }
 
   async send() {
     this.busy.set(true);
     try {
-      this.changed.emit(await this.api.giveKudos(this.match()._id, this.picks().filter(p => p.to)));
+      const list = STICKERS.filter(s => this.picks()[s]).map(sticker => ({ to: this.picks()[sticker]!, sticker }));
+      this.changed.emit(await this.api.giveKudos(this.match()._id, list));
       this.ui.toast('👏');
     } catch (err) {
       this.ui.error(err);

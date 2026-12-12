@@ -1,3 +1,4 @@
+import { ChoiceComponent } from '../../shared/ui/choice.component';
 import { firstTime } from '../../core/motion';
 import { LineupIntroComponent } from '../../shared/ui/lineup-intro.component';
 import { KudosCardComponent } from '../../shared/ui/kudos-card.component';
@@ -30,7 +31,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [ChoiceComponent, LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -144,6 +145,13 @@ export class MatchPage implements OnInit {
     return this.squad().filter(p => !answered.has(p._id)).sort((a, b) => Number(fav.has(b._id)) - Number(fav.has(a._id)));
   });
   unansweredPages = new Paged(() => this.unanswered());
+  /** Everyone who hasn't answered, regulars first marked with a star. */
+  addOptions = computed(() => this.unanswered().map(p => ({ value: p._id, label: (this.favorites().has(p._id) ? '★ ' : '') + p.name, avatar: p.avatarUrl, person: true })));
+  statusOptions = computed(() => [
+    { value: 'in', label: this.i18n.t('home.in') },
+    { value: 'out', label: this.i18n.t('home.out') },
+    { value: 'remove', label: this.i18n.t('match.remove') }
+  ]);
   favoriteUnanswered = computed(() => this.unanswered().filter(p => this.favorites().has(p._id)));
   /** How many a reminder would reach (not yourself). */
   remindable = computed(() => this.unanswered().filter(p => p._id !== this.me()).length);

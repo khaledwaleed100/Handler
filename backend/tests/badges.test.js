@@ -58,6 +58,11 @@ describe('medals', () => {
         expect(counts.get(id(3))).toMatchObject({ quick: 1 });
         expect(counts.get(id(3)).onTime).toBeUndefined();
     });
+    it('counts each sticker on its own, so getting the same one often earns its badge', () => {
+        expect(counts.get(id(1))).toMatchObject({ kudosSpirit: 1, kudosPass: 1 });
+        expect(counts.get(id(1)).kudosWorker).toBeUndefined();
+        expect([2, 3, 8, 60].map(n => tierFor('kudosSpirit', n))).toEqual([0, 1, 2, 6]);
+    });
     it('counts form from finished rounds: Player of the Match and ratings of 7.0 or more', () => {
         expect(counts.get(id(1))).toMatchObject({ potm: 1, rated7: 1 });
         expect(counts.get(id(3)).rated7).toBeUndefined();

@@ -100,6 +100,29 @@ const ART: Record<BadgeKey, { shield: string; parts: Part[] }> = {
     { d: 'M37 50L47 22Q58 20 56 34L53 45H74Q82 48 77 56Q82 63 74 66Q76 75 68 75Q67 81 59 80H37Z', f: E, s: D, w: 1.5 },
     { d: 'M59 56H74M59 66H72', s: D, w: 2 }
   ] },
+  // One for each sticker, for getting it again and again.
+  kudosSpirit: { shield: '#4c1d95', parts: [
+    { d: 'M50 82C20 62 14 46 22 32C30 20 45 22 50 36C55 22 70 20 78 32C86 46 80 62 50 82Z', f: GOLD, s: D, w: 1.5 },
+    { d: 'M32 36Q36 30 42 33', s: E, w: 4 }
+  ] },
+  kudosPass: { shield: '#4c1d95', parts: [
+    { d: circle(46, 56, 28), f: E },
+    { d: circle(46, 56, 19), f: '#dc2626' },
+    { d: circle(46, 56, 10), f: E },
+    { d: circle(46, 56, 4), f: '#dc2626' },
+    { d: 'M46 56L76 26M68 22L76 26L80 34', s: GOLD, w: 5 }
+  ] },
+  kudosWorker: { shield: '#4c1d95', parts: [
+    { d: 'M32 50H68', s: E, w: 8 },
+    { d: 'M24 32H34V68H24ZM66 32H76V68H66Z', f: GOLD, s: D, w: 1.5 },
+    { d: 'M14 40H22V60H14ZM78 40H86V60H78Z', f: E }
+  ] },
+  kudosJoker: { shield: '#4c1d95', parts: [
+    { d: circle(50, 52, 30), f: GOLD, s: D, w: 1.5 },
+    { d: 'M38 40V46M62 40V46', s: D, w: 6 },
+    { d: 'M32 56Q50 82 68 56Z', f: D },
+    { d: 'M40 68Q50 74 60 68Q50 64 40 68Z', f: '#f87171' }
+  ] },
   quick: { shield: '#4c1d95', parts: [
     { d: 'M47 44L17 37V53L44 58Z', f: E },
     { d: circle(60, 58, 20), f: E },

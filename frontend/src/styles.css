@@ -765,16 +765,14 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 
 /* ── Check-in sheet: a row per player, a column per answer ── */
 .checkin { overflow: hidden; }
-.checkin-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) repeat(4, 2.6rem); align-items: center; gap: .3rem; padding: .45rem .6rem; border-top: 1px solid var(--border); }
-.checkin.before .checkin-row { grid-template-columns: 2rem minmax(0, 1fr) repeat(3, 2.6rem); }
+.checkin-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) repeat(3, 2.75rem); align-items: center; gap: .3rem; padding: .45rem .6rem; border-top: 1px solid var(--border); }
 .checkin-head { border-top: 0; padding-bottom: .15rem; }
 .checkin-head small { text-align: center; font-size: .62rem; font-weight: 700; line-height: 1.15; color: var(--text-muted); }
-.tick { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .8rem; background: var(--bg-sunk); color: var(--text-muted); transition: transform .12s var(--ease-spring), background-color .15s; }
+.tick { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: .8rem; background: var(--bg-sunk); color: var(--text-muted); transition: transform .12s var(--ease-spring), background-color .15s; }
 .tick:active { transform: scale(.9); }
 .tick.on { color: #fff; }
 .tick.ok.on { background: #157f4c; }
 .tick.late.on { background: #9a5b06; }
-.tick.no.on { background: #b4233a; }
 .tick.paid.on { background: #1d4ed8; }
 
 /* ── Moments ── */
@@ -797,6 +795,28 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 @keyframes rbox-rise { to { transform: scale(1.12); } }
 .pcard.deal { animation: deal-in .6s calc(var(--i, 0) * 110ms) var(--ease-spring) both; }
 @keyframes deal-in { from { opacity: 0; transform: translateY(55vh) rotate(-18deg) scale(.45); } }
+
+/* ── The app's own pick-lists ── */
+.choice { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 3rem; padding: 0 .85rem; text-align: start; font-weight: 700; border-radius: .75rem; background: var(--bg-sunk); border: 1px solid var(--border); }
+.choice:disabled { opacity: .5; }
+.choice-small { min-height: 2.5rem; padding: 0 .7rem; font-size: .85rem; }
+.choice-arrow { transform: rotate(90deg); color: var(--text-muted); }
+.choice-backdrop { z-index: 70; }
+.choice-list { display: grid; grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr)); gap: .4rem; }
+.choice-row { display: flex; align-items: center; gap: .7rem; min-height: 3.25rem; padding: .45rem .8rem; text-align: start; font-weight: 700; border-radius: .9rem; background: var(--bg-sunk); border: 2px solid transparent; }
+.choice-row.centred { justify-content: center; text-align: center; font-size: 1.1rem; }
+.choice-row.on { border-color: var(--primary); background: var(--primary-soft); }
+
+/* ── Kudos ── */
+.kudo-tile { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-height: 7.5rem; padding: .8rem .4rem .6rem; text-align: center; border-radius: 1.1rem; background: var(--bg-sunk); border: 2px solid transparent; transition: transform .14s var(--ease-spring), border-color .15s; }
+.kudo-tile:active { transform: scale(.95); }
+.kudo-tile.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--bg-sunk)); }
+.kudo-mark { font-size: 2.1rem; line-height: 1; }
+.kudo-name { font-size: .82rem; font-weight: 800; line-height: 1.2; }
+.kudo-pick { margin-top: auto; font-size: .72rem; font-weight: 700; color: var(--text-muted); }
+.kudo-who { display: inline-flex; align-items: center; gap: .35rem; max-width: 100%; margin-top: auto; padding: .2rem .45rem .2rem .25rem; border-radius: 999px; background: var(--bg-elev); font-size: .75rem; font-weight: 800; }
+.kudo-got { display: inline-flex; align-items: center; gap: .2rem; min-width: 2.25rem; height: 2.25rem; justify-content: center; padding: 0 .4rem; border-radius: 999px; background: var(--bg-sunk); font-size: 1.15rem; }
+.kudo-got b { font-size: .8rem; }
 
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }

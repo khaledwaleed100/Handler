@@ -28,18 +28,25 @@ export const BADGES = {
     onTime: { steps: [5, 15, 30, 50, 75, 100], name: 'On time' },
     duo: { steps: [10, 20, 35, 50, 70, 100], name: 'Dynamic duo' },
     kudos: { steps: [5, 15, 30, 50, 75, 100], name: 'Kudos' },
+    // The same sticker again and again: what team-mates keep noticing about someone.
+    kudosSpirit: { steps: [3, 8, 15, 25, 40, 60], name: 'Great spirit' },
+    kudosPass: { steps: [3, 8, 15, 25, 40, 60], name: 'Best pass' },
+    kudosWorker: { steps: [3, 8, 15, 25, 40, 60], name: 'Hardest worker' },
+    kudosJoker: { steps: [3, 8, 15, 25, 40, 60], name: 'Made us laugh' },
     quick: { steps: [3, 8, 15, 25, 40, 60], name: 'First to say yes' },
     paid: { steps: [5, 15, 30, 50, 75, 100], name: 'Paid on time' },
     potm: { steps: [1, 3, 7, 12, 20, 30], name: 'Player of the Match' },
     rated7: { steps: [3, 8, 15, 25, 40, 60], name: 'Rated 7.0 or more' }
 };
-/** The six parts of the crest. */
+/** Which badge each sticker counts towards. */
+const STICKER_BADGE = { spirit: 'kudosSpirit', pass: 'kudosPass', worker: 'kudosWorker', joker: 'kudosJoker' };
+/** The areas the badges belong to. */
 export const SECTIONS = {
     attacking: ['goals', 'braces', 'hatTrick', 'topScorer'],
     winning: ['wins', 'winRun', 'unbeaten'],
     defending: ['cleanSheet', 'keeperMatches'],
     commitment: ['matches', 'streak', 'fullMonth', 'onTime'],
-    spirit: ['duo', 'kudos', 'quick', 'paid'],
+    spirit: ['duo', 'kudos', 'kudosSpirit', 'kudosPass', 'kudosWorker', 'kudosJoker', 'quick', 'paid'],
     form: ['potm', 'rated7']
 };
 export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Legend'];
@@ -101,7 +108,10 @@ export const countAchievements = (players, matches, now = new Date()) => {
         }
         // Checked in on time by the organizer (or a late mark he took back). Unmarked players don't count.
         for (const a of m.attendance || []) if (a.state === 'on_time' || a.dispute?.state === 'accepted') add(a.player, 'onTime');
-        for (const k of m.kudos || []) add(k.to, 'kudos');
+        for (const k of m.kudos || []) {
+            add(k.to, 'kudos');
+            if (STICKER_BADGE[k.sticker]) add(k.to, STICKER_BADGE[k.sticker]);
+        }
         for (const id of m.paid || []) add(id, 'paid');
         if (m.ratingsFinalized) {
             if (m.mvp) add(m.mvp, 'potm');

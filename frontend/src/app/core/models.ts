@@ -9,7 +9,7 @@ export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 export type Attributes = Record<Attribute, number>;
 export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'streak' | 'unbeaten';
 /** Badges earned for good, in the order they're listed. */
-export const BADGE_KEYS = ['goals', 'braces', 'hatTrick', 'topScorer', 'wins', 'winRun', 'unbeaten', 'cleanSheet', 'keeperMatches', 'matches', 'streak', 'fullMonth', 'onTime', 'duo', 'kudos', 'quick', 'paid', 'potm', 'rated7'] as const;
+export const BADGE_KEYS = ['goals', 'braces', 'hatTrick', 'topScorer', 'wins', 'winRun', 'unbeaten', 'cleanSheet', 'keeperMatches', 'matches', 'streak', 'fullMonth', 'onTime', 'duo', 'kudos', 'kudosSpirit', 'kudosPass', 'kudosWorker', 'kudosJoker', 'quick', 'paid', 'potm', 'rated7'] as const;
 export type BadgeKey = typeof BADGE_KEYS[number];
 /** tier: 1 bronze, 2 silver, 3 gold. n: how many so far. */
 export interface EarnedBadge { key: BadgeKey; tier: number; n: number; next: number | null }
