@@ -31,7 +31,6 @@
         @if (p.rising) { <p class="card card-pad mt-4 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
       }
       @case ('medals') {
-        <app-crest [earned]="p.earned" [size]="5" class="mb-3 !block text-center" />
         <app-badges [earned]="p.medals" mode="all" />
         <p class="hint">{{ 'earned.public' | t }}</p>
       }

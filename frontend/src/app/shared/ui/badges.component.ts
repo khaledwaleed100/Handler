@@ -1,34 +1,31 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { BADGE_KEYS, BadgeKey, EarnedBadge } from '../../core/models';
-import { IconComponent } from './icon.component';
+import { MedalCrestComponent } from './medal-crest.component';
 import { HintService } from './hint-sheet.component';
 
-const ICON: Record<BadgeKey, string> = {
-  goals: 'ball', braces: 'ball', hatTrick: 'ball', topScorer: 'flag', wins: 'trophy', winRun: 'trophy', unbeaten: 'shield',
-  cleanSheet: 'lock', keeperMatches: 'lock', matches: 'calendar', streak: 'flame', fullMonth: 'check', onTime: 'clock',
-  duo: 'users', kudos: 'star', quick: 'clock', paid: 'check', potm: 'star', rated7: 'flame'
-};
-
 /**
- * Medals, the parts of the crest: bronze up to legend. Just the medal and its number;
- * tapping one opens what it is and how it's earned.
+ * Badges as football crests, bronze up to legend; tapping one opens what it is and how it's earned.
  *   chips: the earned ones in a row (profiles)
- *   all:   every medal, the ones not earned yet greyed out (your own page)
+ *   all:   every badge with its name and progress (your own page)
  */
 @Component({
   selector: 'app-badges',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [MedalCrestComponent],
   template: `
     <div [class]="mode() === 'all' ? 'stagger badge-grid' : 'flex flex-wrap gap-2'">
       @for (row of rows(); track row.key) {
-        <button type="button" class="medal-btn" [class.rise]="mode() === 'all'" [class.badge-off]="!row.b?.tier"
-                [attr.aria-label]="name(row.key)" (click)="open(row.key, row.b)">
-          <span [class]="'medal ' + (mode() === 'all' ? 'medal-lg' : 'medal-md') + ' m' + (row.b?.tier || 0)">
-            <app-icon [name]="icon[row.key]" [size]="mode() === 'all' ? 20 : 15" />
+        <button type="button" class="medal-btn" [class.medal-named]="mode() === 'all'" [class.rise]="mode() === 'all'"
+                [attr.aria-label]="name(row.key) + ', ' + tierName(row.b?.tier || 0)" (click)="open(row.key, row.b)">
+          <span class="relative inline-flex">
+            <app-medal-crest [key]="row.key" [tier]="row.b?.tier || 0" [size]="mode() === 'all' ? 5 : 2.9" />
+            @if (row.b?.tier && row.b!.n > 1) { <span class="medal-count num">{{ row.b!.n }}</span> }
           </span>
-          @if (row.b?.tier && row.b!.n > 1) { <span class="medal-count num">{{ row.b!.n }}</span> }
+          @if (mode() === 'all') {
+            <span class="medal-name">{{ name(row.key) }}</span>
+            @if (row.b?.next) { <span class="medal-progress num" dir="ltr">{{ row.b!.n }}/{{ row.b!.next }}</span> }
+          }
         </button>
       }
     </div>`
@@ -39,7 +36,6 @@ export class BadgesComponent {
   earned = input<EarnedBadge[] | undefined>([]);
   mode = input<'chips' | 'all'>('chips');
 
-  readonly icon = ICON;
   rows = computed(() => {
     const mine = new Map((this.earned() || []).map(b => [b.key, b]));
     if (this.mode() === 'chips') return (this.earned() || []).map(b => ({ key: b.key, b: b as EarnedBadge | undefined }));
@@ -49,13 +45,14 @@ export class BadgesComponent {
   });
 
   name = (key: BadgeKey) => this.i18n.t('earned.' + key);
+  tierName = (tier: number) => this.i18n.t(tier ? 'earned.tier' + tier : 'earned.notYet');
 
   open(key: BadgeKey, b: EarnedBadge | undefined) {
     const tier = b?.tier || 0;
     const progress = b?.next ? ` · ${b.n}/${b.next}` : b ? ` · ${b.n}` : '';
     this.hints.show({
-      icon: ICON[key], medal: tier, title: this.name(key),
-      sub: (tier ? this.i18n.t('earned.tier' + tier) : this.i18n.t('earned.notYet')) + progress,
+      crest: key, icon: '', medal: tier, title: this.name(key),
+      sub: this.tierName(tier) + progress,
       label: this.i18n.t('earned.how'), text: this.i18n.t('earned.' + key + 'Hint')
     });
   }

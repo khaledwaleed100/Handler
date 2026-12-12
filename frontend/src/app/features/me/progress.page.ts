@@ -8,18 +8,18 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Progress } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { CrestComponent } from '../../shared/ui/crest.component';
+import { MedalCrestComponent } from '../../shared/ui/medal-crest.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /**
- * My progress, for my eyes only: my crest and the medals closest to their next tier, streaks,
+ * My progress, for my eyes only: my best badges and the ones closest to their next tier, streaks,
  * this season's numbers and my best partner.
  */
 @Component({
   selector: 'app-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RatingBoxComponent, FormChartComponent, RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
+  imports: [RatingBoxComponent, FormChartComponent, RouterLink, TPipe, AvatarComponent, MedalCrestComponent, IconComponent, SkeletonComponent, TiltDirective],
   template: `
     <div class="page">
       <header class="page-head">
@@ -29,7 +29,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
       @if (data(); as p) {
         <div class="hero-card flex items-center gap-4 rise" appTilt>
-          <app-crest [earned]="p.medals" [size]="5" />
+          <div class="flex shrink-0">
+            @for (m of best(p); track m.key) { <app-medal-crest [key]="m.key" [tier]="m.tier" [size]="3.5" /> }
+          </div>
           <div class="min-w-0">
             <div class="display text-4xl">{{ earnedCount(p) }}</div>
             <div class="text-sm opacity-80">{{ 'prog.medals' | t }}</div>
@@ -99,6 +101,7 @@ export class ProgressPage implements OnInit {
   /** The flame grows with the streak: full size at 20 in a row. */
   flame = (n = 0) => 1 + Math.min(n, 20) * 0.045;
   earnedCount = (p: Progress) => p.medals.filter(m => m.tier).length;
+  best = (p: Progress) => p.medals.filter(m => m.tier).sort((a, b) => b.tier - a.tier || b.n - a.n).slice(0, 3);
   /** The three medals nearest their next tier. */
   closest = (p: Progress) => p.medals.filter(m => m.next).sort((a, b) => b.n / b.next! - a.n / a.next!).slice(0, 3);
 

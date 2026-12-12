@@ -169,8 +169,8 @@ export const refreshBadges = async (now = new Date()) => {
     }
     if (ops.length) await Player.bulkWrite(ops);
     for (const { id, fresh } of news) {
-        const title = fresh.length === 1 ? `New medal: ${BADGES[fresh[0]].name} 🏅` : `${fresh.length} new medals 🏅`;
-        notifyPlayers([id], { title, body: 'Tap to see it on your crest.', url: '/me?tab=medals' }).catch(() => {});
+        const title = fresh.length === 1 ? `New badge: ${BADGES[fresh[0]].name} 🏅` : `${fresh.length} new badges 🏅`;
+        notifyPlayers([id], { title, body: 'Tap to see it on your profile.', url: '/me?tab=medals' }).catch(() => {});
     }
     return news.length;
 };

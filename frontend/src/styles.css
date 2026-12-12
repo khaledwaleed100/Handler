@@ -650,7 +650,10 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .medal-count { position: absolute; top: -.1rem; inset-inline-end: -.2rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 999px;
   display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 900; line-height: 1;
   background: var(--text); color: var(--bg-elev); box-shadow: 0 0 0 2px var(--bg-elev); }
-.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr)); gap: .5rem; justify-items: center; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: .9rem .25rem; justify-items: center; }
+.medal-named { border-radius: .9rem; gap: .2rem; justify-content: flex-start; width: 100%; }
+.medal-progress { font-size: .68rem; font-weight: 700; color: var(--text-muted); }
+.medal-name { font-size: .72rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 /* Not earned yet: the contents fade (not the card, which the scroll reveal fades in). */
 .badge-off > * { opacity: .45; }
 .medal.m0 { background: var(--border); color: var(--text-muted); box-shadow: none; }
