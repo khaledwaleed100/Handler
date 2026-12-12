@@ -1,3 +1,4 @@
+import { ME_TILES, MeTilesComponent } from '../../shared/ui/me-tiles.component';
 import { InboxBellComponent } from '../../shared/ui/inbox-bell.component';
 import { BadgesComponent } from '../../shared/ui/badges.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
@@ -26,7 +27,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
+  imports: [MeTilesComponent, InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -43,15 +44,7 @@ export class MePage implements OnInit {
 
   /** Which screen of the profile is open (?tab=...); the tiles are the way in. */
   tabParam = input<string | undefined>(undefined, { alias: 'tab' });
-  readonly tiles = [
-    { key: 'progress', icon: 'flame', label: 'prog.title', colour: '#d9480f' },
-    { key: 'medals', icon: 'trophy', label: 'me.medals', colour: '#a87708' },
-    { key: 'punctuality', icon: 'clock', label: 'me.punctuality', colour: '#2563eb' },
-    { key: 'prefs', icon: 'users', label: 'me.prefsTitle', colour: '#7c3aed' },
-    { key: 'profile', icon: 'user', label: 'me.profile', colour: '#157f4c' },
-    { key: 'settings', icon: 'settings', label: 'me.settings', colour: '#475569' },
-    { key: 'account', icon: 'lock', label: 'me.account', colour: '#b4233a' }
-  ];
+  private readonly tiles = ME_TILES;
   section = computed(() => this.tiles.find(t => t.key === this.tabParam() && t.key !== 'progress')?.key ?? 'hub');
   title = computed(() => this.tiles.find(t => t.key === this.section())?.label ?? 'me.title');
   back() {

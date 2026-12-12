@@ -5,6 +5,7 @@ import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ATTRIBUTES, PublicPlayer } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { HintService } from './hint-sheet.component';
 import { AvatarComponent } from './avatar.component';
@@ -56,7 +57,7 @@ import { IconComponent } from './icon.component';
           <div class="fcard-top">
             <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
             <div class="fcard-pennant" [attr.data-pos]="player().position">
-              <app-rating [value]="player().overall" size="lg" [remember]="collapsible() ? player()._id : null" />
+              <app-rating [value]="player().overall" size="lg" [remember]="own() ? player()._id : null" />
             </div>
           </div>
           <h2 class="fcard-name display">{{ player().name }}</h2>
@@ -105,7 +106,7 @@ import { IconComponent } from './icon.component';
         @if (player().earned?.length || player().badges.length) {
           <!-- Medals, tappable (green ones are streaks still going). -->
           <div class="fcard-row flex-wrap">
-            <app-badges [earned]="player().earned" />
+            <app-badges class="contents" [earned]="player().earned" />
             @for (b of player().badges; track b) {
               <button type="button" class="medal-btn" [attr.aria-label]="('badge.' + b) | t: { n: badgeCount(b) }" (click)="explain(b)">
                 <span class="medal medal-md m-live"><app-icon [name]="badgeIcon[b]" [size]="15" /></span>
@@ -119,6 +120,9 @@ import { IconComponent } from './icon.component';
 })
 export class PlayerCardComponent {
   private hints = inject(HintService);
+  private auth = inject(AuthService);
+  /** Your own card: a rating that went up since you last looked rolls up. */
+  own = computed(() => this.auth.player()?._id === this.player()._id);
   private i18n = inject(I18n);
   player = input.required<PublicPlayer>();
   variant = input<'row' | 'full'>('row');

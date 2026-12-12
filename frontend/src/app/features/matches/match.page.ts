@@ -29,6 +29,10 @@ import { MvpCardComponent } from '../../shared/ui/mvp-card.component';
 
 type Tab = 'players' | 'teams' | 'checkin' | 'result';
 
+const readPlayersGrid = () => {
+  try { return localStorage.getItem('match:grid') === '1'; } catch { return false; }
+};
+
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +67,19 @@ export class MatchPage implements OnInit {
   }
   /** The line-up walk-out, while it plays. */
   intro = signal(false);
+  /** Who walks out: the two teams, or everyone who's in while there are none. */
+  walkout = computed(() => {
+    const m = this.match();
+    if (!m || m.status === 'cancelled') return null;
+    if (m.teamA.length && m.teamB.length) return { a: m.teamA, b: m.teamB };
+    return m.rsvp.confirmed.length ? { a: m.rsvp.confirmed, b: [] as string[] } : null;
+  });
+  /** The players coming, as a list or as small cards. */
+  playersGrid = signal(readPlayersGrid());
+  togglePlayersGrid() {
+    this.playersGrid.set(!this.playersGrid());
+    try { localStorage.setItem('match:grid', this.playersGrid() ? '1' : ''); } catch { /* storage blocked */ }
+  }
   /** Plays by itself the first time this phone opens a coming match with its teams out. */
   private welcome(m: MatchWithPlayers) {
     if (m.status === 'completed' && firstTime('fulltime:' + m._id)) this.fullTime.set(true);

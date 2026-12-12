@@ -5,25 +5,27 @@ import { SheetDirective } from '../../core/popup.service';
 import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
 import { MedalCrestComponent } from './medal-crest.component';
+import { PitchComponent } from './pitch.component';
 import { RatingBoxComponent } from './rating-box.component';
 
 type Side = 'a' | 'b';
 type Step = { kind: 'team'; side: Side } | { kind: 'player'; side: Side; id: string; n: number; of: number } | { kind: 'versus' };
 
-/** How long each moment stays before the next one, in milliseconds. */
-const LASTS = { team: 1300, player: 1500, versus: 3000 };
+/** How long each moment stays before the next one, in milliseconds. The last screen waits for a tap. */
+const LASTS = { team: 1300, player: 1500 };
 /** Back to front, the way line-ups are read out. */
 const ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 
 /**
  * The walk-out before a match: each side is announced, then its players appear one by one
- * (photo, name, position, rating, best badge), and both sides face each other at the end.
+ * (photo, name, position, rating, best badge), and both sides line up on the pitch at the end.
+ * With no second team yet, everyone who's in walks out as one squad.
  * A tap moves on; the X, Esc and the phone's Back button skip it.
  */
 @Component({
   selector: 'app-lineup-intro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent, MedalCrestComponent, RatingBoxComponent],
+  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent, MedalCrestComponent, RatingBoxComponent, PitchComponent],
   template: `
     <div class="lineup" [class.side-b]="side() === 'b'" [class.versus]="step().kind === 'versus'" role="dialog" aria-modal="true"
          [attr.aria-label]="'lineup.title' | t" appSheet (dismiss)="done.emit()" (click)="next()">
@@ -45,7 +47,7 @@ const ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
               <p class="lineup-count num" dir="ltr">{{ $any(s).n }}<small>/{{ $any(s).of }}</small></p>
               <div class="lineup-face"><app-avatar [url]="p?.avatarUrl" [name]="p?.name || '?'" [size]="10" /></div>
               <h2 class="lineup-name display">{{ p?.name }}</h2>
-              <p class="lineup-role">{{ ('pos.' + (p?.position || 'MID')) | t }} · {{ name($any(s).side) }}</p>
+              <p class="lineup-role">{{ ('pos.' + (p?.position || 'MID')) | t }}@if (teams()) { · {{ name($any(s).side) }} }</p>
               <div class="lineup-extras">
                 <app-rating [value]="p?.overall" size="lg" />
                 @if (p?.earned?.[0]; as best) { <app-medal-crest [key]="best.key" [tier]="best.tier" [size]="4" /> }
@@ -53,26 +55,30 @@ const ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
             </div>
           }
           @case ('versus') {
-            <div class="lineup-stage lineup-versus">
-              @for (side of sides; track side; let first = $first) {
-                <div class="lineup-column" [class.from-end]="!first">
-                  <h3 class="display" [style.color]="side === 'a' ? '#ff9db0' : '#a9c8ff'">{{ name(side) }}</h3>
-                  @for (id of ordered(side); track id; let i = $index) {
+            @if (teams()) {
+              <!-- The match page's own pitch; a tap anywhere closes, so the cards don't open here. -->
+              <div class="lineup-pitch dark">
+                <app-pitch [teamA]="teamA()" [teamB]="teamB()" [players]="players()" [showStrength]="true" [dealing]="true" />
+              </div>
+            } @else {
+              <div class="lineup-stage">
+                <div class="lineup-column">
+                  <h3 class="display">{{ 'lineup.everyone' | t }}</h3>
+                  @for (id of ordered('a'); track id; let i = $index) {
                     <span class="lineup-mini" [style.--i]="i">
                       <app-avatar [url]="players()[id]?.avatarUrl" [name]="players()[id]?.name || '?'" [size]="2.1" />
                       <b>{{ firstName(id) }}</b>
                     </span>
                   }
                 </div>
-                @if (first) { <span class="lineup-vs display">{{ 'match.vs' | t }}</span> }
-              }
-            </div>
+              </div>
+            }
           }
         }
       }
 
       <div class="lineup-progress" aria-hidden="true"><i [style.width.%]="((index() + 1) / steps().length) * 100"></i></div>
-      <p class="lineup-hint">{{ 'lineup.tap' | t }}</p>
+      <p class="lineup-hint">{{ (step().kind === 'versus' ? 'lineup.tapClose' : 'lineup.tap') | t }}</p>
     </div>`
 })
 export class LineupIntroComponent implements OnInit {
@@ -83,13 +89,15 @@ export class LineupIntroComponent implements OnInit {
   place = input('');
   done = output<void>();
 
-  readonly sides: Side[] = ['a', 'b'];
+  /** Two teams to announce, or just the players who are in. */
+  teams = computed(() => this.teamB().length > 0);
+  sides = computed<Side[]>(() => (this.teams() ? ['a', 'b'] : ['a']));
   index = signal(0);
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   steps = computed<Step[]>(() => {
     const list: Step[] = [];
-    for (const side of this.sides) {
+    for (const side of this.sides()) {
       const ids = this.ordered(side);
       list.push({ kind: 'team', side });
       ids.forEach((id, i) => list.push({ kind: 'player', side, id, n: i + 1, of: ids.length }));
@@ -113,7 +121,7 @@ export class LineupIntroComponent implements OnInit {
     const rank = (id: string) => ORDER.indexOf(this.players()[id]?.position ?? 'MID');
     return [...(side === 'a' ? this.teamA() : this.teamB())].sort((x, y) => rank(x) - rank(y));
   }
-  name = (side: Side) => this.i18n.t(side === 'a' ? 'match.teamA' : 'match.teamB');
+  name = (side: Side) => this.i18n.t(!this.teams() ? 'lineup.everyone' : side === 'a' ? 'match.teamA' : 'match.teamB');
   firstName = (id: string) => (this.players()[id]?.name ?? '?').split(' ')[0];
 
   next() {
@@ -124,7 +132,8 @@ export class LineupIntroComponent implements OnInit {
 
   private wait() {
     this.stop();
-    this.timer = setTimeout(() => this.next(), LASTS[this.step().kind]);
+    const kind = this.step().kind;
+    if (kind !== 'versus') this.timer = setTimeout(() => this.next(), LASTS[kind]);
   }
 
   private stop() {

@@ -119,7 +119,7 @@ interface Slot { id: string; side: Side }
               @else { <span class="text-[11px] font-black text-white/80">{{ initials(p?.name) }}</span> }
             </span>
           </div>
-          <div class="pcard-name">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</div>
+          <div class="pcard-name"><span class="min-w-0 truncate">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</span></div>
       </button>
       <!-- The MVP crown sits above the card (inside it, the card cut it off over the photo). -->
       @if (mvp() === id) { <span class="pcard-crown" role="img" aria-label="Player of the Match"><app-icon name="trophy" [size]="16" /></span> }

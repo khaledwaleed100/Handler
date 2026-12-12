@@ -44,14 +44,17 @@ const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'
         @for (s of sorts(); track s.key) {
           <button class="chip" [class.chip-primary]="order() === s.key" (click)="sort.set(s.key)">{{ s.label | t }}</button>
         }
-        <button type="button" class="chip ms-auto" [attr.aria-pressed]="grid()" (click)="toggleGrid()">{{ (grid() ? 'squad.asList' : 'squad.asGrid') | t }}</button>
+        <!-- Shows the view you'd switch to. -->
+        <button type="button" class="chip ms-auto" (click)="toggleGrid()" [attr.aria-label]="(grid() ? 'squad.asList' : 'squad.asGrid') | t" [title]="(grid() ? 'squad.asList' : 'squad.asGrid') | t">
+          <app-icon [name]="grid() ? 'list' : 'grid'" [size]="18" />
+        </button>
       </div>
 
       @if (loading() && !players().length) {
         <app-skeleton kind="rows" [count]="6" />
       } @else if (grid()) {
         <div class="stagger grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          @for (p of pager.items(); track p._id) {
+          @for (p of gridPager.items(); track p._id) {
             <a [routerLink]="['/squad', p._id]" class="card flex flex-col items-center gap-1 p-2 text-center">
               <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="3.25" />
               <span class="line-clamp-2 break-words text-xs font-bold leading-tight">{{ p.name }}</span>
@@ -61,7 +64,7 @@ const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'
             <p class="col-span-full py-6 text-center muted">{{ 'squad.empty' | t }}</p>
           }
         </div>
-        <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
+        <app-pager [page]="gridPager.page()" [pages]="gridPager.pages()" (go)="gridPager.go($event)" />
       } @else {
         <div class="stagger card px-4">
           @for (p of pager.items(); track p._id) {
@@ -111,6 +114,8 @@ export class SquadPage implements OnInit {
   });
 
   pager = new Paged(() => this.shown());
+  /** The grid's cards are small: 30 keeps a whole squad on one page, in full rows at 3 and 6 across. */
+  gridPager = new Paged(() => this.shown(), 30);
 
   readonly reload = () => this.load();
 

@@ -124,11 +124,13 @@
     }
 
     <!-- ── The walk-out: again, whenever you like ── -->
-    @if (m.teamsPublished && m.teamA.length && m.teamB.length && m.status !== 'cancelled' && show('lineup')) {
-      <button type="button" class="btn btn-soft btn-block mt-3" (click)="intro.set(true)"><app-icon name="users" [size]="18" /> {{ 'lineup.watch' | t }}</button>
-    }
-    @if (intro()) {
-      <app-lineup-intro [teamA]="m.teamA" [teamB]="m.teamB" [players]="players()" [place]="m.place" (done)="intro.set(false)" />
+    @if (walkout(); as w) {
+      @if (show('lineup')) {
+        <button type="button" class="btn btn-soft btn-block mt-3" (click)="intro.set(true)"><app-icon name="users" [size]="18" /> {{ 'lineup.watch' | t }}</button>
+      }
+      @if (intro()) {
+        <app-lineup-intro [teamA]="w.a" [teamB]="w.b" [players]="players()" [place]="m.place" (done)="intro.set(false)" />
+      }
     }
 
     <!-- ── Organizer: links for the group chat ── -->
@@ -391,6 +393,14 @@
 
 <!-- Reply lists: confirmed / waitlist / out -->
 <ng-template #rsvpLists let-m="m" let-editable="editable">
+  @if (m.rsvp.confirmed.length + m.rsvp.waitlist.length + m.rsvp.out.length) {
+    <!-- Shows the view you'd switch to. -->
+    <div class="mt-3 flex justify-end">
+      <button type="button" class="chip" (click)="togglePlayersGrid()" [attr.aria-label]="(playersGrid() ? 'squad.asList' : 'squad.asGrid') | t" [title]="(playersGrid() ? 'squad.asList' : 'squad.asGrid') | t">
+        <app-icon [name]="playersGrid() ? 'list' : 'grid'" [size]="18" />
+      </button>
+    </div>
+  }
   @for (group of [
     { key: 'confirmed', ids: m.rsvp.confirmed, label: 'match.confirmed' },
     { key: 'waitlist', ids: m.rsvp.waitlist, label: 'match.waitlist' },
@@ -398,6 +408,22 @@
   ]; track group.key) {
     @if (group.ids.length) {
       <div class="section-title">{{ group.label | t }} · {{ group.ids.length }}</div>
+      @if (playersGrid()) {
+        <div class="players-grid grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          @for (id of group.ids; track id; let i = $index) {
+            <div class="card flex min-w-0 flex-col items-center gap-1 p-2 text-center">
+              <a class="flex w-full flex-col items-center gap-1" [routerLink]="['/squad', id]">
+                <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="3.25" />
+                <span class="line-clamp-2 break-words text-xs font-bold leading-tight">@if (group.key === 'waitlist') { <span class="muted">{{ i + 1 }}.</span> } {{ name(id) }} @if (id === me()) { 👤 }</span>
+                <span class="text-[11px] muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : '' }}</span>
+              </a>
+              @if (editable) {
+                <app-choice class="mt-auto w-full" [small]="true" [options]="statusOptions()" [value]="group.key === 'out' ? 'out' : 'in'" [title]="name(id)" (picked)="setStatus(id, $any($event))" />
+              }
+            </div>
+          }
+        </div>
+      } @else {
       <div class="card">
         @for (id of group.ids; track id; let i = $index) {
           <div class="row-link !py-2">
@@ -413,6 +439,7 @@
           </div>
         }
       </div>
+      }
     }
   }
 </ng-template>
