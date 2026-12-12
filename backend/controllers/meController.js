@@ -104,7 +104,12 @@ export const changePassword = async (req, res) => {
     // People who joined with Google can add a password without a current one.
     if (user.hasPassword && !(await user.matchPassword(req.body?.currentPassword))) throw httpError(400, 'Current password is wrong');
     await user.setPassword(v.password(req.body?.newPassword));
+    // Every session ends, this one included: whoever had the old password (or a copied cookie) is out.
+    user.refreshTokenHashes = [];
+    user.refreshHistory = [];
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
+    res.clearCookie('refreshToken', { path: '/api/auth' });
     res.json({ ok: true });
 };
 
@@ -220,8 +225,10 @@ export const addPushSubscription = async (req, res) => {
         p256dh: v.str(sub?.keys?.p256dh, { min: 10, max: 200, field: 'key', required: true }),
         auth: v.str(sub?.keys?.auth, { min: 10, max: 100, field: 'key', required: true })
     };
-    // One phone belongs to whoever is signed in on it now: drop it from anyone else first.
-    await User.updateMany({}, { $pull: { pushSubscriptions: { endpoint } } });
+    // One phone belongs to whoever is signed in on it now: drop it from anyone else first. Only the phone
+    // itself knows its keys, so knowing the address alone can't take someone's notifications away.
+    await User.updateMany({ _id: { $ne: req.user._id } }, { $pull: { pushSubscriptions: { endpoint, 'keys.auth': keys.auth, 'keys.p256dh': keys.p256dh } } });
+    await User.updateOne({ _id: req.user._id }, { $pull: { pushSubscriptions: { endpoint } } });
     await User.updateOne({ _id: req.user._id }, { $push: { pushSubscriptions: { $each: [{ endpoint, keys }], $slice: -5 } } });
     res.json({ ok: true });
 };

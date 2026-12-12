@@ -227,8 +227,9 @@ export class MePage implements OnInit {
     if (!next) return;
     try {
       await this.api.changePassword(current as string, next as string);
-      await this.auth.reloadMe();
-      this.ui.toast(this.i18n.t('app.saved'));
+      // Every device is signed out, this one too.
+      await this.logout().catch(() => this.auth.logout());
+      this.ui.toast(this.i18n.t('me.passwordChanged'), 'ok', 6000);
     } catch (err) {
       this.ui.error(err);
     }

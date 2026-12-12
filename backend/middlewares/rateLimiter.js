@@ -36,6 +36,18 @@ export const authLimiter = rateLimit({
     message: json('Too many attempts. Try again in 15 minutes.')
 });
 
+// Changing the password or deleting the account asks for the current password: limit guessing, per person.
+export const passwordLimiter = rateLimit({
+    ...base,
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    keyGenerator: personKey,
+    message: json('Too many attempts. Try again later.')
+});
+
+// The health check needs no sign-in: enough for any uptime monitor, not enough to hammer.
+export const healthLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 30, message: json('Too many requests.') });
+
 // Password reset codes and invite-code checks: strict, to stop guessing.
 export const strictLimiter = rateLimit({
     ...base,

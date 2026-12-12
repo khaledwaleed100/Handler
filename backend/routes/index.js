@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
-import { authLimiter, strictLimiter } from '../middlewares/rateLimiter.js';
+import { authLimiter, strictLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
 import * as me from '../controllers/meController.js';
 import * as matches from '../controllers/matchController.js';
@@ -54,9 +54,9 @@ router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
-router.delete('/me', me.deleteMe);
+router.delete('/me', passwordLimiter, me.deleteMe);
 router.put('/me/ratings-visibility', me.setRatingVisibility);
-router.put('/me/password', me.changePassword);
+router.put('/me/password', passwordLimiter, me.changePassword);
 router.put('/me/aliases/:playerId', me.setAlias);
 router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);
 router.get('/me/preferences', me.getPreferences);

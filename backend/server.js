@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cookieParser from 'cookie-parser';
 import connectDB from './config/db.js';
-import { apiLimiter } from './middlewares/rateLimiter.js';
+import { apiLimiter, healthLimiter } from './middlewares/rateLimiter.js';
 import { sanitizeBody } from './middlewares/sanitize.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
@@ -83,7 +83,7 @@ app.use(cookieParser());
 app.use(sanitizeBody);
 
 // Also the heartbeat for reminders and weekly matches: an uptime monitor hitting this keeps them on time.
-app.get('/health', (req, res) => {
+app.get('/health', healthLimiter, (req, res) => {
     runDueJobs();
     res.json({ status: 'ok', uptime: Math.round(process.uptime()) });
 });

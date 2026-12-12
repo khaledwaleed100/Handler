@@ -401,7 +401,9 @@ export const getRatingTask = async (req, res) => {
 // @route POST /api/matches/:id/ratings  { ratings: [{ratee, scores | levels, playAgain}] }
 export const submitRatings = async (req, res) => {
     const match = await loadMatch(req.params.id);
-    if (match.status !== 'completed' || match.ratingsFinalized) throw httpError(400, 'Rating for this match is closed');
+    // The window can end a few minutes before the round is finalized: closed means closed.
+    const over = match.ratingsClosesAt && match.ratingsClosesAt <= new Date();
+    if (match.status !== 'completed' || match.ratingsFinalized || over) throw httpError(400, 'Rating for this match is closed');
     const me = String(req.player?._id);
     const task = match.ratingAssignments.find(a => String(a.rater) === me);
     if (!task) throw httpError(403, 'You have nothing to rate for this match');

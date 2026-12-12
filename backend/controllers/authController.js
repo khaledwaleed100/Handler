@@ -23,7 +23,7 @@ const safeEqual = (a, b) => {
     return x.length === y.length && timingSafeEqual(x, y);
 };
 
-const signAccess = (user) => jwt.sign({ id: String(user._id) }, process.env.JWT_SECRET, { expiresIn: ACCESS_TTL, algorithm: 'HS256' });
+const signAccess = (user) => jwt.sign({ id: String(user._id), v: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: ACCESS_TTL, algorithm: 'HS256' });
 // jti makes every refresh token unique, even two issued to the same person in the same second.
 const signRefresh = (user) => jwt.sign({ id: String(user._id), jti: randomUUID() }, process.env.REFRESH_TOKEN_SECRET, { expiresIn: `${REFRESH_TTL_DAYS}d`, algorithm: 'HS256' });
 
@@ -265,6 +265,7 @@ export const resetPassword = async (req, res) => {
     user.resetAttempts = 0;
     user.emailVerified = true; // they received the code, so the email is theirs
     user.refreshTokenHashes = []; // sign out everywhere
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
     res.json({ ok: true });
 };

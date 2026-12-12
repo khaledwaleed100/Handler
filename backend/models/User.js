@@ -19,6 +19,8 @@ const pushSubscriptionSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
     name: { type: String, required: true, trim: true, maxlength: 40 },
+    // Goes up when the password changes: access tokens made before then stop working at once.
+    tokenVersion: { type: Number, default: 0 },
     // Empty for people who only sign in with Google.
     passwordHash: { type: String, select: false },
     googleId: { type: String, unique: true, sparse: true, select: false },
