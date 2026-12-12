@@ -286,7 +286,7 @@
                 </div>
               }
               <div class="mt-4">
-                <app-pitch [teamA]="draftA()" [teamB]="draftB()" [bench]="bench()" [players]="players()" [editable]="true" [showStrength]="true"
+                <app-pitch [teamA]="draftA()" [teamB]="draftB()" [matchId]="m._id" [bench]="bench()" [players]="players()" [editable]="true" [showStrength]="true"
                            (changed)="onPitchChange($event)" />
               </div>
               <div class="mt-3 flex items-center justify-center">

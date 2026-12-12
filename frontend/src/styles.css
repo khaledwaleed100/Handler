@@ -824,6 +824,10 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
   background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .25);
 }
 .photo-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.photo-actions { display: grid; gap: .4rem; width: 100%; }
+.photo-actions .btn { width: 100%; min-height: 2.75rem; }
+/* With actions on it, the photo gives up room so the buttons need no scrolling. */
+.photo-card.has-actions .photo-frame { width: min(55%, 24dvh); }
 .photo-toggle { background: rgba(255, 255, 255, .14); color: #f2ecdc; font-weight: 800; }
 .photo-frame {
   position: relative; display: flex; align-items: center; justify-content: center; width: min(100%, 45dvh); aspect-ratio: 1;

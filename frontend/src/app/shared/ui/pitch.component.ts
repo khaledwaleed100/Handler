@@ -7,7 +7,7 @@ import { Position, PublicPlayer } from '../../core/models';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
-import { PhotoViewerService } from './photo-viewer.service';
+import { PhotoAction, PhotoViewerService } from './photo-viewer.service';
 
 type Side = 'A' | 'B' | 'bench';
 interface Slot { id: string; side: Side }
@@ -87,16 +87,10 @@ interface Slot { id: string; side: Side }
     <!-- Edit tools -->
     @if (editable()) {
       @if (selected(); as sel) {
-        <div class="mt-3 flex flex-wrap items-center gap-2 rise">
-          <span class="text-sm font-bold">{{ nameOf(sel.id) }}</span>
-          @if (sel.side !== 'bench') {
-            <button class="btn btn-sm btn-ghost" (click)="moveAcross(sel)">⇄ {{ (sel.side === 'A' ? 'match.teamB' : 'match.teamA') | t }}</button>
-            <button class="btn btn-sm btn-ghost" (click)="toBench(sel)">{{ 'match.bench' | t }}</button>
-          } @else {
-            <button class="btn btn-sm btn-ghost" (click)="fromBench(sel, 'A')">+ {{ 'match.teamA' | t }}</button>
-            <button class="btn btn-sm btn-ghost" (click)="fromBench(sel, 'B')">+ {{ 'match.teamB' | t }}</button>
-          }
-          <button class="btn btn-sm btn-ghost ms-auto" (click)="selected.set(null)">{{ 'app.cancel' | t }}</button>
+        <!-- Swapping: the next tap picks who to swap with. -->
+        <div class="mt-3 flex items-center gap-3 rise" role="status">
+          <span class="min-w-0 flex-1 text-sm font-bold">{{ 'match.swapWho' | t: { name: nameOf(sel.id) } }}</span>
+          <button class="btn btn-sm btn-ghost" (click)="selected.set(null)">{{ 'app.cancel' | t }}</button>
         </div>
       } @else {
         <p class="hint text-center">{{ 'match.tapToSwap' | t }}</p>
@@ -151,7 +145,6 @@ export class PitchComponent {
   showStrength = input(false);
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
-  /** Names sent with the match; without them (the organizer's draft) they're worked out here. */
   /** The match, so both sides get their names for it. */
   matchId = input<string | null>(null);
   sideName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.matchId(), which);
@@ -208,19 +201,37 @@ export class PitchComponent {
     return !!sel && sel.side !== side;
   };
 
-  /** A tap opens the player's card. While the organizer arranges teams, it picks players to swap instead. */
+  /**
+   * A tap opens the player's card. In the team editor the card also offers to swap or move them;
+   * after "swap", the next tap picks the other player.
+   */
   tap(id: string, side: Side, event: Event) {
-    if (!this.editable()) {
-      const p = this.players()[id];
-      if (!p || this.sharing()) return;
-      const card = event.currentTarget as HTMLElement;
-      this.viewer.show({ url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card });
+    const sel = this.selected();
+    if (this.editable() && sel) {
+      if (sel.id === id) this.selected.set(null);
+      else this.swap(sel, { id, side });
       return;
     }
-    const sel = this.selected();
-    if (!sel) { this.selected.set({ id, side }); this.ui.haptic(8); return; }
-    if (sel.id === id) { this.selected.set(null); return; }
-    this.swap(sel, { id, side });
+    const p = this.players()[id];
+    if (!p || this.sharing()) return;
+    const card = event.currentTarget as HTMLElement;
+    this.viewer.show({
+      url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card,
+      actions: this.editable() ? this.actionsFor({ id, side }) : undefined
+    });
+  }
+
+  private actionsFor(slot: Slot): PhotoAction[] {
+    const t = (key: string, params?: Record<string, string>) => this.i18n.t('match.' + key, params);
+    const swap: PhotoAction = { label: t('swap'), primary: true, run: () => { this.selected.set(slot); this.ui.haptic(8); } };
+    if (slot.side === 'bench') {
+      return [swap, ...(['A', 'B'] as const).map(side => ({ label: t('addTo', { team: this.sideName(side === 'A' ? 'a' : 'b') }), run: () => this.fromBench(slot, side) }))];
+    }
+    return [
+      swap,
+      { label: t('moveTo', { team: this.sideName(slot.side === 'A' ? 'b' : 'a') }), run: () => this.moveAcross(slot) },
+      { label: t('takeOut'), run: () => this.toBench(slot) }
+    ];
   }
 
   private emit(a: string[], b: string[]) {

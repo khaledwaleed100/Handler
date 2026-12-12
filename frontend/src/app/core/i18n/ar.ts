@@ -98,7 +98,7 @@ export const ar: Dict = {
     setStatus: 'حدد رد لاعب', addPlayer: 'أضف لاعباً', remove: 'إزالة',
     makeTeams: 'قسّم الفرق', remake: 'اقترح من جديد', option: 'اقتراح {n}', balance: 'التوازن {n}%', prefs: 'تحقق {met} من {total} رغبات', noPrefs: 'لا توجد رغبات',
     publish: 'انشر الفرق', published: 'الفرق منشورة', unpublished: 'مسودة، أنت فقط تراها', saveDraft: 'احفظ كمسودة', shareTeams: 'شارك الفرق', teamsHidden: 'لم تُنشر الفرق بعد',
-    tapToSwap: 'اضغط على لاعب ثم على آخر لتبديلهما', bench: 'خارج الفرق', needConfirmed: 'يلزم لاعبان مؤكدان على الأقل',
+    swap: 'بدّل مع لاعب آخر', swapWho: 'اضغط على من تريد تبديله مع {name}', moveTo: 'انقله إلى {team}', addTo: 'أضفه إلى {team}', takeOut: 'أخرجه من الفريق', tapToSwap: 'اضغط على اللاعب لفتح بطاقته أو تبديله أو نقله', bench: 'خارج الفرق', needConfirmed: 'يلزم لاعبان مؤكدان على الأقل',
     teamA: 'الفريق أ', teamB: 'الفريق ب', strength: 'متوسط {n}',
     arrived: 'وصل', noShow: 'لم يحضر', late: 'متأخر {n} دقيقة', onTime: 'في الموعد', undo: 'تراجع', checkinHint: 'اضغط "وصل" عند وصول كل لاعب. الوقت يُسجّل تلقائياً.',
     score: 'النتيجة', scorers: 'الأهداف', saveResult: 'احفظ النتيجة', resultSaved: 'تم حفظ النتيجة وبدأت جولة التقييم.', editResult: 'عدّل النتيجة',

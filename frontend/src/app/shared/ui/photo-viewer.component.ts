@@ -8,7 +8,7 @@ import { SheetDirective } from '../../core/popup.service';
 import { TPipe } from '../../core/i18n/i18n.service';
 import { avatarColor, initialsOf } from './avatar.component';
 import { BadgesComponent } from './badges.component';
-import { PhotoView, PhotoViewerService } from './photo-viewer.service';
+import { PhotoAction, PhotoView, PhotoViewerService } from './photo-viewer.service';
 
 /**
  * A player's card: the photo grows out of the spot that was tapped (a profile photo, or a player on
@@ -23,12 +23,19 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
     @if (viewer.shown(); as v) {
       <div class="photo-backdrop" [class.closing]="viewer.closing()" appSheet (dismiss)="viewer.close()" (click)="viewer.close()">
         <button type="button" class="photo-close" [attr.aria-label]="'app.close' | t" (click)="viewer.close()"><app-icon name="x" [size]="22" /></button>
-        <div class="photo-card" role="dialog" aria-modal="true" [attr.aria-label]="v.name" (click)="$event.stopPropagation()">
+        <div class="photo-card" [class.has-actions]="v.actions?.length" role="dialog" aria-modal="true" [attr.aria-label]="v.name" (click)="$event.stopPropagation()">
           <div class="photo-frame" [class.closing]="viewer.closing()" [style.background]="v.url ? '#0d1117' : color(v.name)">
             @if (v.url) { <img [src]="v.url" [alt]="v.name" decoding="async" /> } @else { <span class="photo-initials">{{ initials(v.name) }}</span> }
           </div>
           <div class="photo-info" [class.closing]="viewer.closing()">
             <h2 class="display text-3xl leading-tight">{{ v.name }}</h2>
+            @if (v.actions?.length) {
+              <div class="photo-actions">
+                @for (a of v.actions; track a.label) {
+                  <button type="button" class="btn btn-sm" [class.photo-link]="a.primary" [class.photo-toggle]="!a.primary" (click)="act(a)">{{ a.label }}</button>
+                }
+              </div>
+            }
             @if (v.player; as p) {
               <div class="flex items-center justify-center gap-2">
                 <app-rating [value]="p.overall" size="lg" />
@@ -50,7 +57,7 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
                 }
               }
               @if (p.earned?.length) { <div class="flex justify-center"><app-badges [earned]="p.earned" /></div> }
-              <a class="btn btn-sm photo-link" [routerLink]="['/squad', p._id]" (click)="viewer.close()">{{ 'photo.profile' | t }} ›</a>
+              @if (!v.actions?.length) { <a class="btn btn-sm photo-link" [routerLink]="['/squad', p._id]" (click)="viewer.close()">{{ 'photo.profile' | t }} ›</a> }
             }
           </div>
         </div>
@@ -72,6 +79,11 @@ export class PhotoViewerComponent {
       const v = this.viewer.shown();
       if (v) untracked(() => { this.details.set(false); requestAnimationFrame(() => this.place(v)); });
     });
+  }
+
+  act(action: PhotoAction) {
+    this.viewer.close();
+    action.run();
   }
 
   @HostListener('document:keydown.escape')

@@ -96,7 +96,7 @@ export const en = {
     setStatus: 'Set reply for a player', addPlayer: 'Add a player', remove: 'Remove',
     makeTeams: 'Make teams', remake: 'Suggest again', option: 'Option {n}', balance: 'Balance {n}%', prefs: '{met}/{total} wishes met', noPrefs: 'No wishes',
     publish: 'Publish teams', published: 'Teams published', unpublished: 'Draft, only you can see it', saveDraft: 'Save draft', shareTeams: 'Share teams', teamsHidden: 'Teams aren\'t out yet',
-    tapToSwap: 'Tap a player, then tap another to swap them', bench: 'Not in a team', needConfirmed: 'Need at least 2 confirmed players',
+    swap: 'Swap with another player', swapWho: 'Now tap who to swap {name} with', moveTo: 'Move to {team}', addTo: 'Add to {team}', takeOut: 'Take out of the team', tapToSwap: 'Tap a player to open their card, swap or move them', bench: 'Not in a team', needConfirmed: 'Need at least 2 confirmed players',
     teamA: 'Team A', teamB: 'Team B', strength: 'Avg {n}',
     arrived: 'Arrived', noShow: 'No-show', late: '{n} min late', onTime: 'On time', undo: 'Undo', checkinHint: 'Tap "Arrived" as people turn up. The time is saved automatically.',
     score: 'Score', scorers: 'Goals', saveResult: 'Save result', resultSaved: 'Result saved. Rating round started.', editResult: 'Edit result',
