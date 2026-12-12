@@ -672,10 +672,15 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .week-day.has { background: var(--primary-soft); border: 1px solid var(--primary); }
 .week-day i { width: .4rem; height: .4rem; border-radius: 999px; background: var(--primary); }
 /* Win points up, draw is level, loss points down: the shape says it without the colour. */
-.result-shape { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; font-size: .7rem; font-weight: 900; color: #fff; }
-.result-shape.r-W { background: #157f4c; clip-path: polygon(50% 0, 100% 100%, 0 100%); align-items: flex-end; padding-bottom: .15rem; }
-.result-shape.r-D { background: #64748b; border-radius: .3rem; }
-.result-shape.r-L { background: #c0263c; clip-path: polygon(0 0, 100% 0, 50% 100%); align-items: flex-start; padding-top: .15rem; }
+.result-col { display: flex; flex-direction: column; align-items: center; gap: .4rem; flex-shrink: 0; min-width: 4.5rem; }
+.result-pill { display: inline-flex; align-items: center; gap: .3rem; height: 1.35rem; padding: 0 .55rem; border-radius: 999px; font-size: .68rem; font-weight: 800; line-height: 1; color: #fff; white-space: nowrap; }
+.result-pill::before { content: ''; width: .5rem; height: .45rem; background: currentColor; }
+.result-pill.r-W { background: #157f4c; }
+.result-pill.r-W::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.result-pill.r-D { background: #546176; }
+.result-pill.r-D::before { height: .16rem; }
+.result-pill.r-L { background: #b4233a; }
+.result-pill.r-L::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }

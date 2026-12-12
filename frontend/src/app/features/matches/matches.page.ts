@@ -91,12 +91,13 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
                   }
                 </div>
               </div>
-              @if (resultOf(m); as r) {
-                <span class="result-shape" [class]="'result-shape r-' + r" [attr.aria-label]="('match.result_' + r) | t">{{ ('match.short_' + r) | t }}</span>
-              }
               @if (m.status === 'completed' && m.score) {
-                <div class="display text-3xl" dir="ltr">
-                  <span style="color: var(--team-a)">{{ m.score.a }}</span><span class="muted">–</span><span style="color: var(--team-b)">{{ m.score.b }}</span>
+                <!-- Score with my result under it, centred: the same column on every card. -->
+                <div class="result-col">
+                  <div class="display text-3xl leading-none" dir="ltr">
+                    <span style="color: var(--team-a)">{{ m.score.a }}</span><span class="muted">–</span><span style="color: var(--team-b)">{{ m.score.b }}</span>
+                  </div>
+                  @if (resultOf(m); as r) { <span [class]="'result-pill r-' + r">{{ ('match.result_' + r) | t }}</span> }
                 </div>
               } @else {
                 <app-icon name="chevron" class="muted" />
