@@ -18,6 +18,7 @@ export const kickBall = (from: DOMRect, to: { x: number; y: number }) => {
   if (stillPlease()) return;
   const ball = document.createElement('span');
   ball.textContent = '⚽';
+  ball.className = 'kick-ball';
   ball.setAttribute('aria-hidden', 'true');
   ball.style.cssText = 'position:fixed;left:0;top:0;z-index:80;font-size:1.6rem;line-height:1;pointer-events:none;';
   document.body.appendChild(ball);

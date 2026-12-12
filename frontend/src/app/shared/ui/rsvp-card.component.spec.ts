@@ -51,7 +51,7 @@ describe('RsvpCardComponent (In / Out / waitlist)', () => {
     fixture.componentInstance.changed.subscribe(m => emitted.push(m));
   });
 
-  afterEach(() => document.querySelectorAll('canvas[aria-hidden]').forEach(c => c.remove()));
+  afterEach(() => document.querySelectorAll('.kick-ball').forEach(c => c.remove()));
 
   describe('labels', () => {
     it('offers "I\'m in" and "Can\'t make it" before you reply', () => {
