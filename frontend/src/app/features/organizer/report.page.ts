@@ -1,3 +1,4 @@
+import { Rating10Pipe, rating10 } from '../../core/rating.pipe';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -9,7 +10,6 @@ import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { PlayerReport, ReportEntry } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { CharacterComponent } from '../../shared/ui/character.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
@@ -17,7 +17,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, CharacterComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
+  imports: [Rating10Pipe, NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page report">
       <header class="no-print mb-4 flex items-center gap-2">
@@ -32,11 +32,16 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           <app-avatar [url]="r.player.avatarUrl" [name]="r.player.name" [size]="3.5" />
           <div class="min-w-0 flex-1">
             <div class="line-clamp-2 break-words text-xl font-black leading-tight">{{ r.player.name }}</div>
-            <div class="text-sm muted">{{ ('style.' + r.player.style) | t }} · {{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
+            <div class="text-sm muted">{{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
             <div class="text-xs muted">{{ 'report.record' | t: { m: r.player.stats.matches, w: r.player.stats.wins, d: r.player.stats.draws, l: r.player.stats.losses } }}</div>
           </div>
-          <app-character [style]="r.player.style" [size]="3.5" [level]="r.player.level" />
-          <div class="text-3xl font-black num">{{ r.player.overall }}</div>
+          <div class="text-3xl font-black num">{{ r.player.overall | r10 }}</div>
+        </div>
+        @let sum = totals(r);
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div class="card p-3"><div class="display text-3xl num">{{ sum.matches }}</div><div class="text-[11px] muted">{{ 'report.sumMatches' | t }}</div></div>
+          <div class="card p-3"><div class="display text-3xl num" dir="ltr">{{ sum.change >= 0 ? '+' : '−' }}{{ abs(sum.change) | r10 }}</div><div class="text-[11px] muted">{{ 'report.sumChange' | t }}</div></div>
+          <div class="card p-3"><div class="display text-3xl num">{{ sum.softened }}</div><div class="text-[11px] muted">{{ 'report.sumSoftened' | t }}</div></div>
         </div>
         <p class="hint">{{ 'report.about' | t }} {{ 'report.made' | t: { date: today } }}</p>
 
@@ -51,7 +56,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
                 </div>
                 @if (e.from !== undefined) {
                   <span class="chip num" [ngClass]="e.to! > e.from ? 'chip-primary' : e.to! < e.from ? 'chip-danger' : ''" dir="ltr">
-                    {{ e.from }} → {{ e.to }} {{ e.to! > e.from ? '▲' : e.to! < e.from ? '▼' : '=' }}
+                    {{ e.from | r10 }} → {{ e.to | r10 }} {{ e.to! > e.from ? '▲' : e.to! < e.from ? '▼' : '=' }}
                   </span>
                 }
               </div>
@@ -84,6 +89,17 @@ export class ReportPage implements OnInit {
 
   print() { window.print(); }
 
+  readonly abs = Math.abs;
+  /** Recorded matches, how far the rating moved over them, and how many votes were softened. */
+  totals(r: PlayerReport) {
+    const matches = r.entries.filter(e => e.kind === 'match');
+    return {
+      matches: matches.length,
+      change: matches.reduce((t, e) => t + (e.to! - e.from!), 0),
+      softened: matches.reduce((t, e) => t + (e.peer?.softened || 0), 0)
+    };
+  }
+
   /** Plain sentences explaining one entry. */
   reasons(e: ReportEntry): string[] {
     const t = (key: string, params?: Record<string, string | number>) => this.i18n.t('report.' + key, params);
@@ -93,15 +109,16 @@ export class ReportPage implements OnInit {
     if (e.mvp) lines.push(t('mvp'));
     if (e.kind === 'earlier') return [...lines, t('earlier')];
     const effect = e.resultEffect ?? 0;
-    if (effect) lines.push(t(effect > 0 ? 'resultUp' : 'resultDown', { n: Math.abs(effect) }));
+    if (effect) lines.push(t(effect > 0 ? 'resultUp' : 'resultDown', { n: rating10(Math.abs(effect), 2) }));
     if (e.peer?.changes.length) {
       for (const c of e.peer.changes) {
         lines.push(t(c.from === null ? 'peerNew' : c.to > c.from ? 'peerUp' : 'peerDown',
-          { skill: this.i18n.t('attr.' + c.skill), from: c.from ?? 0, to: c.to, n: e.peer.raters }));
+          { skill: this.i18n.t('attr.' + c.skill), from: rating10(c.from ?? 0), to: rating10(c.to), n: e.peer.raters }));
       }
     } else {
       lines.push(t('peerNone'));
     }
+    if (e.peer?.softened) lines.push(t('softened', { n: e.peer.softened }));
     if (e.from !== e.to && Math.abs(e.to! - e.from!) === 3) lines.push(t('capped'));
     return lines;
   }

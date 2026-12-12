@@ -19,6 +19,8 @@ const pushSubscriptionSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
     name: { type: String, required: true, trim: true, maxlength: 40 },
+    // Goes up when the password changes: access tokens made before then stop working at once.
+    tokenVersion: { type: Number, default: 0 },
     // Empty for people who only sign in with Google.
     passwordHash: { type: String, select: false },
     googleId: { type: String, unique: true, sparse: true, select: false },
@@ -39,6 +41,9 @@ const userSchema = new mongoose.Schema({
         lang: { type: String, enum: ['en', 'ar'], default: 'en' },
         emailNotifications: { type: Boolean, default: true }
     },
+
+    // How often the "show ratings" setting was changed this month (the setting itself is on the Player).
+    ratingToggles: { month: { type: String, default: '' }, count: { type: Number, default: 0 } },
 
     // This person's private nicknames for other players: playerId → name.
     aliases: { type: Map, of: String },

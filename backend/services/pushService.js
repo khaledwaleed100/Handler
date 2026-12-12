@@ -7,6 +7,7 @@
  *     teams published). Players can switch email off in Me → App.
  */
 import webpush from 'web-push';
+import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import Player from '../models/Player.js';
 import { emailConfigured, sendNotificationEmail } from './emailService.js';
@@ -37,6 +38,10 @@ const payload = ({ title, body, url = '/' }) => JSON.stringify({
     }
 });
 
+/** Keeps a message in each person's updates inbox. Never stops the sending if it fails. */
+export const keepInInbox = (userIds, { title, body = '', url = '' }) => Notification.insertMany(userIds.map(user => ({ user, title, body: body.slice(0, 2000), url })))
+    .catch(err => console.error('Inbox:', err.message));
+
 /**
  * @param {object} options
  * @param {boolean} options.email  also send an email (to people who haven't switched it off)
@@ -46,6 +51,8 @@ const payload = ({ title, body, url = '/' }) => JSON.stringify({
 export const notifyUsers = async (userIds, message, { email = false, push = true } = {}) => {
     if (!userIds.length) return 0;
     const users = await User.find({ _id: { $in: userIds } }).select('+pushSubscriptions');
+    // Kept whether or not their phone notifications are on. (An email-only follow-up isn't a new message.)
+    if (push) await keepInInbox(users.map(u => u._id), message);
     const reached = new Set();
 
     // Phone notifications first, all at once and marked urgent, so they arrive in seconds.

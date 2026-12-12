@@ -1,8 +1,9 @@
+import User from '../models/User.js';
 import Announcement from '../models/Announcement.js';
 import Player from '../models/Player.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
+import { notifyEveryone, notifyPlayers, keepInInbox } from '../services/pushService.js';
 
 /** At most one phone notification or email every 10 minutes, and one reminder per announcement every 6 hours. */
 const SEND_GAP = 10 * 60 * 1000;
@@ -81,6 +82,11 @@ export const create = async (req, res) => {
         if (last && Date.now() - new Date(last.createdAt) < SEND_GAP) throw httpError(429, 'You sent a notification less than 10 minutes ago');
     }
     const a = await Announcement.create({ title, body, titleAr, bodyAr, createdBy: req.user._id, pushed: push, emailed: email });
+    // In everyone's updates inbox either way (a phone notification adds it itself).
+    if (!push) {
+        const others = await User.find({ _id: { $ne: req.user._id } }).select('_id').lean();
+        await keepInInbox(others.map(u => u._id), { title, body: short(body), url: '/news' });
+    }
     // Sent in the background: nobody waits for every phone and email.
     if (push || email) {
         notifyEveryone({ title: short(title, 60), body: short(body), url: '/home' }, req.user._id, { email, push })

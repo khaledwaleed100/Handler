@@ -2,13 +2,12 @@
  * Match lifecycle rules: replies (in / out), the waitlist, results,
  * and the post-match rating round. No Express objects here.
  */
-import { mvpRanking } from './mvp.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
 import { recomputeStandings } from './standingsService.js';
-import { notifyPlayers } from './pushService.js';
+import { keepInInbox, notifyPlayers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -127,22 +126,39 @@ export const completeMatch = async (match, { score, stats }) => {
     return match;
 };
 
-/** Closes the rating round: picks the MVP and feeds the ratings into everyone's numbers. */
-export const finalizeRatings = async (match, { recompute = true } = {}) => {
-    if (match.ratingsFinalized) return match;
-
-    const [winner] = mvpRanking(match, 1);
-    if (winner) match.mvp = winner.player;
-    match.ratingsFinalized = true;
-    await match.save();
-    if (recompute) await recomputeStandings();
-    if (match.mvp) {
-        notifyPlayers([String(match.mvp)], {
-            title: "You're Player of the Match 🏅",
-            body: `Your teammates voted you the best at ${match.place}. Tap to see your card.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+/** Puts each changed rating in that player's own inbox (no phone notification: it's not urgent). */
+const noteRatings = async (changes) => {
+    if (!changes.length) return;
+    const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) } }).select('user').lean();
+    const userOf = new Map(players.map(p => [String(p._id), p.user]));
+    for (const c of changes) {
+        if (!userOf.has(c.playerId)) continue;
+        await keepInInbox([userOf.get(c.playerId)], { title: `Your rating is now ${(c.to / 10).toFixed(1)}`, body: c.from === null ? '' : `It was ${(c.from / 10).toFixed(1)}.`, url: '/me' });
     }
+};
+
+/** Tells a match's Player of the Match (decided by the ratings) once the round has closed. */
+const tellWinner = async (matchId, place) => {
+    const { mvp } = await Match.findById(matchId).select('mvp').lean() || {};
+    if (!mvp) return;
+    notifyPlayers([String(mvp)], {
+        title: "You're Player of the Match 🏅",
+        body: `Your teammates rated you the best at ${place}. Tap to see your card.`,
+        url: `/matches/${matchId}`
+    }, { email: true }).catch(() => {});
+};
+
+/** Closes the rating round: feeds the ratings into everyone's numbers, which also decides Player of the Match. */
+export const finalizeRatings = async (match) => {
+    if (match.ratingsFinalized) return match;
+    match.ratingsFinalized = true;
+    match.voteRules = 2;
+    await match.save();
+    await noteRatings(await recomputeStandings());
+    await tellWinner(match._id, match.place);
+    // The caller's copy, brought up to date.
+    const { mvp, mvpTop, playerRatings } = await Match.findById(match._id).select('mvp mvpTop playerRatings').lean();
+    Object.assign(match, { mvp, mvpTop, playerRatings });
     return match;
 };
 
@@ -154,8 +170,9 @@ export const finalizeDueMatches = async () => {
         ratingsClosesAt: { $lte: new Date() }
     });
     if (!due.length) return 0;
-    for (const m of due) await finalizeRatings(m, { recompute: false });
-    await recomputeStandings();
+    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: 2 } });
+    await noteRatings(await recomputeStandings());
+    for (const m of due) await tellWinner(m._id, m.place);
     broadcast('matches');
     broadcast('players');
     return due.length;

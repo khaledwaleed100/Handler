@@ -1,32 +1,40 @@
 <div class="page">
-  <header class="mb-4 flex items-center gap-2">
-    <h1 class="page-title min-w-0 flex-1">{{ 'me.title' | t }}</h1>
-    <app-info topic="me" />
-    @if (auth.isOrganizer()) {
-      <a routerLink="/organizer" class="btn btn-sm btn-soft"><app-icon name="whistle" [size]="18" /> {{ 'nav.organizer' | t }}</a>
+  <header class="page-head">
+    @if (section() !== 'hub') {
+      <button type="button" class="icon-btn" (click)="back()" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></button>
     }
+    <h1 class="page-title">{{ title() | t }}</h1>
+    <div class="head-actions">
+      @if (section() === 'hub') {
+        <app-inbox-bell />
+        <app-info topic="me" />
+        @if (auth.isOrganizer()) {
+          <a routerLink="/organizer" class="icon-btn" [attr.aria-label]="'nav.organizer' | t"><app-icon name="whistle" /></a>
+        }
+      }
+    </div>
   </header>
 
   @if (player(); as p) {
-    <app-player-card [player]="p" variant="full" class="block rise" />
-
-    @if (p.rising) { <p class="card card-pad mt-3 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
-    <p class="hint">{{ 'me.characterHint' | t }}</p>
-    @if (p.myLevel) {
-      <p class="hint"><b>{{ 'me.level' | t }}: {{ p.myTier ? tierLabel(p.myTier) : (('level.' + p.myLevel) | t) }}</b> · {{ 'me.levelHint' | t }}</p>
-    }
-    <a routerLink="/me/progress" class="card card-pad mt-3 flex items-center gap-3">
-      <app-icon name="flame" class="gold" />
-      <span class="min-w-0 flex-1"><span class="block font-bold">{{ 'prog.title' | t }}</span><span class="text-xs muted">{{ 'prog.teaser' | t }}</span></span>
-      <app-icon name="chevron" class="muted" />
-    </a>
-
-    <h2 class="section-title">{{ 'earned.title' | t }}</h2>
-    <app-badges [earned]="p.earned" mode="all" />
-    <p class="hint">{{ 'earned.public' | t }}</p>
-
-    <!-- Punctuality -->
-    <h2 class="section-title" id="punctuality">{{ 'me.punctuality' | t }}</h2>
+    @switch (section()) {
+      @case ('hub') {
+        <!-- My card, then one icon for each thing. -->
+        <app-player-card [player]="p" variant="full" [collapsible]="true" class="block rise" />
+        <nav class="me-grid stagger mt-4" [attr.aria-label]="'me.title' | t">
+          @for (tile of tiles; track tile.key) {
+            <a class="me-tile" [routerLink]="tile.key === 'progress' ? '/me/progress' : '/me'" [queryParams]="tile.key === 'progress' ? {} : { tab: tile.key }">
+              <span class="me-icon" [style.background]="tile.colour"><app-icon [name]="tile.icon" [size]="28" /></span>
+              <span class="me-label">{{ tile.label | t }}</span>
+            </a>
+          }
+        </nav>
+        @if (p.rising) { <p class="card card-pad mt-4 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
+      }
+      @case ('medals') {
+        <app-badges [earned]="p.medals" mode="all" />
+        <p class="hint">{{ 'earned.public' | t }}</p>
+      }
+      @case ('punctuality') {
     <div class="card">
       @if (onTimeSummary(); as s) {
         <div class="card-pad flex items-center gap-3">
@@ -70,9 +78,8 @@
       }
       <app-pager [page]="attendancePages.page()" [pages]="attendancePages.pages()" (go)="attendancePages.go($event)" />
     </div>
-
-    <!-- Private preferences -->
-    <h2 class="section-title">{{ 'me.prefsTitle' | t }}</h2>
+      }
+      @case ('prefs') {
     @if (prefs(); as pr) {
       <div class="card card-pad">
         <p class="mb-4 flex items-start gap-2 text-sm muted"><app-icon name="lock" [size]="16" class="mt-0.5" /> {{ 'me.prefsPrivate' | t }}</p>
@@ -91,9 +98,8 @@
         }
       </div>
     }
-
-    <!-- Profile -->
-    <h2 class="section-title">{{ 'me.profile' | t }}</h2>
+      }
+      @case ('profile') {
     <div class="card card-pad">
       <div class="mb-4 flex items-center gap-4">
         <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="4" [zoom]="true" />
@@ -114,9 +120,8 @@
       </div>
       <button class="btn btn-primary btn-block" [disabled]="busy()" (click)="saveProfile()">{{ 'app.save' | t }}</button>
     </div>
-
-    <!-- App -->
-    <h2 class="section-title">{{ 'me.app' | t }}</h2>
+      }
+      @case ('settings') {
     <div class="card">
       <div class="row-link">
         <span class="flex-1 font-semibold">{{ 'me.language' | t }}</span>
@@ -128,10 +133,22 @@
       <div class="row-link">
         <span class="flex-1 font-semibold">{{ 'me.theme' | t }}</span>
         <div class="seg !p-0.5">
-          <button [class.on]="theme.theme() === 'dark'" (click)="setTheme('dark')">🌙 {{ 'me.dark' | t }}</button>
-          <button [class.on]="theme.theme() === 'light'" (click)="setTheme('light')">☀️ {{ 'me.light' | t }}</button>
+          <button [class.on]="theme.theme() === 'dark'" (click)="setTheme('dark')"><app-icon name="moon" [size]="14" /> {{ 'me.dark' | t }}</button>
+          <button [class.on]="theme.theme() === 'light'" (click)="setTheme('light')"><app-icon name="sun" [size]="14" /> {{ 'me.light' | t }}</button>
         </div>
       </div>
+      @if (auth.ratingVisibility(); as rv) {
+        <div class="row-link">
+          <app-icon name="eye" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">{{ 'me.ratings' | t }}</span>
+            <span class="text-xs muted">{{ (rv.locked ? 'me.ratingsLocked' : 'me.ratingsHint') | t: { n: rv.left } }}</span>
+          </span>
+          <button class="btn btn-sm" [ngClass]="rv.show ? 'btn-primary' : 'btn-ghost'" [disabled]="rv.locked || busy()" [attr.aria-pressed]="rv.show" (click)="toggleRatings()">
+            {{ (rv.show ? 'me.notifOn' : 'me.notifOff') | t }}
+          </button>
+        </div>
+      }
       <div class="row-link">
         <app-icon name="bell" />
         <span class="flex-1 font-semibold">{{ 'me.notifications' | t }}</span>
@@ -148,7 +165,7 @@
         }
       </div>
       <div class="row-link">
-        <span class="text-lg">✉️</span>
+        <app-icon name="mail" />
         <span class="min-w-0 flex-1">
           <span class="block font-semibold">{{ 'me.emails' | t }}</span>
           <span class="text-xs muted">{{ 'me.emailsHint' | t }}</span>
@@ -165,9 +182,8 @@
         </button>
       }
     </div>
-
-    <!-- Account -->
-    <h2 class="section-title">{{ 'me.account' | t }}</h2>
+      }
+      @case ('account') {
     <div class="card">
       <button class="row-link w-full text-start" (click)="changePassword()"><app-icon name="lock" /><span class="flex-1 font-semibold">{{ (auth.user()?.hasPassword ? 'me.changePassword' : 'me.setPassword') | t }}</span></button>
       @if (!auth.isOrganizer()) {
@@ -183,6 +199,8 @@
         <button class="row-link w-full text-start" style="color: var(--danger)" (click)="deleteAccount()"><app-icon name="trash" /><span class="flex-1 font-semibold">{{ 'me.deleteAccount' | t }}</span></button>
       }
     </div>
+      }
+    }
   }
 </div>
 

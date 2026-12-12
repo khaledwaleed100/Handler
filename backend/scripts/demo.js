@@ -80,13 +80,7 @@ for (let w = 3; w >= 1; w--) {
         score: { a, b }, stats: [...goals].map(([player, g]) => ({ player, goals: g })),
         attendance: [{ player: ids[1], state: 'late', arrivedAt: new Date(+kickoff + 12 * 60000), minutesLate: 12 }],
         completedAt: kickoff, ratingsClosesAt: new Date(+kickoff + 3 * day), ratingsFinalized: true,
-        mvp: [...goals].sort((x, y) => y[1] - x[1])[0]?.[0] || ids[0],
-        // Player of the Match votes: most for the top scorer, a few for others (so there's a podium).
-        mvpVotes: ids.map((voter, i) => {
-            const best = [...goals].sort((x, y) => y[1] - x[1]).map(([id]) => id);
-            const pick = best[i % 6 < 3 ? 0 : i % 6 < 5 ? 1 : 2] || String(ids[(i + 1) % ids.length]);
-            return { voter, for: pick === String(voter) ? ids[(i + 1) % ids.length] : pick };
-        })
+        voteRules: 2
     });
     const levelOf = new Map(players.map(p => [String(p.doc._id), p.level]));
     for (const task of assignRatings(ids.map(String), 4)) {
@@ -140,8 +134,8 @@ await Announcement.create({
     seenBy: others.map(p => ({ player: p.doc._id, at: new Date(Date.now() - 5 * day) }))
 });
 await Announcement.create({
-    title: 'Photos open bigger', body: 'Press a profile photo, or hold a player on the pitch, to see the photo big with his details.\n\nAlso: the app now fits small phones better.',
-    titleAr: 'الصور بتفتح أكبر', bodyAr: 'اضغط على صورة البروفايل، أو اضغط مطولاً على لاعب في الملعب، لتشوف الصورة كبيرة مع تفاصيله.',
+    title: 'Ratings out of 10', body: 'Tap a player on the pitch to open the card. Ratings now show out of 10, and your crest is built from your medals.',
+    titleAr: 'التقييم من 10', bodyAr: 'اضغط على لاعب في الملعب لفتح بطاقته. التقييم الآن من 10، وشعارك مبني من ميدالياتك.',
     createdBy: players[0].doc.user, pushed: true,
     seenBy: others.slice(0, 5).map((p, i) => ({ player: p.doc._id, at: new Date(Date.now() - (60 - i * 8) * 60e3) }))
 });

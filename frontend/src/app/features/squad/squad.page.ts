@@ -1,3 +1,5 @@
+import { RatingBoxComponent } from '../../shared/ui/rating-box.component';
+import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
@@ -15,12 +17,14 @@ import { LiveService } from '../../core/services/live.service';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 
+const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'; } catch { return false; } };
+
 @Component({
   selector: 'app-squad',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
+  imports: [RatingBoxComponent, AvatarComponent, FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
   template: `
-    <div class="page" [pullToRefresh]="reload">
+    <div class="page page-wide" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center gap-2">
         <h1 class="page-title min-w-0 flex-1">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
         <app-info topic="squad" />
@@ -36,14 +40,28 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           <button [class.on]="pos() === p" (click)="pos.set(p)">{{ ('pos.short_' + p) | t }}</button>
         }
       </div>
-      <div class="mb-4 flex gap-1.5">
+      <div class="mb-4 flex flex-wrap items-center gap-1.5">
         @for (s of sorts(); track s.key) {
           <button class="chip" [class.chip-primary]="order() === s.key" (click)="sort.set(s.key)">{{ s.label | t }}</button>
         }
+        <button type="button" class="chip ms-auto" [attr.aria-pressed]="grid()" (click)="toggleGrid()">{{ (grid() ? 'squad.asList' : 'squad.asGrid') | t }}</button>
       </div>
 
       @if (loading() && !players().length) {
         <app-skeleton kind="rows" [count]="6" />
+      } @else if (grid()) {
+        <div class="stagger grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          @for (p of pager.items(); track p._id) {
+            <a [routerLink]="['/squad', p._id]" class="card flex flex-col items-center gap-1 p-2 text-center">
+              <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="3.25" />
+              <span class="line-clamp-2 break-words text-xs font-bold leading-tight">{{ p.name }}</span>
+              <app-rating [value]="p.overall" />
+            </a>
+          } @empty {
+            <p class="col-span-full py-6 text-center muted">{{ 'squad.empty' | t }}</p>
+          }
+        </div>
+        <app-pager [page]="pager.page()" [pages]="pager.pages()" (go)="pager.go($event)" />
       } @else {
         <div class="stagger card px-4">
           @for (p of pager.items(); track p._id) {
@@ -74,6 +92,11 @@ export class SquadPage implements OnInit {
   query = signal('');
   pos = signal<Position | null>(null);
   sort = signal<'overall' | 'goals' | 'name' | null>(null);
+  grid = signal(readGrid());
+  toggleGrid() {
+    this.grid.set(!this.grid());
+    try { localStorage.setItem('squad:grid', this.grid() ? '1' : ''); } catch { /* storage blocked */ }
+  }
   private hasNumbers = computed(() => this.players().some(p => p.overall !== undefined));
   /** Names by default; the organizer starts with the rating. */
   order = computed(() => this.sort() ?? (this.hasNumbers() ? 'overall' : 'name'));

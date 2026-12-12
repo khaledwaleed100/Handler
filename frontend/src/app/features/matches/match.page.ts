@@ -1,4 +1,8 @@
-import { nameTeams, teamTitle } from '../../core/team-names';
+import { ChoiceComponent } from '../../shared/ui/choice.component';
+import { firstTime } from '../../core/motion';
+import { LineupIntroComponent } from '../../shared/ui/lineup-intro.component';
+import { KudosCardComponent } from '../../shared/ui/kudos-card.component';
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -27,7 +31,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [ChoiceComponent, LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -50,6 +54,39 @@ export class MatchPage implements OnInit {
   loading = signal(true);
   busy = signal(false);
   tab = signal<Tab>('players');
+  /** The line-up walk-out, while it plays. */
+  intro = signal(false);
+  /** Plays by itself the first time this phone opens a coming match with its teams out. */
+  private welcome(m: MatchWithPlayers) {
+    if (m.status === 'completed' && firstTime('fulltime:' + m._id)) this.fullTime.set(true);
+    // A link straight to one of the organizer's tools (from Home) opens "Manage".
+    if (this.tabParam() && this.isOrg()) this.viewTab.set('manage');
+    if (m.status !== 'upcoming' || !m.teamsPublished || !m.teamA.length || !m.teamB.length) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const key = 'lineup:' + m._id;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { return; /* storage blocked: better never than every time */ }
+    this.intro.set(true);
+  }
+  /** A finished match, for members: one of three views. The organizer keeps the full page with his tools. */
+  viewTabs = computed(() => (this.isOrg() ? ['score', 'lineup', 'ratings', 'manage'] : ['lineup', 'score', 'ratings']) as ('lineup' | 'score' | 'ratings' | 'manage')[]);
+  viewTab = signal<'lineup' | 'score' | 'ratings' | 'manage'>('score');
+  tabbed = computed(() => this.match()?.status === 'completed');
+  show = (view: 'lineup' | 'score' | 'ratings' | 'manage') => !this.tabbed() || this.viewTab() === view;
+  /** How many are checked in as here (on time or late). */
+  arrivedCount = computed(() => (this.match()?.attendance || []).filter(a => a.state !== 'no_show').length);
+  /** The net behind the score ripples, once per match. */
+  fullTime = signal(false);
+  /** The cards are being dealt onto the pitch (new teams made). */
+  dealing = signal(false);
+  private dealCards() {
+    this.dealing.set(false);
+    requestAnimationFrame(() => this.dealing.set(true));
+    setTimeout(() => this.dealing.set(false), 2000);
+  }
+  ratingRows = computed(() => [...(this.match()?.playerRatings || [])].sort((a, b) => b.score - a.score));
   notifyNote = '';
   notifyOpen = signal<NotifyKind | null>(null);
 
@@ -108,6 +145,13 @@ export class MatchPage implements OnInit {
     return this.squad().filter(p => !answered.has(p._id)).sort((a, b) => Number(fav.has(b._id)) - Number(fav.has(a._id)));
   });
   unansweredPages = new Paged(() => this.unanswered());
+  /** Everyone who hasn't answered, regulars first marked with a star. */
+  addOptions = computed(() => this.unanswered().map(p => ({ value: p._id, label: (this.favorites().has(p._id) ? '★ ' : '') + p.name, avatar: p.avatarUrl, person: true })));
+  statusOptions = computed(() => [
+    { value: 'in', label: this.i18n.t('home.in') },
+    { value: 'out', label: this.i18n.t('home.out') },
+    { value: 'remove', label: this.i18n.t('match.remove') }
+  ]);
   favoriteUnanswered = computed(() => this.unanswered().filter(p => this.favorites().has(p._id)));
   /** How many a reminder would reach (not yourself). */
   remindable = computed(() => this.unanswered().filter(p => p._id !== this.me()).length);
@@ -169,6 +213,7 @@ export class MatchPage implements OnInit {
     try {
       const m = await this.api.match(this.id());
       this.setMatch(m);
+      this.welcome(m);
       const wanted = this.tabParam();
       this.tab.set(wanted && this.tabs().includes(wanted) ? wanted : this.tabs()[0]);
       if (this.isOrg()) {
@@ -259,6 +304,7 @@ export class MatchPage implements OnInit {
     this.draftA.set(o.teamA);
     this.draftB.set(o.teamB);
     this.dirty.set(true);
+    this.dealCards();
     this.ui.haptic();
   }
   onPitchChange(e: { teamA: string[]; teamB: string[] }) {
@@ -280,9 +326,7 @@ export class MatchPage implements OnInit {
     // No ratings in what goes to the group, and everyone under their own name.
     const names = (ids: string[]) => ids.map(id => (p[id] ? publicName(p[id]) : '?')).join(this.i18n.lang() === 'ar' ? '، ' : ', ');
     const when = this.i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    // Names from the draft as it stands (the saved names may be for older teams).
-    const draft = nameTeams(this.draftA().map(id => p[id]).filter(Boolean), this.draftB().map(id => p[id]).filter(Boolean)) ?? m.teamNames;
-    const title = (w: 'a' | 'b') => teamTitle((k, x) => this.i18n.t(k, x), draft, w);
+    const title = (w: 'a' | 'b') => this.i18n.t(w === 'a' ? 'match.teamA' : 'match.teamB');
     const text = `⚽ ${m.place} · ${when}\n\n🔴 ${title('a')}: ${names(this.draftA())}\n🔵 ${title('b')}: ${names(this.draftB())}`;
 
     let files: File[] | undefined;
@@ -305,6 +349,10 @@ export class MatchPage implements OnInit {
   }
 
   // ── Check-in tab ─────────────────────────────────────
+  setPaid(playerId: string, paid: boolean) {
+    this.run(() => this.api.setPaid(this.id(), playerId, paid));
+  }
+
   checkIn(playerId: string, state: 'arrived' | 'no_show' | 'clear', minutesLate?: number) {
     this.ui.haptic();
     this.run(() => this.api.checkIn(this.id(), playerId, state, minutesLate));
@@ -384,7 +432,7 @@ export class MatchPage implements OnInit {
   }
 
   name = (id: string) => this.players()[id]?.name ?? this.i18n.t('card.formerPlayer');
-  teamName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.match()?.teamNames, which);
+  teamName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
   time = (iso: string | null) => (iso ? this.i18n.date(iso, { hour: '2-digit', minute: '2-digit' }) : '');
   side = (id: string) => (this.match()?.teamA.includes(id) ? 'A' : this.match()?.teamB.includes(id) ? 'B' : '');
 }

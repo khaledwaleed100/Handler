@@ -1,12 +1,12 @@
-import { nameTeams, teamTitle } from '../../core/team-names';
+import { IconComponent } from './icon.component';
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Position, PublicPlayer, TeamName } from '../../core/models';
+import { Position, PublicPlayer } from '../../core/models';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
-import { CharacterComponent } from './character.component';
-import { PhotoViewerService } from './photo-viewer.service';
+import { PhotoAction, PhotoViewerService } from './photo-viewer.service';
 
 type Side = 'A' | 'B' | 'bench';
 interface Slot { id: string; side: Side }
@@ -22,17 +22,17 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, NgTemplateOutlet, TPipe, CharacterComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, IconComponent],
   template: `
     <!-- Strength bar -->
     @if (showStrength() && hasNumbers() && !sharing()) {
       <div class="mb-3">
         <div class="mb-1.5 flex items-center justify-between text-xs font-bold">
-          <span style="color: var(--team-a)">{{ sideName('a') }} · {{ 'match.strength' | t: { n: strength().a } }}</span>
+          <span style="color: var(--team-a)">{{ sideName('a') }} · {{ 'match.strength' | t: { n: (strength().a | r10) } }}</span>
           <span class="chip" [ngClass]="strength().balance >= 95 ? 'chip-primary' : strength().balance >= 88 ? 'chip-warn' : 'chip-danger'">
             {{ 'match.balance' | t: { n: strength().balance } }}
           </span>
-          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: strength().b } }} · {{ sideName('b') }}</span>
+          <span style="color: var(--team-b)">{{ 'match.strength' | t: { n: (strength().b | r10) } }} · {{ sideName('b') }}</span>
         </div>
         <div class="flex h-2 overflow-hidden rounded-full" style="background: var(--bg-sunk)">
           <div class="h-full transition-all duration-500" style="background: var(--team-a)" [style.width.%]="strength().shareA"></div>
@@ -49,9 +49,6 @@ interface Slot { id: string; side: Side }
         <div class="pitch-box bottom"></div>
       </div>
       <div class="pitch-vs">{{ 'match.vs' | t }}</div>
-      <span class="pitch-label start-3 top-3" [style.background]="'color-mix(in srgb, var(--team-a) 80%, black)'">{{ sideName('a') }}</span>
-      <span class="pitch-label bottom-3 end-3" [ngClass]="landscape() ? 'md:bottom-auto md:top-3' : ''"
-            [style.background]="'color-mix(in srgb, var(--team-b) 80%, black)'">{{ sideName('b') }}</span>
 
       <div class="absolute inset-0 z-10 flex flex-col px-1 py-8" [ngClass]="landscape() ? 'md:flex-row md:px-10 md:py-4' : ''">
         <!-- Team A half: back line (GK + DEF) near its goal, front line (MID + FWD) near halfway -->
@@ -86,16 +83,10 @@ interface Slot { id: string; side: Side }
     <!-- Edit tools -->
     @if (editable()) {
       @if (selected(); as sel) {
-        <div class="mt-3 flex flex-wrap items-center gap-2 rise">
-          <span class="text-sm font-bold">{{ nameOf(sel.id) }}</span>
-          @if (sel.side !== 'bench') {
-            <button class="btn btn-sm btn-ghost" (click)="moveAcross(sel)">⇄ {{ (sel.side === 'A' ? 'match.teamB' : 'match.teamA') | t }}</button>
-            <button class="btn btn-sm btn-ghost" (click)="toBench(sel)">{{ 'match.bench' | t }}</button>
-          } @else {
-            <button class="btn btn-sm btn-ghost" (click)="fromBench(sel, 'A')">+ {{ 'match.teamA' | t }}</button>
-            <button class="btn btn-sm btn-ghost" (click)="fromBench(sel, 'B')">+ {{ 'match.teamB' | t }}</button>
-          }
-          <button class="btn btn-sm btn-ghost ms-auto" (click)="selected.set(null)">{{ 'app.cancel' | t }}</button>
+        <!-- Swapping: the next tap picks who to swap with. -->
+        <div class="mt-3 flex items-center gap-3 rise" role="status">
+          <span class="min-w-0 flex-1 text-sm font-bold">{{ 'match.swapWho' | t: { name: nameOf(sel.id) } }}</span>
+          <button class="btn btn-sm btn-ghost" (click)="selected.set(null)">{{ 'app.cancel' | t }}</button>
         </div>
       } @else {
         <p class="hint text-center">{{ 'match.tapToSwap' | t }}</p>
@@ -115,30 +106,12 @@ interface Slot { id: string; side: Side }
       <span class="relative inline-block">
       <button type="button" class="pcard"
               [ngClass]="{ selected: isSelected(id), 'swap-target': isTarget(side) }"
+              [class.deal]="dealing()" [style.--i]="dealOrder(id)"
               [attr.aria-label]="p?.name"
-              (click)="tap(id, side)"
-              (pointerdown)="pressStart($event, id)" (pointermove)="pressMove($event)" (pointerup)="pressCancel()"
-              (pointerleave)="pressCancel()" (pointercancel)="pressCancel()" (contextmenu)="$event.preventDefault()">
-        @if (flipped().has(id) && p && !sharing()) {
-          @if (p.attrs) {
-            <div class="pcard-back pop">
-              @for (a of backAttrs(p); track a.k) {
-                <div><b class="num">{{ a.v }}</b><small>{{ ('attr.short_' + a.k) | t }}</small></div>
-              }
-            </div>
-          } @else {
-            <div class="pop flex flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center">
-              <app-character [style]="p.style" [size]="2.5" />
-              <span class="text-[9px] font-black uppercase leading-tight">{{ ('style.' + p.style) | t }}</span>
-            </div>
-          }
-          <div class="pb-1 text-center text-[9px] font-black uppercase">{{ firstName(label(p)) }}</div>
-        } @else {
+              (click)="tap(id, side, $event)">
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
             @if (p?.overall !== undefined && !sharing()) {
-              <span class="pcard-ovr num">{{ p!.overall }}</span>
-            } @else if (p) {
-              <app-character class="relative z-10" [style]="p.style" [size]="2" />
+              <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
             } @else { <span class="pcard-ovr">–</span> }
             <span class="pcard-pos">{{ ('pos.short_' + (p?.position || 'MID')) | t }}</span>
             <span class="pcard-avatar">
@@ -147,10 +120,9 @@ interface Slot { id: string; side: Side }
             </span>
           </div>
           <div class="pcard-name">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</div>
-        }
       </button>
       <!-- The MVP crown sits above the card (inside it, the card cut it off over the photo). -->
-      @if (mvp() === id) { <span class="pcard-crown" aria-label="MVP">👑</span> }
+      @if (mvp() === id) { <span class="pcard-crown" role="img" aria-label="Player of the Match"><app-icon name="trophy" [size]="16" /></span> }
       </span>
     </ng-template>
   `
@@ -168,22 +140,25 @@ export class PitchComponent {
   editable = input(false);
   landscape = input(true);
   showStrength = input(false);
+  /** New teams were just made: the cards fly on, one after another. */
+  dealing = input(false);
+  /** Alternates the sides, like dealing: A, B, A, B. */
+  dealOrder = (id: string) => {
+    const a = this.teamA().indexOf(id);
+    return a >= 0 ? a * 2 : Math.max(0, this.teamB().indexOf(id)) * 2 + 1;
+  };
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
-  /** Names sent with the match; without them (the organizer's draft) they're worked out here. */
-  teamNames = input<{ a: TeamName; b: TeamName } | null | undefined>(null);
-  private names = computed(() => this.teamNames() ?? nameTeams(
-    this.teamA().map(id => this.players()[id]).filter(Boolean), this.teamB().map(id => this.players()[id]).filter(Boolean)));
-  sideName = (which: 'a' | 'b') => teamTitle((k, p) => this.i18n.t(k, p), this.names(), which);
+  sideName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
 
   changed = output<{ teamA: string[]; teamB: string[] }>();
 
   readonly selected = signal<Slot | null>(null);
-  readonly flipped = signal(new Set<string>());
   readonly broken = signal(new Set<string>());
   /** While the pitch is turned into a picture for the group: no ratings, real names. */
   readonly sharing = signal(false);
-  hasNumbers = computed(() => Object.values(this.players()).some(p => p.overall !== undefined));
+  // Team strength needs every rating: with some hidden, an average would be wrong.
+  hasNumbers = computed(() => [...this.teamA(), ...this.teamB()].every(id => this.players()[id]?.overall !== undefined));
   photoFailed = (url: string) => this.broken.update(set => new Set(set).add(url));
   label = (p: PublicPlayer) => (this.sharing() ? publicName(p) : p.name);
 
@@ -228,49 +203,37 @@ export class PitchComponent {
     return !!sel && sel.side !== side;
   };
 
-  // Hold a player (about a third of a second) to see the photo big, with his details.
-  private pressTimer: ReturnType<typeof setTimeout> | null = null;
-  private pressAt: { x: number; y: number } | null = null;
-  private justHeld = false;
-
-  pressStart(e: PointerEvent, id: string) {
-    this.justHeld = false;
-    this.pressCancel();
-    const p = this.players()[id];
-    if (!p || this.sharing() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const card = e.currentTarget as HTMLElement;
-    this.pressAt = { x: e.clientX, y: e.clientY };
-    this.pressTimer = setTimeout(() => {
-      this.pressTimer = null;
-      this.justHeld = true; // the tap that follows the release must not also flip or select the card
-      try { navigator.vibrate?.(12); } catch { /* no vibration */ }
-      this.viewer.show({ url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card });
-    }, 350);
-  }
-  /** A finger that moves is scrolling, not holding. */
-  pressMove(e: PointerEvent) {
-    if (this.pressAt && Math.hypot(e.clientX - this.pressAt.x, e.clientY - this.pressAt.y) > 10) this.pressCancel();
-  }
-  pressCancel() {
-    if (this.pressTimer) clearTimeout(this.pressTimer);
-    this.pressTimer = null;
-    this.pressAt = null;
-  }
-
-  tap(id: string, side: Side) {
-    if (this.justHeld) { this.justHeld = false; return; }
-    if (!this.editable()) {
-      this.flipped.update(set => {
-        const next = new Set(set);
-        if (next.has(id)) next.delete(id); else next.add(id);
-        return next;
-      });
+  /**
+   * A tap opens the player's card. In the team editor the card also offers to swap or move them;
+   * after "swap", the next tap picks the other player.
+   */
+  tap(id: string, side: Side, event: Event) {
+    const sel = this.selected();
+    if (this.editable() && sel) {
+      if (sel.id === id) this.selected.set(null);
+      else this.swap(sel, { id, side });
       return;
     }
-    const sel = this.selected();
-    if (!sel) { this.selected.set({ id, side }); this.ui.haptic(8); return; }
-    if (sel.id === id) { this.selected.set(null); return; }
-    this.swap(sel, { id, side });
+    const p = this.players()[id];
+    if (!p || this.sharing()) return;
+    const card = event.currentTarget as HTMLElement;
+    this.viewer.show({
+      url: p.avatarUrl, name: p.name, player: p, source: card.querySelector('.pcard-avatar') ?? card,
+      actions: this.editable() ? this.actionsFor({ id, side }) : undefined
+    });
+  }
+
+  private actionsFor(slot: Slot): PhotoAction[] {
+    const t = (key: string, params?: Record<string, string>) => this.i18n.t('match.' + key, params);
+    const swap: PhotoAction = { label: t('swap'), primary: true, run: () => { this.selected.set(slot); this.ui.haptic(8); } };
+    if (slot.side === 'bench') {
+      return [swap, ...(['A', 'B'] as const).map(side => ({ label: t('addTo', { team: this.sideName(side === 'A' ? 'a' : 'b') }), run: () => this.fromBench(slot, side) }))];
+    }
+    return [
+      swap,
+      { label: t('moveTo', { team: this.sideName(slot.side === 'A' ? 'b' : 'a') }), run: () => this.moveAcross(slot) },
+      { label: t('takeOut'), run: () => this.toBench(slot) }
+    ];
   }
 
   private emit(a: string[], b: string[]) {
@@ -305,11 +268,6 @@ export class PitchComponent {
     this.emit(side === 'A' ? [...this.teamA(), sel.id] : this.teamA(), side === 'B' ? [...this.teamB(), sel.id] : this.teamB());
   }
 
-
-  backAttrs(p: PublicPlayer) {
-    const keys = p.position === 'GK' ? (['goalkeeping', 'defence', 'passing', 'pace'] as const) : (['pace', 'attack', 'passing', 'defence'] as const);
-    return keys.map(k => ({ k, v: p.attrs?.[k] ?? 60 }));
-  }
 
   nameOf = (id: string) => this.players()[id]?.name ?? '';
   firstName = (name: string) => name.split(' ')[0];

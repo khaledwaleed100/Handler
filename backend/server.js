@@ -7,13 +7,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import cookieParser from 'cookie-parser';
 import connectDB from './config/db.js';
-import { apiLimiter } from './middlewares/rateLimiter.js';
+import { apiLimiter, healthLimiter } from './middlewares/rateLimiter.js';
 import { sanitizeBody } from './middlewares/sanitize.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import apiRoutes from './routes/index.js';
 import { runDueJobs } from './services/schedulerService.js';
 import { applyNewRules } from './services/standingsService.js';
-import { removeOldTeamVotes } from './services/awardsService.js';
 import { refreshBadges } from './services/badgeService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +40,7 @@ const PORT = process.env.PORT || 3000;
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-connectDB().then(applyNewRules).then(removeOldTeamVotes).then(() => refreshBadges()).catch(err => console.error('Start-up updates failed:', err.message));
+connectDB().then(applyNewRules).then(() => refreshBadges()).catch(err => console.error('Start-up updates failed:', err.message));
 
 // CORS: in production the frontend is served by this same server, so only
 // the configured FRONTEND_URL (if any) and local development are allowed.
@@ -63,8 +62,8 @@ app.use(helmet({
             'frame-src': ['https://accounts.google.com/gsi/'],
             'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com/gsi/style'],
             'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-            'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com'],
-            'connect-src': ["'self'", 'https://api.open-meteo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com', 'https://accounts.google.com/gsi/'],
+            'img-src': ["'self'", 'https://tile.openstreetmap.org', 'data:', 'blob:', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com'],
+            'connect-src': ["'self'", 'https://tile.openstreetmap.org', 'https://api.open-meteo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://res.cloudinary.com', 'https://lh3.googleusercontent.com', 'https://accounts.google.com/gsi/'],
             'worker-src': ["'self'"],
             'manifest-src': ["'self'"],
             'frame-ancestors': ["'none'"],
@@ -84,7 +83,7 @@ app.use(cookieParser());
 app.use(sanitizeBody);
 
 // Also the heartbeat for reminders and weekly matches: an uptime monitor hitting this keeps them on time.
-app.get('/health', (req, res) => {
+app.get('/health', healthLimiter, (req, res) => {
     runDueJobs();
     res.json({ status: 'ok', uptime: Math.round(process.uptime()) });
 });

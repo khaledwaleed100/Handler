@@ -1,3 +1,4 @@
+import { ChoiceSheetComponent } from './shared/ui/choice.component';
 import { HintSheetComponent } from './shared/ui/hint-sheet.component';
 import { PhotoViewerComponent } from './shared/ui/photo-viewer.component';
 import { PullToRefreshDirective } from './shared/ui/pull-to-refresh.directive';
@@ -11,7 +12,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { I18n, TPipe } from './core/i18n/i18n.service';
-import { PollService } from './core/services/poll.service';
 import { IconComponent } from './shared/ui/icon.component';
 import { OverlaysComponent } from './shared/ui/overlays.component';
 import { InfoSheetComponent } from './shared/ui/info-sheet.component';
@@ -27,7 +27,7 @@ import { loadingScreen } from './core/loading-screen';
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent],
+  imports: [ChoiceSheetComponent, RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent],
   template: `
     @if (showNav()) {
       <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
@@ -36,7 +36,6 @@ import { loadingScreen } from './core/loading-screen';
             <a class="tab" [routerLink]="tab.path" routerLinkActive="on" [attr.aria-label]="tab.label | t">
               <app-icon [name]="tab.icon" [size]="24" />
               <span>{{ tab.label | t }}</span>
-              @if (tab.path === '/vote' && polls.pendingVotes() > 0) { <span class="dot"></span> }
             </a>
           }
         </div>
@@ -52,6 +51,7 @@ import { loadingScreen } from './core/loading-screen';
     <app-overlays />
     <app-info-sheet />
     <app-level-up />
+    <app-choice-sheet />
     <app-hint-sheet />
     <app-photo-viewer />
   `
@@ -60,7 +60,6 @@ export class AppComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private i18n = inject(I18n);
-  polls = inject(PollService);
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
@@ -173,7 +172,6 @@ export class AppComponent {
     { path: '/home', icon: 'home', label: 'nav.home' },
     { path: '/matches', icon: 'calendar', label: 'nav.matches' },
     { path: '/squad', icon: 'users', label: 'nav.squad' },
-    { path: '/vote', icon: 'vote', label: 'nav.vote' },
     this.auth.isOrganizer()
       ? { path: '/organizer', icon: 'whistle', label: 'nav.organizer' }
       : { path: '/me', icon: 'user', label: 'nav.me' }

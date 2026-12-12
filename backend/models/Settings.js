@@ -21,9 +21,6 @@ const settingsSchema = new mongoose.Schema({
         player: { type: mongoose.Schema.Types.ObjectId, ref: 'Player', default: null },
         value: { type: Number, min: 25, max: 95 }
     }])),
-    ratingsDirty: { type: Boolean, default: false },
-    // The players whose votes were ignored or restored since then: only they jump to their new value.
-    ratingsTouched: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Player' }],
     // The last week whose summary was sent to the organizer (its Saturday).
     lastSummaryWeek: { type: String, default: null }
 }, { timestamps: true });

@@ -9,12 +9,10 @@ export const POSITIONS: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 export type Attributes = Record<Attribute, number>;
 export type Badge = 'reliable' | 'mvp' | 'scorer' | 'veteran' | 'streak' | 'unbeaten';
 /** Badges earned for good, in the order they're listed. */
-export const BADGE_KEYS = ['goals', 'hatTrick', 'topScorer', 'potm', 'totw', 'potw', 'potmo', 'matches', 'streak', 'unbeaten', 'fullMonth', 'cleanSheet', 'duo', 'quick'] as const;
+export const BADGE_KEYS = ['goals', 'braces', 'hatTrick', 'topScorer', 'wins', 'winRun', 'unbeaten', 'cleanSheet', 'keeperMatches', 'matches', 'streak', 'fullMonth', 'onTime', 'duo', 'kudos', 'kudosSpirit', 'kudosPass', 'kudosWorker', 'kudosJoker', 'quick', 'paid', 'potm', 'rated7'] as const;
 export type BadgeKey = typeof BADGE_KEYS[number];
 /** tier: 1 bronze, 2 silver, 3 gold. n: how many so far. */
-export interface EarnedBadge { key: BadgeKey; tier: 1 | 2 | 3; n: number }
-/** A team's name: the animal of its most common crest and its strongest skill. */
-export interface TeamName { animal: PlayerStyle; trait: Attribute }
+export interface EarnedBadge { key: BadgeKey; tier: number; n: number; next: number | null }
 export type Result = 'W' | 'D' | 'L';
 
 export interface PlayerStats {
@@ -26,8 +24,6 @@ export interface PlayerStats {
   mvp: number;
 }
 
-/** The crest (animal) shown instead of a rating. */
-export type PlayerStyle = 'rocket' | 'finisher' | 'playmaker' | 'wall' | 'engine' | 'keeper' | 'falcon' | 'panther' | 'wolf' | 'tiger' | 'owl' | 'bear' | 'lion' | 'greyhound' | 'buffalo' | 'shark' | 'orca';
 
 /** What everyone can see. The rating fields arrive only for the organizer. */
 export interface PublicPlayer {
@@ -39,7 +35,6 @@ export interface PublicPlayer {
   realName?: string;
   position: Position;
   avatarUrl: string | null;
-  style: PlayerStyle;
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
@@ -52,8 +47,6 @@ export interface PublicPlayer {
   tier?: number;
   lockedLevel?: number | null;
   /** Only on yourself: your level as you see it (best this year, never drops). */
-  myLevel?: number;
-  myTier?: number;
   provisional?: boolean;
   attrs?: Attributes;
 }
@@ -67,6 +60,8 @@ export interface Reliability {
 
 /** What a player sees about themselves. */
 export interface SelfPlayer extends PublicPlayer {
+  /** Every medal with progress, for your own crest page. */
+  medals?: EarnedBadge[];
   /** Their rating went up after their latest match (there is no "down"). */
   rising: boolean;
   reliability: Reliability;
@@ -88,7 +83,7 @@ export interface ReportEntry {
   goals?: number;
   mvp?: boolean;
   resultEffect?: number;
-  peer?: { raters: number; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
+  peer?: { raters: number; softened: number; score: number | null; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
 }
 
 export interface PlayerReport {
@@ -116,10 +111,16 @@ export interface User {
   preferences: { theme: 'light' | 'dark'; lang: 'en' | 'ar'; emailNotifications?: boolean };
 }
 
+export interface InboxItem { _id: string; title: string; body: string; url: string; read: boolean; createdAt: string }
+
+export interface RatingVisibility { show: boolean; used: number; left: number; locked: boolean }
+
 export interface Me {
   user: User;
   player: SelfPlayer | null;
   pushKey?: string | null;
+  /** The "show ratings" setting and how many of this month's 3 changes are used. */
+  ratingVisibility?: RatingVisibility;
   /** Your private nicknames: player id → nickname. */
   aliases?: Record<string, string>;
 }
@@ -135,6 +136,11 @@ export interface Attendance {
   dispute: { state: 'none' | 'pending' | 'accepted' | 'rejected'; note: string; at: string | null };
 }
 
+export const STICKERS = ['spirit', 'pass', 'worker', 'joker'] as const;
+export type Sticker = typeof STICKERS[number];
+export interface Kudo { player: string; sticker: Sticker; n: number }
+export interface Venue { _id: string; name: string; mapUrl: string }
+
 export interface Match {
   _id: string;
   place: string;
@@ -148,11 +154,18 @@ export interface Match {
   kickedOff: boolean;
   rsvp: { confirmed: string[]; waitlist: string[]; out: string[] };
   myRsvp: RsvpStatus | null;
+  /** Stickers received after the match, counted; and the ones I gave. */
+  kudos?: Kudo[];
+  myKudos?: { to: string; sticker: Sticker }[];
+  myPaid?: boolean;
+  /** Organizer only: who paid their share. */
+  paid?: string[];
+  /** Match ratings (1-99) the viewer may see. */
+  playerRatings?: { player: string; score: number }[];
   myPlace: 'confirmed' | 'waitlist' | null;
   teamsPublished: boolean;
   teamA: string[];
   teamB: string[];
-  teamNames?: { a: TeamName; b: TeamName } | null;
   score: { a: number; b: number } | null;
   stats: { player: string; goals: number }[];
   mvp: string | null;
@@ -211,29 +224,6 @@ export interface Benchmark { player: { _id: string; name: string; avatarUrl: str
 
 /** The organizer's view of the votes (he sees who gave which, by name; players are told). */
 export type VoteWord = 'below' | 'average' | 'above';
-export interface VotePerson { _id: string | null; name: string; avatarUrl: string | null }
-export interface VoteView {
-  _id: string;
-  /** Bar votes: where each bar ended, and where it started. Older votes only have `scores`. */
-  levels?: Partial<Record<Attribute, number>>;
-  from?: Partial<Record<Attribute, number>>;
-  scores: Partial<Record<Attribute, VoteWord>>;
-  playAgain: boolean;
-  ignored: { at: string; reason: string } | null;
-  aboutMe: boolean;
-}
-export interface VoteMatchRow { _id: string; place: string; kickoff: string; finalized: boolean; raters: number; votes: number; ignored: number }
-export interface VoteMatchList { dirty: boolean; ignoredTotal: number; matches: VoteMatchRow[] }
-export interface MatchVotes {
-  match: { _id: string; place: string; kickoff: string; finalized: boolean };
-  raters: { rater: VotePerson; votes: (VoteView & { ratee: VotePerson })[] }[];
-}
-export interface PlayerVotes {
-  player: VotePerson;
-  matches: { matchId: string; place: string; kickoff: string; votes: (VoteView & { rater: VotePerson })[] }[];
-}
-export interface VoteFlag { type: 'harsh' | 'generous' | 'mutual'; rater: VotePerson; ratee: VotePerson; matches: number; diff: number; ignored: boolean; aboutMe: boolean }
-export interface RatingChange { playerId: string; name: string; from: number | null; to: number; fromTier: number; toTier: number }
 
 /** "What's new": a message from the organizer. Arabic text is optional. */
 export interface AnnouncementContent {
@@ -304,9 +294,8 @@ export type OrganizerSection = 'hub' | 'replies' | 'summary' | 'players' | 'grou
 
 /** The Organizer hub: one number per tile. */
 export interface OrganizerHub {
-  counts: { replies: number; members: number; disputes: number; feedback: number; missingResults: number; votes: number };
+  counts: { replies: number; members: number; disputes: number; feedback: number; missingResults: number };
   latestReplyAt: string | null;
-  votes: { type: string; voters: number }[];
 }
 
 /** The Organizer page's data. Each tab brings its own part; `names` and `counts` come with every part. */
@@ -347,7 +336,6 @@ export interface WeeklySummary {
   ratingRounds: { place: string; kickoff: string; done: number; total: number; closed: boolean }[];
   levelsUp: { playerId: string; name: string; from: number; to: number }[];
   levelsDown: { playerId: string; name: string; from: number; to: number }[];
-  teamOfTheWeek: string[] | null;
   newMembers: string[];
   feedback: number;
   next: { place: string; kickoff: string; confirmed: number; capacity: number; waiting: number }[];
@@ -355,13 +343,11 @@ export interface WeeklySummary {
 
 /** My private progress page. */
 export interface Progress {
-  level: number;
+  trend?: { matchId: string; kickoff: string; score: number }[];
+  medals: EarnedBadge[];
   tier?: number;
-  milestones: { level: number; tier?: number; at: string }[];
-  style: PlayerStyle;
-  crests: { style: PlayerStyle; at: string }[];
   streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };
-  season: { played: number; ofTotal: number; mvp: number; teamOfTheWeek: number };
+  season: { played: number; ofTotal: number; mvp: number };
   partner: { player: PublicPlayer; together: number; wins: number; isDuo: boolean } | null;
 }
 
@@ -377,6 +363,7 @@ export interface Leaders {
 }
 
 export interface PlayerProfile {
+  trend?: { matchId: string; kickoff: string; score: number }[];
   player: PublicPlayer;
   recent: { matchId: string; place: string; kickoff: string; result: Result; score: string; goals: number; mvp: boolean }[];
 }
@@ -393,7 +380,6 @@ export interface UsageStats {
   replyRate: number | null;
   seenRate: number | null;
   ratingRate: number | null;
-  pollTurnout: number | null;
   matchesCounted: number;
 }
 

@@ -3,10 +3,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { GoogleSignInResult, Me, SelfPlayer, User } from './models';
+import { GoogleSignInResult, Me, RatingVisibility, SelfPlayer, User } from './models';
 import { I18n } from './i18n/i18n.service';
 import { CacheService } from './cache.service';
-import { PollService } from './services/poll.service';
 
 interface SessionResponse extends Me {
   accessToken: string;
@@ -34,11 +33,11 @@ export class AuthService {
   private router = inject(Router);
   private i18n = inject(I18n);
   private cache = inject(CacheService);
-  private polls = inject(PollService);
   private api = `${environment.apiUrl}/auth`;
 
   readonly token = signal<string | null>(null);
   readonly user = signal<User | null>(null);
+  readonly ratingVisibility = signal<RatingVisibility | null>(null);
   readonly player = signal<SelfPlayer | null>(null);
   readonly pushKey = signal<string | null>(null);
   /** Showing last time's account while the server confirms the session. */
@@ -152,6 +151,7 @@ export class AuthService {
   applyMe(me: Me) {
     this.user.set(me.user);
     this.player.set(me.player);
+    if (me.ratingVisibility) this.ratingVisibility.set(me.ratingVisibility);
     if (me.pushKey !== undefined) this.pushKey.set(me.pushKey ?? null);
     if (me.user?.preferences?.lang && me.user.preferences.lang !== this.i18n.lang()) {
       this.i18n.set(me.user.preferences.lang);
@@ -175,7 +175,6 @@ export class AuthService {
     this.player.set(null);
     this.provisional.set(false);
     this.cache.clear();
-    this.polls.reset();
     try { localStorage.removeItem(LAST_SESSION); } catch { /* nothing saved */ }
   }
 

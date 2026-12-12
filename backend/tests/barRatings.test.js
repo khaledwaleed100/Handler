@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { BAR_LEARNING_RATE, BAR_MAX, BAR_MIN, LEARNING_RATE, answerValue, computeRatings, learnSkills, raterBiases, startSkills } from '../services/ratingService.js';
-import { rankPlayers } from '../services/awardsService.js';
 
 const all = (n) => ({ pace: n, attack: n, passing: n, defence: n, physical: n, goalkeeping: n });
 
@@ -25,9 +24,10 @@ describe('Bar votes, the maths', () => {
     it('moves a skill towards where the bars were put, faster than the old three answers', () => {
         const start = { ...startSkills(), pace: 60 };
         const bars = learnSkills(start, [{ rater: 'a', levels: all(80) }, { rater: 'b', levels: all(80) }]);
-        expect(bars.pace).toBeCloseTo(60 + BAR_LEARNING_RATE * 20, 5);
+        // Two voters count half: 2 / (2 + 2). Both are far from where the player stands, but agree.
+        expect(bars.pace).toBeCloseTo(60 + BAR_LEARNING_RATE * 0.5 * 20, 5);
         const old = learnSkills(start, [{ rater: 'a', scores: all(4) }, { rater: 'b', scores: all(4) }]);
-        expect(old.pace).toBeCloseTo(60 + LEARNING_RATE * (77 - 60), 5);
+        expect(old.pace).toBeCloseTo(60 + LEARNING_RATE * 0.5 * (77 - 60), 5);
         expect(bars.pace - 60).toBeGreaterThan(0);
         // A skill nobody moved stays where it was.
         expect(learnSkills(start, [{ rater: 'a', levels: { pace: 80 } }]).attack).toBe(start.attack);
@@ -36,7 +36,7 @@ describe('Bar votes, the maths', () => {
     it('takes half of a voter\'s habit of pushing everyone up off their votes', () => {
         const start = { ...startSkills(), pace: 60 };
         const habit = learnSkills(start, [{ rater: 'a', levels: all(80) }], () => 1, () => 10);
-        expect(habit.pace).toBeCloseTo(60 + BAR_LEARNING_RATE * (75 - 60), 5);
+        expect(habit.pace).toBeCloseTo(60 + BAR_LEARNING_RATE * (1 / 3) * (75 - 60), 5);
         const none = learnSkills(start, [{ rater: 'a', levels: all(80) }], () => 1, () => 0);
         expect(habit.pace).toBeLessThan(none.pace);
     });
@@ -55,7 +55,7 @@ describe('Bar votes, the maths', () => {
         // Honest voters: each match they move every bar about a third of the way from where it stands to the truth.
         const truth = { strong: 88, weak: 38 };
         let skills = { strong: all(60), weak: all(60) };
-        for (let match = 0; match < 8; match++) {
+        for (let match = 0; match < 16; match++) {
             for (const who of ['strong', 'weak']) {
                 const placed = Math.round(skills[who].pace + (truth[who] - skills[who].pace) * 0.4);
                 skills[who] = learnSkills(skills[who], ['a', 'b', 'c', 'd'].map(rater => ({ rater, levels: all(placed), from: all(Math.round(skills[who].pace)) })));
@@ -64,23 +64,6 @@ describe('Bar votes, the maths', () => {
         expect(skills.strong.pace).toBeGreaterThan(75);
         expect(skills.weak.pace).toBeLessThan(45);
         for (const s of Object.values(skills)) for (const v of Object.values(s)) { expect(v).toBeGreaterThanOrEqual(BAR_MIN); expect(v).toBeLessThanOrEqual(BAR_MAX); }
-    });
-
-    it('scores a week as the plain average of its matches', () => {
-        const m = (id) => ({ _id: id, teamA: ['spiky', 'steady', 'x'], teamB: ['y'], ratingsFinalized: false, stats: [] });
-        const matches = [m('1'), m('2'), m('3')];
-        const r = (ratee, match, n) => ({ ratee, match, levels: all(n) });
-        const ranked = rankPlayers(matches, [
-            r('spiky', '1', 90), r('spiky', '2', 30), r('spiky', '3', 30),
-            r('steady', '1', 60), r('steady', '2', 60), r('steady', '3', 60),
-            r('x', '1', 50), r('y', '1', 50)
-        ]);
-        const score = (id) => ranked.find(x => x.playerId === id).score;
-        expect(score('spiky')).toBeCloseTo(50, 5);
-        expect(score('steady')).toBeCloseTo(60, 5);
-        // Matches count equally however many people voted in them.
-        const uneven = rankPlayers(matches, [r('spiky', '1', 90), r('spiky', '1', 90), r('spiky', '1', 90), r('spiky', '2', 30)]);
-        expect(uneven.find(x => x.playerId === 'spiky').score).toBeCloseTo(60, 5);
     });
 });
 
@@ -170,23 +153,17 @@ describe('Bar votes, through the app', () => {
             { ratee: id('ali'), levels: { ...bars(40), pace: 25 }, playAgain: false }
         ]);
         expect(res.status).toBe(200);
-        const saved = await PeerRating.findOne({ match: match._id, ratee: id('ali') }).lean();
-        expect(saved.levels).toMatchObject({ pace: 25, attack: 40 });
-        expect(saved.from.pace).toBeGreaterThanOrEqual(25);
-        expect(saved.scores?.pace).toBeUndefined();
+        // Everyone voted, so the round closed: only a summary naming nobody is kept.
+        expect(await PeerRating.countDocuments({ match: match._id })).toBe(0);
+        const saved = await Match.findById(match._id).select('+peerSummary').lean();
+        const about = saved.peerSummary.find(x => String(x.player) === id('ali'));
+        expect(about.said).toMatchObject({ pace: 25, attack: 40 });
+        expect(about.noPlayAgain).toBe(1);
         // Everyone voted, so the round closed and the ratings were recalculated: a second try is refused.
         expect((await submit('omar', [{ ratee: id('seif'), levels: bars(80), playAgain: true }, { ratee: id('ali'), levels: bars(40), playAgain: true }])).status).toBe(400);
         // Seif is now above Ali.
         const seif = await Player.findById(id('seif')).lean();
         const ali = await Player.findById(id('ali')).lean();
         expect(seif.attrs.pace).toBeGreaterThan(ali.attrs.pace);
-    });
-
-    it('shows the organizer where each bar started and ended, by name', async () => {
-        const detail = (await request(app).get(`/api/organizer/ratings/matches/${match._id}`).set(auth('boss'))).body;
-        const vote = detail.raters[0].votes.find(v => v.ratee.name === 'ali');
-        expect(vote.levels.pace).toBe(25);
-        expect(vote.from.pace).toBeGreaterThanOrEqual(25);
-        expect((await request(app).get(`/api/organizer/ratings/matches/${match._id}`).set(auth('omar'))).status).toBe(403);
     });
 });

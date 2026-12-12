@@ -54,12 +54,10 @@ const playerSchema = new mongoose.Schema({
     // ...and where it stood when that week began (`week` is its Saturday), for the weekly limit on falls.
     ratingAnchor: { key: { type: String, default: null }, base: Number, week: String, weekBase: Number, peer: mongoose.Schema.Types.Mixed },
     rising: { type: Boolean, default: false },
-    // Best level reached this calendar year. It's what the player sees, so it never goes down.
-    bestLevel: { year: Number, level: Number, tier: Number },
-    // Badges earned for good (see services/badgeService.js): tier 1-3 is bronze, silver, gold.
+    // Medals (see services/badgeService.js): tier 1-6 is bronze to legend, 0 is still on the way to bronze.
     earned: [{ key: String, tier: Number, n: Number, at: Date, _id: false }],
-    // Set after the first count, so badges from before the feature existed don't each send a notification.
-    badgesCounted: { type: Boolean, default: false },
+    // Which set of thresholds `earned` was counted with: a new set is counted afresh, without notifications.
+    medalsVersion: { type: Number, default: 0 },
     // Matches in a row: group matches played since joining, and matches without a loss (with bests).
     streaks: { attendance: { type: Number, default: 0 }, bestAttendance: { type: Number, default: 0 }, unbeaten: { type: Number, default: 0 }, bestUnbeaten: { type: Number, default: 0 } },
 
@@ -95,7 +93,9 @@ const playerSchema = new mongoose.Schema({
 
     // "Several different people aren't enjoying games with this player."
     // Organizer-only, never exposed to members.
-    concernFlag: { type: Boolean, default: false }
+    concernFlag: { type: Boolean, default: false },
+    // Turned off by the player: they see nobody's ratings and nobody sees theirs.
+    ratingsHidden: { type: Boolean, default: false }
 }, { timestamps: true });
 
 const Player = mongoose.model('Player', playerSchema);

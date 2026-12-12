@@ -1,59 +1,57 @@
 /** English strings. Keys are grouped by screen. `{name}` placeholders are filled by the t pipe. */
 export const en = {
   app: { savedCopyServer: 'The server didn\'t answer · showing what you saw {t} ago', name: 'The Handler', waking: 'Waking the server up…', offline: 'You are offline', retry: 'Try again', loading: 'Loading…', save: 'Save', saved: 'Saved', cancel: 'Cancel', close: 'Close', back: 'Back', next: 'Next', done: 'Done', delete: 'Delete', edit: 'Edit', yes: 'Yes', no: 'No', or: 'or', optional: 'optional', copy: 'Copy', copied: 'Copied', share: 'Share', error: 'Something went wrong', confirm: 'Are you sure?', welcome: 'Welcome back, {name} 👋', minChars: 'At least {min} characters ({n}/{min})', savedCopy: 'Offline · showing what you saw {t} ago', savedCopyRecent: 'Offline · showing the last saved copy' },
-  nav: { home: 'Home', matches: 'Matches', squad: 'Squad', vote: 'Vote', me: 'Me', organizer: 'Organizer' },
+  nav: { home: 'Home', matches: 'Matches', squad: 'Squad', me: 'Me', organizer: 'Organizer' },
   pos: { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward', short_GK: 'GK', short_DEF: 'DEF', short_MID: 'MID', short_FWD: 'FWD' },
   attr: { pace: 'Pace', attack: 'Attack', passing: 'Passing', defence: 'Defence', physical: 'Physical', goalkeeping: 'Goalkeeping', short_pace: 'PAC', short_attack: 'ATT', short_passing: 'PAS', short_defence: 'DEF', short_physical: 'PHY', short_goalkeeping: 'GK' },
   badge: { reliable: 'Reliable', mvp: 'MVP ×{n}', scorer: 'Scorer', veteran: 'Veteran', streak: '{n} in a row', unbeaten: 'Unbeaten {n}' },
   badgeHint: { reliable: 'On time for at least 9 of every 10 matches (after 5 or more).', scorer: 'Scores at least a goal a match on average (after 5 matches).', streak: 'Matches in a row they turned up for. It ends with a missed match.', unbeaten: 'Matches in a row without a loss. It ends with a loss.', mvp: 'Player of the Match awards.', veteran: 'Matches played.' },
   live: 'Right now',
   tacc: { profile: 'Profile' },
+  inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
+  venue: { pick: 'Choose on the map', dragHint: 'Drag the map until the pin is on the pitch. Zoom with + and −.', mine: 'Use where I am', use: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
+  form: { title: 'Match ratings' },
+  kudos: { limit: 'Two stickers only. Tap one of yours to take it back.', title: 'Kudos', hint: 'Give up to two stickers. Nobody sees who sent them.', who: 'Who?', sticker: 'Sticker', send: 'Send kudos', spirit: 'Great spirit', pass: 'Best pass', worker: 'Hardest worker', joker: 'Made us laugh' },
+  pay: { paid: 'Paid', unpaid: 'Not paid', youPaid: 'Your share is marked as paid.' },
+  lineup: { title: 'Line-ups', watch: 'Watch the line-ups', skip: 'Skip', tap: 'Tap for the next one' },
+  clock: { hour: 'Hour', minutes: 'Minutes', period: 'AM or PM' },
   earned: {
-    title: 'Badges', all: 'All badges', none: 'No badges yet. They come with goals, awards and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', notYet: 'Not yet',
+    title: 'Badges', all: 'All badges', none: 'No medals yet. They come with goals, wins and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', tier4: 'Platinum', tier5: 'Diamond', tier6: 'Legend', notYet: 'Not yet',
     public: 'Everyone can see badges. Tap one to see how to earn it.',
-    goals: 'Goals', goalsHint: '1, 10 and 50 goals',
-    hatTrick: 'Hat-trick', hatTrickHint: '3 goals in one match: 1, 3 and 5 times',
-    topScorer: 'Top scorer', topScorerHint: 'Most goals in a month: 1, 3 and 6 months',
-    potm: 'Player of the Match', potmHint: '1, 5 and 10 times',
-    totw: 'Team of the Week', totwHint: '1, 5 and 10 times',
-    potw: 'Player of the Week', potwHint: '1, 3 and 5 times',
-    potmo: 'Player of the Month', potmoHint: '1, 2 and 3 times',
-    matches: 'Matches', matchesHint: '25, 50 and 100 matches',
-    streak: 'Never misses', streakHint: '5, 10 and 20 matches in a row',
-    unbeaten: 'Unbeaten', unbeatenHint: '5, 10 and 15 matches without a loss',
-    fullMonth: 'Full month', fullMonthHint: 'Every match of a month: 1, 3 and 6 months',
-    cleanSheet: 'Clean sheet', cleanSheetHint: 'In goal and nothing let in: 1, 5 and 10 times',
-    duo: 'Dynamic duo', duoHint: '10, 25 and 50 matches with the same teammate',
-    quick: 'First to say yes', quickHint: 'First "I\'m in" for a match: 5, 15 and 30 times'
-  },
-  tname: {
-    format: '{trait} {animal}',
-    rocket: 'Stallions', finisher: 'Cobras', playmaker: 'Stags', wall: 'Elephants', engine: 'Gorillas', keeper: 'Octopuses', falcon: 'Falcons', panther: 'Panthers', wolf: 'Wolves', tiger: 'Tigers', owl: 'Owls', bear: 'Bears', lion: 'Lions', greyhound: 'Greyhounds', buffalo: 'Buffalos', shark: 'Sharks', orca: 'Orcas',
-    pace: 'Swift', attack: 'Deadly', passing: 'Clever', defence: 'Iron', physical: 'Mighty', goalkeeping: 'Safe'
+    section: { attacking: 'Attacking', winning: 'Winning', defending: 'Defending', commitment: 'Commitment', spirit: 'Team spirit', form: 'Last five' },
+    goals: 'Goals', goalsHint: '10, 20, 30, 50, 75 and 100 goals.',
+    braces: 'Braces', bracesHint: '2 goals or more in a match: 2, 5, 10, 15, 25 and 40 times.',
+    hatTrick: 'Hat-tricks', hatTrickHint: '3 goals in one match: 1, 3, 5, 8, 12 and 20 times.',
+    topScorer: 'Top scorer', topScorerHint: 'Most goals in a month: 1, 2, 3, 5, 8 and 12 months.',
+    wins: 'Wins', winsHint: 'Win 5, 15, 30, 50, 75 and 100 matches.',
+    winRun: 'Winning run', winRunHint: 'Wins in a row: 3, 5, 7, 10, 12 and 15.',
+    unbeaten: 'Unbeaten run', unbeatenHint: 'Matches in a row without losing: 3, 6, 10, 15, 20 and 30.',
+    cleanSheet: 'Clean sheets', cleanSheetHint: 'As keeper, let nothing in: 3, 7, 12, 20, 30 and 40 times.',
+    keeperMatches: 'Matches in goal', keeperMatchesHint: 'Play as keeper 3, 8, 15, 25, 40 and 60 times.',
+    matches: 'Matches played', matchesHint: '10, 25, 50, 100, 150 and 200 matches.',
+    streak: 'Never misses', streakHint: 'Matches in a row you turned up for: 5, 10, 15, 25, 35 and 50.',
+    fullMonth: 'Full months', fullMonthHint: 'Every match of a month: 1, 3, 6, 9, 12 and 18 months.',
+    onTime: 'On time', onTimeHint: 'Checked in on time: 5, 15, 30, 50, 75 and 100 times.',
+    duo: 'Dynamic duo', duoHint: 'Matches with the same team-mate: 10, 20, 35, 50, 70 and 100.',
+    kudos: 'Kudos', kudosHint: 'Stickers from team-mates: 5, 15, 30, 50, 75 and 100.',
+    kudosSpirit: 'Great spirit', kudosSpiritHint: 'Get the Great spirit sticker 3, 8, 15, 25, 40 and 60 times.',
+    kudosPass: 'Best pass', kudosPassHint: 'Get the Best pass sticker 3, 8, 15, 25, 40 and 60 times.',
+    kudosWorker: 'Hardest worker', kudosWorkerHint: 'Get the Hardest worker sticker 3, 8, 15, 25, 40 and 60 times.',
+    kudosJoker: 'Made us laugh', kudosJokerHint: 'Get the Made us laugh sticker 3, 8, 15, 25, 40 and 60 times.',
+    quick: 'First to say yes', quickHint: 'First to reply I\'m in: 3, 8, 15, 25, 40 and 60 times.',
+    paid: 'Paid up', paidHint: 'Your share ticked as paid: 5, 15, 30, 50, 75 and 100 times.',
+    potm: 'Player of the Match', potmHint: 'Best rated in a match: 1, 3, 7, 12, 20 and 30 times.',
+    rated7: 'Rated 7.0+', rated7Hint: 'A match rating of 7.0 or more: 3, 8, 15, 25, 40 and 60 times.'
   },
   matchDay: {
     title: 'Match day', kickoffIn: 'Kick-off in', playing: 'Playing now', since: 'Started {t} ago', result: 'Today\'s result', waitResult: 'Waiting for the result',
     directions: 'Directions', lineup: 'Who\'s in', waiting: 'Waiting list', teamsSoon: 'Teams come out before kick-off', rate: 'Rate your teammates',
     scorers: 'Goals', potm: 'Player of the Match', h: 'h', m: 'm', s: 's'
   },
-  levelUp: { newLevel: 'New level!', newStep: 'Step up!', reached: 'You reached {name}', hint: 'Only you see this, and it stays with you all year.', ok: 'Nice' },
+  levelUp: { newLevel: 'New level!', newStep: 'Step up!', reached: 'You reached {name}', hint: 'A new badge for you.', ok: 'Nice' },
   top: {
     title: 'Top players', hint: 'The best player of each skill and where he stands. Voters see him as the marker on the rating bars; they never see a number. A skill you leave alone uses whoever is highest now.',
     auto: 'Automatic', saved: 'Saved', none: 'Pick a player', pick: 'Best at {skill}', needPlayer: 'Pick the player first'
-  },
-  votes: {
-    title: 'Votes', tabMatches: 'Matches', tabFlags: 'Worth a look',
-    visibleNote: 'Players are told you can see who gave which rating. They never see it themselves.',
-    nVotes: '{n} votes', nIgnored: '{n} ignored', dirty: 'You changed which votes count. Recalculate to apply it.', recalc: 'Recalculate',
-    ignore: 'Ignore', restore: 'Restore', ignoredTag: 'Ignored', aboutYou: 'About you',
-    noMatches: 'No rated matches yet.', noVotes: 'No votes yet.', noFlags: 'Nothing stands out: nobody keeps rating someone far from everyone else.',
-    below: 'Below', average: 'Avg', above: 'Above', again: 'Would play again', yes: 'Yes', no: 'No',
-    flagHarsh: 'Keeps rating {name} far lower than everyone else', flagGenerous: 'Keeps rating {name} far higher than everyone else',
-    flagMutual: 'These two keep rating each other far higher than everyone else',
-    flagMeta: '{n} matches, about {d} points {dir}', lower: 'lower', higher: 'higher',
-    ignoreAll: 'Ignore all their votes about {name}', restoreAll: 'Restore them', seeVotes: 'See the votes about {name}', playerTitle: 'Votes about {name}',
-    previewTitle: 'Recalculate ratings', previewBody: 'This is who would change. Nothing is saved until you apply.', noChange: 'Nobody would change.',
-    changeCount: '{n} would change', apply: 'Apply', applying: 'Applying…', applied: 'Recalculated: {n} changed', done: 'Done'
   },
   news: {
     title: 'What\'s new', all: 'All updates', gotIt: 'Got it', newChip: 'New', empty: 'No updates yet.',
@@ -68,10 +66,10 @@ export const en = {
     remind: 'Remind those who haven\'t', reminded: 'Reminder sent to {n}', remindWait: 'Reminded recently',
     notified: 'Notified', emailed: 'Emailed', noneSent: 'No updates yet. Tell the group what you changed.', both: 'Write both Arabic fields, or neither.'
   },
-  photo: { close: 'Close', profile: 'View profile' },
-  card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
+  photo: { skills: 'Show skills', hideSkills: 'Hide skills', close: 'Close', profile: 'View profile' },
+  card: { rating: 'Rating', ratingHidden: 'Rating hidden', provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Last five', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
-  auth: {
+  auth: {stepOf: 'Step {n} of 3', show: 'Show', hide: 'Hide', 
     googleAs: 'Signed in with Google as {email}', setupCode: 'Organizer setup code', setupCodeHint: 'The ORGANIZER_SETUP_CODE you set on the server. Not needed with Google.',
     welcome: 'Welcome back', signIn: 'Sign in', signingIn: 'Signing in…', email: 'Email', password: 'Password', forgot: 'Forgot password?',
     noAccount: 'No account? Ask the organizer for the invite link.', join: 'Join {group}', joinTitle: 'Create your player',
@@ -85,7 +83,7 @@ export const en = {
     code: '6-digit code', setPassword: 'Set new password', resetDone: 'Password changed. Sign in with the new one.', backToLogin: 'Back to sign in'
   },
 
-  home: {
+  home: {now: 'What\'s next', more: 'Other things to do ({n})', 
     hello: 'Hi {name}', nextMatch: 'Next match', noMatch: 'No match scheduled yet', noMatchHint: 'The organizer will post the next one soon.',
     createMatch: 'Create a match', in: 'I\'m in', out: 'Can\'t make it', youreIn: 'You\'re in ✅', youreOut: 'You\'re out',
     waitlist: 'You\'re on the waitlist (#{n})', spots: '{n}/{cap} in', spotsLeft: '{n} spots left', full: 'Full', waiting: '{n} waiting', joinWaitlist: 'Join waitlist', onWaitlist: 'On the waitlist',
@@ -94,7 +92,7 @@ export const en = {
     pollOpen: 'Player of the Week vote is open', kickoffIn: 'Kick-off in {t}', startedAgo: 'Kicked off {t} ago', allDone: 'All caught up'
   },
 
-  match: {
+  match: {view_manage: 'Manage', checkinCount: '{a} of {n} here · {p} paid', colOnTime: 'On time', colLate: 'Late', colArrived: 'Here', colNoShow: 'No show', view_lineup: 'Lineup', view_score: 'Score', view_ratings: 'Ratings', noRatings: 'No ratings for this match yet.', result_W: 'Won', result_D: 'Draw', result_L: 'Lost', 
     cancelShort: 'Cancel', notifyTitle: 'Notify the group', notifyAsk: 'Ask who\'s in', notifyAskHint: 'Everyone who hasn\'t answered yet', notifySoon: 'Kick-off soon', notifySoonHint: 'Confirmed players', notifyMessage: 'Send a message', notifyMessageHint: 'Everyone in the match', notifyDetails: 'Email the details', notifyDetailsHint: 'Everyone in the match gets the place, time, map and teams', quickAdd: 'Favourites · tap to add as "in"', notifyPlaceholder: 'Your message…', notifySend: 'Send', notifySent: 'Sent to {n} people', notifyLast: 'Last sent {t} ago', notifyJustSent: 'Sent just now', notifyHow: 'Arrives as a phone notification and an email.', notifyWhatsapp: 'Post in the WhatsApp group', seen: 'Seen', notSeen: 'Not seen', noReplyTitle: 'Not answered yet',
     upcoming: 'Upcoming', past: 'Past', newMatch: 'New match', place: 'Place', mapLink: 'Map link', date: 'Date', time: 'Kick-off', capacity: 'Players', price: 'Price per player',
     create: 'Create match', creating: 'Creating…', created: 'Match created. Everyone has been notified.', none: 'No matches here yet', cancelled: 'Cancelled', completed: 'Full time',
@@ -103,9 +101,9 @@ export const en = {
     setStatus: 'Set reply for a player', addPlayer: 'Add a player', remove: 'Remove',
     makeTeams: 'Make teams', remake: 'Suggest again', option: 'Option {n}', balance: 'Balance {n}%', prefs: '{met}/{total} wishes met', noPrefs: 'No wishes',
     publish: 'Publish teams', published: 'Teams published', unpublished: 'Draft, only you can see it', saveDraft: 'Save draft', shareTeams: 'Share teams', teamsHidden: 'Teams aren\'t out yet',
-    tapToSwap: 'Tap a player, then tap another to swap them', bench: 'Not in a team', needConfirmed: 'Need at least 2 confirmed players',
+    swap: 'Swap with another player', swapWho: 'Now tap who to swap {name} with', moveTo: 'Move to {team}', addTo: 'Add to {team}', takeOut: 'Take out of the team', tapToSwap: 'Tap a player to open their card, swap or move them', bench: 'Not in a team', needConfirmed: 'Need at least 2 confirmed players',
     teamA: 'Team A', teamB: 'Team B', strength: 'Avg {n}',
-    arrived: 'Arrived', noShow: 'No-show', late: '{n} min late', onTime: 'On time', undo: 'Undo', checkinHint: 'Tap "Arrived" as people turn up. The time is saved automatically.',
+    arrived: 'Arrived', noShow: 'No-show', late: '{n} min late', onTime: 'On time', undo: 'Undo', checkinHint: 'Mark each player on time or late, and tick who paid.',
     score: 'Score', scorers: 'Goals', saveResult: 'Save result', resultSaved: 'Result saved. Rating round started.', editResult: 'Edit result',
     paid: 'Paid', unpaid: 'Not paid', totalPaid: '{paid} of {total} paid',
     rateNow: 'Rate your teammates', ratedThanks: 'Thanks for rating!', ratingProgress: '{done}/{total} have rated', closeRatings: 'Close rating now', ratingsClosed: 'Ratings closed',
@@ -115,25 +113,25 @@ export const en = {
   },
 
   rate: {
-    title: 'Rate your teammates', barsTitle: 'How the bars work', barsA: 'Each bar starts where this player stands now. Leave it as it is if this match was no different.', barsB: 'Move it up if he played better than that, or down if worse.', barsC: 'The gold line and photo show the best player in our group at that skill.', barTop: 'as good as the best', barHigh: 'close to the best', barMid: 'about halfway to the best', barLow: 'well below the best', noticeTitle: 'The organizer can see your ratings', noticeText: 'Other players never see who rated them or how. The organizer can see who gave which rating, including ratings about himself, and can ignore a vote he doesn\'t trust. Rate honestly: this keeps the ratings fair.', intro: 'Rate {n} players from {place}. Other players never see your answers. The organizer can see who gave which rating, including about himself, and can ignore a vote he doesn\'t trust.',
+    title: 'Rate your teammates', barsTitle: 'How the bars work', barsA: 'Each bar starts where this player stands now. Leave it as it is if this match was no different.', barsB: 'Move it up if he played better than that, or down if worse.', barsC: 'The gold line and photo show the best player in our group at that skill.', barTop: 'as good as the best', barHigh: 'close to the best', barMid: 'about halfway to the best', barLow: 'well below the best', noticeTitle: 'Your ratings are private', noticeText: 'Nobody sees who rated whom, not even the organizer. When the round closes your vote is erased and only the combined result is kept. A vote far from everyone else counts for less.', intro: 'Rate {n} players from {place}. Nobody can see your answers, not even the organizer, and they are erased once counted.',
     playAgain: 'Happy to play with them again?', gkOptional: 'Saw them in goal?', mvpTitle: 'Who was the MVP?', mvpSkip: 'Skip MVP vote',
     submit: 'Send ratings', sending: 'Sending…', done: 'Done! Other players never see your answers. Ratings update when the round closes.', closed: 'Rating for this match is closed.', already: 'You already rated this match.',
     scale: { '1': 'Below', '2': 'Below', '3': 'Average', '4': 'Above', '5': 'Above' }, step: '{i} of {n}'
   },
 
-  squad: { addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
+  squad: { asList: 'List', asGrid: 'Grid', addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
 
-  me: {
-    rising: 'You\'re on the up!', characterHint: 'Your crest shows what you do best. It can change as you play.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
+  me: {medals: 'Badges', settings: 'Settings', 
+    rising: 'You\'re on the up!', characterHint: 'Your badges show what you have earned.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
     title: 'Me', ratingHow: 'How your rating is made', fromSelf: 'Your self-rating', fromPeers: 'Teammates ({n} people)', fromResults: 'Results', peersPending: 'Shown once 4 different people have rated you',
     adjustment: 'Organizer adjustment: {n}', punctuality: 'Punctuality', onTimeOf: 'On time {a} of last {b}', lateDrops: '{n} late drop-outs', noRecord: 'No check-ins yet',
     dispute: 'This is wrong', disputeNote: 'What happened?', sendDispute: 'Send to organizer', pending: 'Waiting for organizer', accepted: 'Corrected ✅', rejected: 'Kept by organizer',
     prefsTitle: 'Who you play with', prefsPrivate: 'Completely private. Only the team-maker uses this; nobody, including the organizer, can see who you picked.',
     playWith: 'Enjoy playing with (up to {n})', avoid: 'Prefer not to be teamed with (up to {n})', pick: 'Pick', prefsSaved: 'Saved privately',
     profile: 'Profile', photo: 'Change photo', uploading: 'Uploading…', selfRating: 'Self-rating',
-    app: 'App', language: 'Language', theme: 'Theme', dark: 'Dark', light: 'Light', notifications: 'Notifications', notifOn: 'On', notifOff: 'Off', notifBlocked: 'Blocked in browser settings', notifUnsupported: 'Install the app to get notifications', notifUnconfigured: 'Not set up on the server yet', notifIos: 'On iPhone: tap Share → Add to Home Screen, then open the app from your Home Screen to turn these on', install: 'Install app',
+    app: 'App', language: 'Language', ratings: 'Show ratings', ratingsHint: 'Off means you see nobody\'s rating and nobody sees yours. {n} changes left this month.', ratingsLocked: 'No changes left this month. You can change it again next month.', ratingsWarnTitle: 'One change left after this', ratingsWarnBody: 'You can change this 3 times a month. After this one you have only one more.', ratingsLastTitle: 'This is your last change', ratingsLastBody: 'After this the setting is locked until next month.', ratingsChange: 'Change it', theme: 'Theme', dark: 'Dark', light: 'Light', notifications: 'Notifications', notifOn: 'On', notifOff: 'Off', notifBlocked: 'Blocked in browser settings', notifUnsupported: 'Install the app to get notifications', notifUnconfigured: 'Not set up on the server yet', notifIos: 'On iPhone: tap Share → Add to Home Screen, then open the app from your Home Screen to turn these on', install: 'Install app',
     iosTitle: 'Install on your iPhone', iosOpenSafari: 'First open this page in Safari: iPhone only installs apps from there.', iosStep1: 'Tap the Share button in Safari\'s bar (if you don\'t see it, tap ••• first)', iosStep2: 'Scroll down and choose “Add to Home Screen”', iosStep3: 'Tap “Add”, then open the app from your Home Screen', installHint: 'On iPhone: Share → Add to Home Screen. On Android: menu → Install app.',
-    account: 'Account', changePassword: 'Change password', currentPassword: 'Current password', feedback: 'Send feedback to the organizer', feedbackSent: 'Thanks! Sent.', logout: 'Sign out',
+    account: 'Account', passwordChanged: 'Password changed. Sign in again with the new one.', changePassword: 'Change password', currentPassword: 'Current password', feedback: 'Send feedback to the organizer', feedbackSent: 'Thanks! Sent.', logout: 'Sign out',
     deleteAccount: 'Delete my account', deleteHint: 'Deletes your account, photo, ratings and preferences. Past match scores stay, shown as "Former player". This can\'t be undone.', deleteConfirm: 'Type your password to delete your account'
   },
 
@@ -147,7 +145,7 @@ export const en = {
     adjust: 'Rating adjustment', adjustHint: 'Small correction, up to 5 points either way. Fades over 5 matches. The player sees the number, not your reason.',
     reason: 'Reason', reasons: { injury_return: 'Coming back from injury', new_player: 'New, ratings haven\'t caught up yet', plays_differently: 'Plays differently than ratings show' },
     history: 'History', removeMember: 'Remove from group', removeConfirm: 'Remove {name}? Their account and ratings are deleted.', call: 'Call', whatsapp: 'WhatsApp', noPhone: 'No phone shared',
-    feedback: 'Feedback', noFeedback: 'No feedback yet', autoReminders: 'Automatic reminders', autoRemindersHint: 'Everyone gets a reminder the day before; confirmed players get one about 2 hours before kick-off.', testEmail: 'Send me a test email', testEmailHint: 'Checks that emails from the app actually arrive.', testEmailSent: 'Test email sent to {to}. Check your inbox (and spam).', replies: 'Replies', noReplies: 'No replies yet', isNew: 'new', wasBefore: 'was: {x}', showAll: 'Show all ({n})', repliesHint: 'Replies from the last 24 hours; older ones drop off by themselves. New replies reach your phone, grouped at most every 15 minutes; a changed answer comes at once.', level: 'Level', levelAuto: 'Automatic', levelLocked: 'Set by you', levelHint: 'Tap a level to hold this player there. Only you see levels; players see their character.', release: 'Release: let results decide again', report: 'Rating report', addFavorite: 'Add to favourites', removeFavorite: 'Remove from favourites'
+    feedback: 'Feedback', noFeedback: 'No feedback yet', autoReminders: 'Automatic reminders', autoRemindersHint: 'Everyone gets a reminder the day before; confirmed players get one about 2 hours before kick-off.', testEmail: 'Send me a test email', testEmailHint: 'Checks that emails from the app actually arrive.', testEmailSent: 'Test email sent to {to}. Check your inbox (and spam).', replies: 'Replies', noReplies: 'No replies yet', isNew: 'new', wasBefore: 'was: {x}', showAll: 'Show all ({n})', repliesHint: 'Replies from the last 24 hours; older ones drop off by themselves. New replies reach your phone, grouped at most every 15 minutes; a changed answer comes at once.', level: 'Level', levelAuto: 'Automatic', levelLocked: 'Set by you', levelHint: 'Tap a level to hold this player there. Only you see levels.', release: 'Release: let results decide again', report: 'Rating report', addFavorite: 'Add to favourites', removeFavorite: 'Remove from favourites'
   },
 
   poll: {
@@ -160,20 +158,18 @@ export const en = {
 
   awards: { duo: 'Best duo', duoRecord: '{w} wins in {n} matches together', duoNone: 'No pair has played 5 matches together yet.', share: 'Share as a message', title: 'Awards', heading: 'Season awards', month: 'This month', season: 'This season', all: 'All time', scorers: 'Top scorers', mvps: 'Player of the Match', attendance: 'Best attendance', goals: 'Goals', wins: 'Times', ofMatches: '{n} of {total}', matches: '{n} matches played', empty: 'No finished matches in this period yet.', none: 'Nobody yet', shareText: '🏆 {group}: our awards table ({period})' },
 
-  style: { rocket: 'The Rocket', finisher: 'The Finisher', playmaker: 'The Playmaker', wall: 'The Wall', engine: 'The Powerhouse', keeper: 'The Keeper', falcon: 'The Sniper', panther: 'The Phantom', wolf: 'The Hunter', tiger: 'The Predator', owl: 'The Reader', bear: 'The Fortress', lion: 'The Captain', greyhound: 'The Chaser', buffalo: 'The Charger', shark: 'The Hammer', orca: 'The Maestro' },
   level: { '1': 'Prospect', '2': 'Regular', '3': 'Core', '4': 'Elite', '5': 'Legend' },
   rateHint: { pace: 'Beating people, getting back fast', attack: 'Dangerous runs and shots, not only goals', passing: 'Counts the pass that made the chance, not only the assist', defence: 'Tackles, blocks, tracking back', physical: 'Strength: winning duels, holding people off', goalkeeping: 'Saves and bravery when in goal' },
-  styleHint: { rocket: 'Leaves everyone behind', finisher: 'One chance is enough', playmaker: 'Sees the pass first', wall: 'Nobody gets past', engine: 'Wins every battle', keeper: 'Nothing goes in', falcon: 'Fast and sharp in front of goal', panther: 'Quick, smooth and hard to read', wolf: 'Hunts with the whole team', tiger: 'Strong and hungry up front', owl: 'Reads the game before it happens', bear: 'Big, solid and tough to move', lion: 'Strong at everything', greyhound: 'Quick to the ball, quicker back', buffalo: 'Runs through everything', shark: 'Smells the goal and strikes', orca: 'Strong, smart and hunts as a team' },
-  report: { title: 'Rating report', pdf: 'Save as PDF', level: 'Level {n}', record: '{m} played · {w} won · {d} drawn · {l} lost', about: 'Newest first. Changes are exact from the day this report arrived; older matches only list what happened. Players never see who rated them.', made: 'Made on {date}.', youSet: 'You set level {n}', levelWhy: 'You locked the player to this level.', resultW: 'Won {score}', resultD: 'Drew {score}', resultL: 'Lost {score}', goals: 'Goals: {n} (shown for context, goals don\'t change ratings)', mvp: 'Voted Player of the Match (doesn\'t change ratings)', earlier: 'Played before changes were recorded.', resultUp: 'The result pushed the rating up by about {n}', resultDown: 'The result pushed the rating down by about {n}', peerNew: 'Teammates ({n}) now average {to} for {skill}', peerUp: 'Teammates ({n}) rate {skill} higher: {from} → {to}', peerDown: 'Teammates ({n}) rate {skill} lower: {from} → {to}', peerNone: 'No change from teammate ratings to show (needs at least 4 raters).', capped: 'Limited to 3 points for one match.', empty: 'No matches yet.' },
+  report: { sumMatches: 'matches', sumChange: 'rating change', sumSoftened: 'votes softened', title: 'Rating report', pdf: 'Save as PDF', softened: '{n} vote(s) were far from the others, so they counted for less.', level: 'Level {n}', record: '{m} played · {w} won · {d} drawn · {l} lost', about: 'Newest first. Changes are exact from the day this report arrived; older matches only list what happened. Players never see who rated them.', made: 'Made on {date}.', youSet: 'You set level {n}', levelWhy: 'You locked the player to this level.', resultW: 'Won {score}', resultD: 'Drew {score}', resultL: 'Lost {score}', goals: 'Goals: {n} (shown for context, goals don\'t change ratings)', mvp: 'Voted Player of the Match (doesn\'t change ratings)', earlier: 'Played before changes were recorded.', resultUp: 'The result pushed the rating up by about {n}', resultDown: 'The result pushed the rating down by about {n}', peerNew: 'Teammates ({n}) now average {to} for {skill}', peerUp: 'Teammates ({n}) rate {skill} higher: {from} → {to}', peerDown: 'Teammates ({n}) rate {skill} lower: {from} → {to}', peerNone: 'No change from teammate ratings to show (needs at least 4 raters).', capped: 'Limited to 0.3 for one match.', empty: 'No matches yet.' },
 
-  prog: { title: 'My progress', teaser: 'Your level, streaks and best partner. Only you see it.', private: 'Only you see this page. Your level shows your best this year, so it never goes down.', streaks: 'Streaks', attendanceStreak: 'Matches in a row', unbeatenStreak: 'Unbeaten in a row', best: 'Best: {n}', season: 'This season', played: 'Played', duo: 'Your best duo', partner: 'Your most frequent team-mate', together: '{n} matches together · won {w}', milestones: 'Levels reached this year', noMilestones: 'Your first matches will show here.', crests: 'Crests you\'ve had' },
+  prog: { medals: 'badges earned', next: 'Closest badges', title: 'My progress', teaser: 'Your badges, streaks and best partner. Only you see it.', private: 'Only you see this page.', streaks: 'Streaks', attendanceStreak: 'Matches in a row', unbeatenStreak: 'Unbeaten in a row', best: 'Best: {n}', season: 'This season', played: 'Played', duo: 'Your best duo', partner: 'Your most frequent team-mate', together: '{n} matches together · won {w}', milestones: 'Levels reached this year', noMilestones: 'Your first matches will show here.', crests: 'Crests you\'ve had' },
   pager: { label: 'Pages', prev: 'Previous page', next: 'Next page', page: 'Page {n}' },
   cal: { title: 'Calendar', prev: 'Previous month', next: 'Next month', coming: 'Coming up', played: 'Played', none: 'No match on this day', add: 'New match on this day', matches: '{n} matches' },
 
   info: {
     everything: 'Everything',
     open: 'What is this?', gotIt: 'Got it',
-    crests: { title: 'What the crests mean', text: 'A crest shows what a player does best, as seen by teammates: one skill, or two that stand out together, or everything for the Lion. Every crest is a strength. It can change as you play.' },
+    crests: { title: 'Your badges', text: 'Each badge has its own football crest. The tier shows in its metal and what grows around it: bronze, silver with wings, gold with a laurel, platinum with a star, diamond with a crown, and legend.' },
     levels: { title: 'The five levels', text: 'The shield grows with the level: a plain iron shield, then bronze wings, silver wings with a laurel, gold with a star above, and a crown with emerald for Legend. Each level has three steps (I, II, III), shown by 1 to 3 stars on top. You only see your own, and teammates can\'t see it. It shows your best this year, so it never drops.' },
     home: { title: 'Home', text: 'Your next match and what you still need to do.\nTap "I\'m in" or "Can\'t make it". You can change your answer until kick-off.\nIf the match is full, join the waitlist. When someone drops out, the first person waiting gets the spot and a notification.\nThe calendar icon shows all matches.' },
     matches: { title: 'Matches', text: 'Upcoming: matches you can still answer.\nPast: results and matches that already started.\nTap a match for players, teams and result.\nThe calendar icon shows all matches by month.' },
@@ -183,8 +179,8 @@ export const en = {
     player: { title: 'Player card', text: 'What this player does best, with matches, goals and Player of the Match awards.\nW is a win, D is a draw, L is a loss.\nA nickname is only seen by you.' },
     awards: { title: 'Awards', text: 'Top scorers, Player of the Match wins, best attendance and the best duo (best win rate after 5 matches together).\nChoose this month, this season or all time. A season is one calendar year.\nGoals and awards don\'t change anyone\'s level.' },
     vote: { title: 'Vote', text: 'Team of the Week builds up live after every match from teammates\' ratings. On Friday (the rest day) it\'s final and the Player of the Week vote opens for 24 hours.\nWinners stay on This week for 24 hours, then move to History. In History, tap a row to see who won and share it again.\nThe same happens for the month on the 1st: Team of the Month and Player of the Month need 6 matches played that month.\nWho can vote: at least 1 of the week\'s matches, or 6 of the month\'s. Votes count by matches played, so results show points.\nNobody can see who you voted for, and none of this changes ratings.' },
-    me: { title: 'Me', text: 'Your card, punctuality, wishes and settings. "My progress" shows your streaks and best partner.\nYour level comes mostly from teammates\' ratings, plus a bonus for coming to matches. Team results count a little. Goals don\'t count.\nIt rises at most 3 points per match and falls at most 3 per week.\nGoalkeeping starts in the middle for everyone and moves slowly with teammates\' ratings.' },
-    rate: { title: 'Rating teammates', text: 'For each skill, say if the player was below, at or above the group\'s average. Each answer moves a skill only a little.\nOther players never see your answers. The organizer can see who gave which rating, including about himself, and can ignore a vote he doesn\'t trust.\nRate all the work you saw: defending and the pass that made the chance, not only goals.\nThe line under each skill tells you what to look for.' },
+    me: { title: 'Me', text: 'Your card, badges, punctuality, wishes and settings. "My progress" shows your streaks and best partner.\nYour rating comes mostly from team-mates, plus a bonus for coming to matches. Team results count a little. Goals don\'t count.\nIt moves at most 0.3 per match and falls at most 0.3 per week.' },
+    rate: { title: 'Rating teammates', text: 'For each skill, say where the player stands now. Each match moves a skill only a little.\nNobody sees your answers, not even the organizer: they are erased once counted, and a vote far from the others counts for less.\nRate all the work you saw: defending and the pass that made the chance, not only goals.\nThe line under each skill tells you what to look for.' },
     organizer: { title: 'Organizer', text: 'The hub shows what needs you first (missing results, requests), then one tile per area with its number. Tap a tile to open it; Back returns to the hub.\nReplies: the last 24 hours. A circled arrow means someone changed their answer.\nPlayers: most recently active first, with filters for notifications and emails. Tap a player to set their level or open the rating report.\nIn each vote you can see who voted and who hasn\'t, never for whom.' },
     report: { title: 'Rating report', text: 'Why a player\'s rating went up or down, newest first.\nTeammate changes show only with 4 or more raters, as an average.\n"Save as PDF" includes every page.' }
   },

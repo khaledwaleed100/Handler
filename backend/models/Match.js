@@ -72,7 +72,20 @@ const matchSchema = new mongoose.Schema({
     mvpVotes: [{ voter: { type: ObjectId, ref: 'Player' }, for: { type: ObjectId, ref: 'Player' }, _id: false }],
     mvp: { type: ObjectId, ref: 'Player', default: null },
     ratingsClosesAt: { type: Date, default: null },
-    ratingsFinalized: { type: Boolean, default: false }
+    ratingsFinalized: { type: Boolean, default: false },
+    // 2: rated under the current rules (capped, softened). Unset: rated before them.
+    voteRules: { type: Number, default: null },
+    // What the votes said about each player, naming nobody; the votes themselves are erased once it's saved.
+    // Never sent to anyone, so it's left out unless asked for.
+    peerSummary: { type: [mongoose.Schema.Types.Mixed], select: false },
+    ratingsSummarized: { type: Boolean, default: false },
+    // Positive stickers after a match (who gave one is never shown).
+    kudos: [{ from: { type: ObjectId, ref: 'Player' }, to: { type: ObjectId, ref: 'Player' }, sticker: String, _id: false }],
+    // Who paid their share, ticked by the organizer.
+    paid: [{ type: ObjectId, ref: 'Player' }],
+    // Each player's average from the votes (1-99), for those enough people rated; the top three, best first.
+    playerRatings: [{ player: { type: ObjectId, ref: 'Player' }, score: Number, _id: false }],
+    mvpTop: [{ type: ObjectId, ref: 'Player' }]
 }, { timestamps: true });
 
 matchSchema.index({ status: 1, kickoff: 1 });

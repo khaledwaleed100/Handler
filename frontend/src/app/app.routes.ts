@@ -42,10 +42,8 @@ const screens: Routes = [
   { path: 'squad', canActivate: [signedIn], loadComponent: () => import('./features/squad/squad.page').then(m => m.SquadPage) },
   { path: 'squad/awards', canActivate: [signedIn], loadComponent: () => import('./features/squad/awards.page').then(m => m.AwardsPage) },
   { path: 'squad/:id', canActivate: [signedIn], loadComponent: () => import('./features/squad/player.page').then(m => m.PlayerPage) },
-  { path: 'vote', canActivate: [signedIn], loadComponent: () => import('./features/polls/polls.component').then(m => m.PollsComponent) },
   { path: 'me/progress', canActivate: [signedIn], loadComponent: () => import('./features/me/progress.page').then(m => m.ProgressPage) },
   { path: 'me', canActivate: [signedIn], loadComponent: () => import('./features/me/me.page').then(m => m.MePage) },
-  { path: 'organizer/ratings', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/ratings.page').then(m => m.RatingsAdminPage) },
   { path: 'organizer/report/:id', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/report.page').then(m => m.ReportPage) },
   { path: 'organizer', canActivate: [signedIn, organizer], loadComponent: () => import('./features/organizer/organizer.page').then(m => m.OrganizerPage) },
 

@@ -103,21 +103,6 @@ interface Answer {
               </div>
             </div>
           </div>
-        } @else {
-          <!-- MVP pick -->
-          <div class="rise">
-            <h2 class="mb-3 text-lg font-black">👑 {{ 'rate.mvpTitle' | t }}</h2>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              @for (pid of mvpChoices(); track pid) {
-                @let c = t.players[pid];
-                <button class="card flex flex-col items-center gap-1.5 p-3 transition" (click)="mvp.set(mvp() === pid ? null : pid); ui.haptic()"
-                        [ngClass]="mvp() === pid ? '!border-amber-400 ring-2 ring-amber-400' : ''">
-                  <app-avatar [url]="c?.avatarUrl" [name]="c?.name || ''" [size]="3" />
-                  <span class="w-full truncate text-center text-xs font-bold">{{ c?.name }}</span>
-                </button>
-              }
-            </div>
-          </div>
         }
 
         @if (error()) { <p class="error-text mt-3">{{ error() }}</p> }
@@ -126,17 +111,14 @@ interface Answer {
           @if (step() > 0) {
             <button class="btn btn-ghost" (click)="step.set(step() - 1)">{{ 'app.back' | t }}</button>
           }
-          @if (step() < t.ratees.length) {
+          @if (step() < t.ratees.length - 1) {
             <button class="btn btn-primary flex-1" [disabled]="!stepComplete()" (click)="next()">{{ 'app.next' | t }}</button>
           } @else {
-            <button class="btn btn-primary flex-1" [disabled]="busy()" (click)="submit()">
+            <button class="btn btn-primary flex-1" [disabled]="!stepComplete() || busy()" (click)="submit()">
               {{ (busy() ? 'rate.sending' : 'rate.submit') | t }}
             </button>
           }
         </div>
-        @if (step() === t.ratees.length && !mvp()) {
-          <p class="text-center text-xs muted">{{ 'rate.mvpSkip' | t }}</p>
-        }
       }
     </div>`
 })
@@ -154,12 +136,10 @@ export class RatePage implements OnInit {
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');
   step = signal(0);
   answers = signal<Record<string, Answer>>({});
-  mvp = signal<string | null>(null);
   busy = signal(false);
   error = signal('');
 
-  totalSteps = computed(() => (this.task()?.ratees.length ?? 0) + 1);
-  mvpChoices = computed(() => Object.keys(this.task()?.players ?? {}));
+  totalSteps = computed(() => this.task()?.ratees.length ?? 0);
   stepComplete = computed(() => {
     const t = this.task();
     if (!t) return false;
@@ -167,7 +147,7 @@ export class RatePage implements OnInit {
     return !!a && a.playAgain !== null;
   });
 
-  /** Before someone's first rating: the organizer can see who gave which rating. Shown once on this phone. */
+  /** Before someone's first rating: what happens to your answers. Shown once on this phone. */
   private noticeOnce() {
     try {
       if (localStorage.getItem('rate:visibleNotice')) return;
@@ -221,7 +201,7 @@ export class RatePage implements OnInit {
         levels: this.answers()[ratee].levels,
         playAgain: this.answers()[ratee].playAgain === true
       }));
-      await this.api.submitRatings(this.id(), ratings, this.mvp());
+      await this.api.submitRatings(this.id(), ratings);
       this.ui.haptic([10, 40, 10]);
       this.state.set('finished');
     } catch (err) {

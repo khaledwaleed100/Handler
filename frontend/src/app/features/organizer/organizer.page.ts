@@ -1,3 +1,5 @@
+import { InboxBellComponent } from '../../shared/ui/inbox-bell.component';
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -25,7 +27,7 @@ const lastSeenReplies = () => {
 @Component({
   selector: 'app-organizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
+  imports: [InboxBellComponent, Rating10Pipe, NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
   templateUrl: './organizer.page.html'
 })
 export class OrganizerPage implements OnInit, OnDestroy {
@@ -50,10 +52,8 @@ export class OrganizerPage implements OnInit, OnDestroy {
       { key: 'replies', icon: 'bell', value: h.counts.replies, badge: this.newReplies() ? 'org.isNew' : '' },
       { key: 'players', icon: 'users', value: h.counts.members, badge: '' },
       { key: 'summary', icon: 'calendar', value: this.i18n.date(this.lastSaturday(), { day: 'numeric', month: 'short' }), badge: '' },
-      { key: 'votes', icon: 'vote', value: h.votes.length ? h.votes.map(v => v.voters).join(' · ') : '–', badge: h.votes.length ? 'poll.openChip' : '', link: '/vote' },
       { key: 'inbox', icon: 'mail', value: h.counts.disputes + h.counts.feedback, badge: h.counts.disputes ? 'org.isNew' : '' },
       { key: 'group', icon: 'settings', value: '›', badge: '' },
-      { key: 'ratings', icon: 'eye', value: '›', badge: '', link: '/organizer/ratings' },
       { key: 'announce', icon: 'megaphone', value: '›', badge: '' }
     ];
   });
@@ -113,13 +113,12 @@ export class OrganizerPage implements OnInit, OnDestroy {
       { label: 'org.replyRate', value: pc(s.replyRate) },
       { label: 'org.seenRate', value: pc(s.seenRate) },
       { label: 'org.ratingRate', value: pc(s.ratingRate) },
-      { label: 'org.pollTurnout', value: pc(s.pollTurnout) },
       { label: 'org.google', value: of(s.google) }
     ];
   });
 
   constructor() {
-    inject(LiveService).on(['matches', 'players', 'group', 'polls'], () => {
+    inject(LiveService).on(['matches', 'players', 'group'], () => {
       this.load(this.part(), true);
       // The live week updates as matches are played and rated.
       if (this.section() === 'summary' && this.summary()?.live) this.loadSummary(true);

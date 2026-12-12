@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, AnnouncementSeen, Attribute, Benchmark, MatchVotes, PlayerVotes, RatingChange, VoteFlag, VoteMatchList, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -97,6 +97,13 @@ export class Api {
   feedback(message: string) { return this.post<{ ok: boolean }>('/me/feedback', { message }); }
   deleteAccount(password: string) { return this.del<{ ok: boolean }>('/me', { password }); }
 
+  inbox() { return firstValueFrom(this.http.get<{ items: InboxItem[]; unread: number }>(`${this.base}/me/notifications`)); }
+  inboxRead() { return this.post<{ ok: boolean }>('/me/notifications/read'); }
+  giveKudos(id: string, kudos: { to: string; sticker: string }[]) { return this.put<MatchWithPlayers>(`/matches/${id}/kudos`, { kudos }); }
+  setPaid(id: string, playerId: string, paid: boolean) { return this.put<MatchWithPlayers>(`/matches/${id}/paid`, { playerId, paid }); }
+  venues() { return firstValueFrom(this.http.get<Venue[]>(`${this.base}/organizer/venues`)); }
+  setRatingVisibility(show: boolean) { return this.put<Me>('/me/ratings-visibility', { show }); }
+
   // What's new
   announcements() { return firstValueFrom(this.http.get<Announcement[]>(`${this.base}/announcements`)); }
   markAnnouncementSeen(id: string) { return this.post<{ ok: boolean }>(`/announcements/${id}/seen`); }
@@ -113,15 +120,6 @@ export class Api {
   setBenchmark(skill: Attribute, player: string, value: number) {
     return this.put<Record<Attribute, Benchmark>>('/organizer/benchmarks', { [skill]: { player, value } });
   }
-
-  // Organizer: the votes
-  voteMatches() { return firstValueFrom(this.http.get<VoteMatchList>(`${this.base}/organizer/ratings`)); }
-  matchVotes(id: string) { return firstValueFrom(this.http.get<MatchVotes>(`${this.base}/organizer/ratings/matches/${id}`)); }
-  playerVotes(id: string) { return firstValueFrom(this.http.get<PlayerVotes>(`${this.base}/organizer/players/${id}/ratings`)); }
-  voteFlags() { return firstValueFrom(this.http.get<VoteFlag[]>(`${this.base}/organizer/ratings/flags`)); }
-  ignoreVote(id: string, ignored: boolean) { return this.put<{ ok: boolean }>(`/organizer/ratings/${id}/ignore`, { ignored }); }
-  ignoreVotes(rater: string, ratee: string, ignored: boolean) { return this.put<{ ok: boolean; changed: number }>('/organizer/ratings/ignore', { rater, ratee, ignored }); }
-  recalculate(dryRun: boolean) { return this.post<{ applied: boolean; changes: RatingChange[] }>('/organizer/recalculate', { dryRun }); }
 
   // Squad
   leaders(period: AwardPeriod) { return this.get<Leaders>('/leaders', { period }); }
@@ -154,8 +152,8 @@ export class Api {
     return this.post<{ recipients: number; match: MatchWithPlayers }>(`/matches/${id}/notify`, { kind, note });
   }
   ratingTask(id: string) { return this.get<RatingTask>(`/matches/${id}/rating-task`); }
-  submitRatings(id: string, ratings: { ratee: string; levels: Partial<Attributes>; playAgain: boolean }[], mvp: string | null) {
-    return this.post<{ ok: boolean }>(`/matches/${id}/ratings`, { ratings, mvp });
+  submitRatings(id: string, ratings: { ratee: string; levels: Partial<Attributes>; playAgain: boolean }[]) {
+    return this.post<{ ok: boolean }>(`/matches/${id}/ratings`, { ratings });
   }
   closeRatings(id: string) { return this.post<MatchWithPlayers>(`/matches/${id}/finalize-ratings`); }
 

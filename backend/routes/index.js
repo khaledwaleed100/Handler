@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
-import { authLimiter, pollLimiter, strictLimiter } from '../middlewares/rateLimiter.js';
+import { authLimiter, strictLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
 import * as me from '../controllers/meController.js';
+import * as extras from '../controllers/extrasController.js';
 import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
-import * as polls from '../controllers/pollController.js';
 import * as news from '../controllers/announcementController.js';
-import * as votes from '../controllers/ratingsAdminController.js';
+import * as benchmarks from '../controllers/benchmarkController.js';
 import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
@@ -55,8 +55,12 @@ router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
-router.delete('/me', me.deleteMe);
-router.put('/me/password', me.changePassword);
+router.put('/matches/:id/kudos', extras.giveKudos);
+router.get('/me/notifications', me.getInbox);
+router.post('/me/notifications/read', me.markInboxRead);
+router.delete('/me', passwordLimiter, me.deleteMe);
+router.put('/me/ratings-visibility', me.setRatingVisibility);
+router.put('/me/password', passwordLimiter, me.changePassword);
 router.put('/me/aliases/:playerId', me.setAlias);
 router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);
 router.get('/me/preferences', me.getPreferences);
@@ -82,15 +86,13 @@ router.post('/matches/:id/rsvp', matches.rsvp);
 router.get('/matches/:id/rating-task', matches.getRatingTask);
 router.post('/matches/:id/ratings', matches.submitRatings);
 
-router.get('/polls', pollLimiter, polls.getPolls);
-router.get('/polls/status', pollLimiter, polls.getPollStatus);
-router.get('/polls/history', pollLimiter, polls.getHistory);
-router.get('/polls/live', pollLimiter, polls.getLive);
-router.post('/polls/:id/vote', pollLimiter, polls.voteOnPoll);
 
 // ── Organizer ───────────────────────────────────────────
 router.post('/matches', organizerOnly, matches.createMatch);
 router.put('/matches/:id', organizerOnly, matches.updateMatch);
+router.put('/matches/:id/paid', organizerOnly, extras.setPaid);
+router.get('/organizer/venues', organizerOnly, extras.listVenues);
+router.delete('/organizer/venues/:id', organizerOnly, extras.removeVenue);
 router.delete('/matches/:id', organizerOnly, matches.deleteMatch);
 router.post('/matches/:id/roster', organizerOnly, matches.setRosterStatus);
 router.post('/matches/:id/teams/suggest', organizerOnly, matches.suggestTeams);
@@ -100,20 +102,11 @@ router.post('/matches/:id/result', organizerOnly, matches.saveResult);
 router.post('/matches/:id/notify', organizerOnly, matches.notifyGroup);
 router.post('/matches/:id/finalize-ratings', organizerOnly, matches.closeRatings);
 
-router.post('/polls/generate', organizerOnly, polls.generatePoll);
-router.post('/polls/:id/close', organizerOnly, polls.closePoll);
 
 router.get('/organizer/overview', organizerOnly, org.overview);
 router.get('/organizer/summary', organizerOnly, org.getSummary);
-router.get('/organizer/ratings', organizerOnly, votes.listMatches);
-router.get('/organizer/ratings/flags', organizerOnly, votes.flags);
-router.get('/organizer/ratings/matches/:id', organizerOnly, votes.matchVotes);
-router.put('/organizer/ratings/ignore', organizerOnly, votes.ignoreMany);
-router.put('/organizer/ratings/:id/ignore', organizerOnly, votes.ignoreOne);
-router.post('/organizer/recalculate', organizerOnly, votes.recalculate);
-router.get('/organizer/benchmarks', organizerOnly, votes.getBenchmarks);
-router.put('/organizer/benchmarks', organizerOnly, votes.setBenchmarks);
-router.get('/organizer/players/:id/ratings', organizerOnly, votes.playerVotes);
+router.get('/organizer/benchmarks', organizerOnly, benchmarks.getBenchmarks);
+router.put('/organizer/benchmarks', organizerOnly, benchmarks.setBenchmarks);
 router.get('/organizer/announcements', organizerOnly, news.organizerList);
 router.post('/organizer/announcements', organizerOnly, news.create);
 router.delete('/organizer/announcements/:id', organizerOnly, news.remove);

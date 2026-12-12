@@ -23,17 +23,7 @@ export const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 900,
     keyGenerator: personKey,
-    message: json('Too many requests, please slow down.'),
-    skip: (req) => req.path.startsWith('/polls')
-});
-
-// Polls are refreshed live while the vote screen is open.
-export const pollLimiter = rateLimit({
-    ...base,
-    windowMs: 60 * 1000,
-    limit: 120,
-    keyGenerator: personKey,
-    message: json('Too many poll requests, slow down for a moment.')
+    message: json('Too many requests, please slow down.')
 });
 
 // Login / sign-up: keyed per IP + email, so one person guessing passwords
@@ -45,6 +35,18 @@ export const authLimiter = rateLimit({
     keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email || '').toLowerCase()}`,
     message: json('Too many attempts. Try again in 15 minutes.')
 });
+
+// Changing the password or deleting the account asks for the current password: limit guessing, per person.
+export const passwordLimiter = rateLimit({
+    ...base,
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    keyGenerator: personKey,
+    message: json('Too many attempts. Try again later.')
+});
+
+// The health check needs no sign-in: enough for any uptime monitor, not enough to hammer.
+export const healthLimiter = rateLimit({ ...base, windowMs: 60 * 1000, limit: 30, message: json('Too many requests.') });
 
 // Password reset codes and invite-code checks: strict, to stop guessing.
 export const strictLimiter = rateLimit({

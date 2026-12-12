@@ -1,12 +1,12 @@
+import { InboxBellComponent } from '../../shared/ui/inbox-bell.component';
 import { BadgesComponent } from '../../shared/ui/badges.component';
-import { tierName } from '../../shared/ui/character.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, Lang, TPipe } from '../../core/i18n/i18n.service';
@@ -26,7 +26,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
+  imports: [InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -39,6 +39,25 @@ export class MePage implements OnInit {
   pwa = inject(PwaService);
 
   readonly positions = POSITIONS;
+  private router = inject(Router);
+
+  /** Which screen of the profile is open (?tab=...); the tiles are the way in. */
+  tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  readonly tiles = [
+    { key: 'progress', icon: 'flame', label: 'prog.title', colour: '#d9480f' },
+    { key: 'medals', icon: 'trophy', label: 'me.medals', colour: '#a87708' },
+    { key: 'punctuality', icon: 'clock', label: 'me.punctuality', colour: '#2563eb' },
+    { key: 'prefs', icon: 'users', label: 'me.prefsTitle', colour: '#7c3aed' },
+    { key: 'profile', icon: 'user', label: 'me.profile', colour: '#157f4c' },
+    { key: 'settings', icon: 'settings', label: 'me.settings', colour: '#475569' },
+    { key: 'account', icon: 'lock', label: 'me.account', colour: '#b4233a' }
+  ];
+  section = computed(() => this.tiles.find(t => t.key === this.tabParam() && t.key !== 'progress')?.key ?? 'hub');
+  title = computed(() => this.tiles.find(t => t.key === this.section())?.label ?? 'me.title');
+  back() {
+    if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
+    else this.router.navigate(['/me']);
+  }
 
   attendance = signal<AttendanceRecord[]>([]);
   attendancePages = new Paged(() => this.attendance());
@@ -59,7 +78,6 @@ export class MePage implements OnInit {
   feedbackText = '';
 
   player = computed(() => this.auth.player());
-  tierLabel = (tier: number) => tierName(k => this.i18n.t(k), tier);
   others = computed(() => this.squad().filter(p => p._id !== this.player()?._id));
   othersPages = new Paged(() => this.others());
   nameOf = (id: string) => this.squad().find(p => p._id === id)?.name ?? '…';
@@ -175,6 +193,21 @@ export class MePage implements OnInit {
     this.theme.set(t); // also saved to the account
   }
 
+  /** Turning ratings off works both ways; only 3 changes a month, so the last ones ask first. */
+  async toggleRatings() {
+    const rv = this.auth.ratingVisibility();
+    if (!rv || rv.locked) return;
+    if (rv.left <= 2) {
+      const ok = await this.ui.confirm({
+        title: this.i18n.t(rv.left === 2 ? 'me.ratingsWarnTitle' : 'me.ratingsLastTitle'),
+        body: this.i18n.t(rv.left === 2 ? 'me.ratingsWarnBody' : 'me.ratingsLastBody'),
+        confirm: this.i18n.t('me.ratingsChange')
+      });
+      if (!ok) return;
+    }
+    try { this.auth.applyMe(await this.api.setRatingVisibility(!rv.show)); } catch (err) { this.ui.error(err); }
+  }
+
   async toggleEmails() {
     const on = this.auth.user()?.preferences?.emailNotifications !== false;
     try {
@@ -213,8 +246,9 @@ export class MePage implements OnInit {
     if (!next) return;
     try {
       await this.api.changePassword(current as string, next as string);
-      await this.auth.reloadMe();
-      this.ui.toast(this.i18n.t('app.saved'));
+      // Every device is signed out, this one too.
+      await this.logout().catch(() => this.auth.logout());
+      this.ui.toast(this.i18n.t('me.passwordChanged'), 'ok', 6000);
     } catch (err) {
       this.ui.error(err);
     }

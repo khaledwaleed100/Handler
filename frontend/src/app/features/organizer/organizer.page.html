@@ -1,10 +1,11 @@
-<div class="page">
+<div class="page page-wide">
   <header class="page-head">
     @if (section() !== 'hub') {
       <button class="icon-btn" (click)="backToHub()" [attr.aria-label]="'app.back' | t"><app-icon name="back" /></button>
     }
     <h1 class="page-title">{{ (section() === 'hub' ? 'org.title' : 'org.tab_' + section()) | t }}</h1>
     <div class="head-actions">
+      @if (section() === 'hub') { <app-inbox-bell /> }
       <app-info topic="organizer" />
       @if (section() === 'hub') { <a routerLink="/me" class="icon-btn" [attr.aria-label]="'nav.me' | t"><app-icon name="user" /></a> }
     </div>
@@ -28,9 +29,9 @@
           <app-icon name="chevron" class="muted" />
         </a>
       }
-      <div class="stagger grid grid-cols-2 gap-2">
+      <div class="stagger grid grid-cols-2 gap-2 lg:grid-cols-4">
         @for (t of tiles(); track t.key) {
-          <a class="hub-tile" [routerLink]="t.link ?? '/organizer'" [queryParams]="t.link ? {} : { tab: t.key }">
+          <a class="hub-tile" routerLink="/organizer" [queryParams]="{ tab: t.key }">
             <span class="flex items-start justify-between gap-2"><span class="text-sm font-bold leading-tight muted">{{ ('org.tile_' + t.key) | t }}</span><app-icon [name]="t.icon" [size]="18" class="gold shrink-0" /></span>
             <!-- Pinned to the bottom, so numbers line up across a row even when a label takes two lines. -->
             <span class="mt-auto flex items-end gap-2">
@@ -94,10 +95,6 @@
             <p class="text-sm"><b>▲</b>&nbsp;<span class="muted">{{ levelList(s.levelsUp) }}</span></p>
             <p class="text-sm"><b>▼</b>&nbsp;<span class="muted">{{ levelList(s.levelsDown) }}</span></p>
 
-            @if (s.teamOfTheWeek) {
-              <h3 class="sum-title">{{ 'poll.team' | t }}</h3>
-              <p class="text-sm">{{ s.teamOfTheWeek.join(', ') }}</p>
-            }
 
             <h3 class="sum-title">{{ 'org.sumNext' | t }}</h3>
             @for (m of s.next; track m.kickoff) {
@@ -170,7 +167,7 @@
                   </span>
                   <!-- Wraps on narrow phones, so "Active 2h ago" moves under the rest instead of being cut. -->
                   <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs muted">
-                    <span class="shrink-0 whitespace-nowrap">{{ ('pos.short_' + m.position) | t }} · {{ m.overall }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
+                    <span class="shrink-0 whitespace-nowrap">{{ ('pos.short_' + m.position) | t }} · {{ m.overall | r10 }}@if (m.lockedLevel) { · L{{ m.level }} }</span>
                     <app-icon name="bell" [size]="12" [class.off]="!m.usage.push" class="usage-dot" />
                     <app-icon name="mail" [size]="12" [class.off]="!m.usage.email" class="usage-dot" />
                     <span class="whitespace-nowrap num">{{ activeLabel(m.usage.lastActiveAt) }}</span>
@@ -221,7 +218,6 @@
                     </div>
                     <p class="hint">{{ 'org.levelHint' | t }}</p>
                     @if (m.lockedLevel) { <button class="btn btn-sm btn-ghost btn-block mt-2" [disabled]="busy()" (click)="setLevel(m, null)">{{ 'org.release' | t }}</button> }
-                    <a class="btn btn-sm btn-soft btn-block mt-2" routerLink="/organizer/ratings" [queryParams]="{ player: m._id }"><app-icon name="eye" [size]="16" /> {{ 'votes.seeVotes' | t: { name: m.name.split(' ')[0] } }}</a>
                     <a class="btn btn-sm btn-soft btn-block mt-2" [routerLink]="['/organizer/report', m._id]"><app-icon name="edit" [size]="16" /> {{ 'org.report' | t }}</a>
                   </div>
                   @if (m.role !== 'organizer') {

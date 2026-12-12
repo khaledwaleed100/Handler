@@ -1,3 +1,4 @@
+import Venue from '../models/Venue.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import PeerRating from '../models/PeerRating.js';
@@ -12,7 +13,6 @@ import {
     checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
-import { finishWeekIfDone } from '../services/awardsService.js';
 import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js';
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
@@ -179,6 +179,7 @@ export const createMatch = async (req, res) => {
         ...fields,
         createdBy: req.user._id
     });
+    await Venue.remember(match.place, match.mapUrl);
     notifyEveryone({
         title: 'New match ⚽',
         body: `${match.place} · ${formatKickoff(match.kickoff)}. Are you in?`,
@@ -206,7 +207,7 @@ export const updateMatch = async (req, res) => {
         }, { email: true }).catch(() => {});
     }
     await match.save();
-    if (match.status === 'cancelled') alertOrganizer(finishWeekIfDone(match));
+    await Venue.remember(match.place, match.mapUrl);
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));
@@ -281,7 +282,7 @@ export const suggestTeams = async (req, res) => {
         players.map(p => ({ id: String(p._id), overall: p.overall, position: p.position })),
         { preferences, recentTeams: await recentTeams(3), count: 3 }
     );
-    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { numbers: true })])) });
+    res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { viewer: { isOrganizer: true } })])) });
 };
 
 // @route PUT /api/matches/:id/teams  (organizer)  { teamA, teamB, publish }
@@ -400,10 +401,12 @@ export const getRatingTask = async (req, res) => {
     });
 };
 
-// @route POST /api/matches/:id/ratings  { ratings: [{ratee, scores, playAgain}], mvp }
+// @route POST /api/matches/:id/ratings  { ratings: [{ratee, scores | levels, playAgain}] }
 export const submitRatings = async (req, res) => {
     const match = await loadMatch(req.params.id);
-    if (match.status !== 'completed' || match.ratingsFinalized) throw httpError(400, 'Rating for this match is closed');
+    // The window can end a few minutes before the round is finalized: closed means closed.
+    const over = match.ratingsClosesAt && match.ratingsClosesAt <= new Date();
+    if (match.status !== 'completed' || match.ratingsFinalized || over) throw httpError(400, 'Rating for this match is closed');
     const me = String(req.player?._id);
     const task = match.ratingAssignments.find(a => String(a.rater) === me);
     if (!task) throw httpError(403, 'You have nothing to rate for this match');
@@ -440,17 +443,10 @@ export const submitRatings = async (req, res) => {
     });
     if (new Set(docs.map(d => String(d.ratee))).size !== docs.length) throw httpError(400, 'Duplicate player');
 
-    const playedIds = new Set([...match.teamA, ...match.teamB].map(String));
-    let mvp = null;
-    if (req.body?.mvp !== undefined && req.body.mvp !== null) {
-        mvp = v.requireId(req.body.mvp, 'MVP');
-        if (!playedIds.has(mvp) || mvp === me) throw httpError(400, 'Pick an MVP who played (not yourself)');
-    }
-
     // Mark done first (atomically) so a double-tap can't submit twice.
     const marked = await Match.updateOne(
         { _id: match._id, ratingAssignments: { $elemMatch: { rater: me, done: false } } },
-        { $set: { 'ratingAssignments.$.done': true }, ...(mvp ? { $push: { mvpVotes: { voter: me, for: mvp } } } : {}) }
+        { $set: { 'ratingAssignments.$.done': true } }
     );
     if (!marked.modifiedCount) throw httpError(409, 'You already rated this match');
 

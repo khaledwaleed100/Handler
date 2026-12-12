@@ -361,37 +361,16 @@ describe('Rating round', () => {
         expect(after.mvp).toBe(mvp);
     });
 
-    it('shows the peer breakdown to the organizer once 4+ people rated, and never to the player', async () => {
+    it('shows the peer breakdown to the organizer once 4+ people rated, and never the parts to the player', async () => {
         const me = (await request(app).get('/api/me').set(auth('p1'))).body;
         expect(me.player.peer).toBeUndefined();
-        expect(me.player.overall).toBeUndefined();
-        expect(me.player.style).toBeTruthy();
+        expect(typeof me.player.overall).toBe('number');
+        expect(me.player.medals).toHaveLength(23);
         const row = (await request(app).get('/api/organizer/overview').set(auth('boss'))).body.members.find(m => m._id === people.p1.playerId);
         expect(row.peer.raterCount).toBe(4);
-        // Four "above" answers move pace a fifth of the way from 65 (a self-rating of 70) towards 77.
+        // Four "above" answers move pace a fifth of the way, times 4/6, from 65 (a self-rating of 70) towards 77.
         expect(row.peer.attrs.pace).toBe(67);
         expect(row.provisional).toBe(false);
-    });
-});
-
-describe('Polls', () => {
-    it('lets the organizer open a poll early, everyone vote once, and close it', async () => {
-        const created = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'weekly', force: true });
-        expect(created.status).toBe(201);
-        const poll = created.body;
-        const candidate = poll.candidates[0]._id;
-
-        expect((await request(app).post(`/api/polls/${poll._id}/vote`).set(auth('p1')).send({ playerId: candidate })).status).toBe(200);
-        expect((await request(app).post(`/api/polls/${poll._id}/vote`).set(auth('p1')).send({ playerId: candidate })).status).toBe(409);
-        expect((await request(app).post(`/api/polls/${poll._id}/close`).set(auth('p1'))).status).toBe(403);
-
-        const closed = await request(app).post(`/api/polls/${poll._id}/close`).set(auth('boss'));
-        expect(closed.body.winnerId).toBe(candidate);
-    });
-
-    it('has no Team of the Week vote: the app picks that team', async () => {
-        const res = await request(app).post('/api/polls/generate').set(auth('boss')).send({ type: 'team', force: true });
-        expect(res.status).toBe(400);
     });
 });
 

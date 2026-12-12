@@ -72,12 +72,12 @@ export const bestDuo = (matches, keep = () => true) => pairs(matches)
     .filter(p => p.together >= DUO_MIN_TOGETHER && p.players.every(keep))
     .sort((x, y) => y.wins / y.together - x.wins / x.together || y.together - x.together)[0] ?? null;
 
-export const leaders = async (period) => {
+export const leaders = async (period, viewer = null) => {
     const start = periodStart(period);
     const matches = await Match.find({ status: 'completed', ...(start ? { kickoff: { $gte: start } } : {}) })
         .select('teamA teamB score stats attendance mvp ratingsFinalized').lean();
     const members = await Player.find();
-    const cards = new Map(members.map(p => [String(p._id), publicPlayer(p)]));
+    const cards = new Map(members.map(p => [String(p._id), publicPlayer(p, { viewer })]));
     // People who left the group drop off the table.
     const totals = tally(matches).filter(t => cards.has(t.playerId));
     const lists = { scorers: top(totals, 'goals'), mvps: top(totals, 'mvp'), attendance: top(totals, 'played') };

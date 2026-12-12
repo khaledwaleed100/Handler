@@ -9,7 +9,6 @@
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import User from '../models/User.js';
-import Poll from '../models/Poll.js';
 import Feedback from '../models/Feedback.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
@@ -40,12 +39,11 @@ const firstName = (p) => (p?.name || '?').split(' ')[0];
 /** Everything the summary says, as data (the app shows it; the email is written from it). */
 export const weeklySummary = async (week) => {
     const { start, end } = weekRange(week);
-    const [players, matches, next, history, team, feedback] = await Promise.all([
+    const [players, matches, next, history, feedback] = await Promise.all([
         Player.find().select('name user createdAt').lean(),
         Match.find({ kickoff: { $gte: start, $lt: end } }).sort({ kickoff: 1 }).lean(),
         Match.find({ status: 'upcoming', kickoff: { $gte: new Date(), $lt: new Date(+end + 7 * DAY) } }).sort({ kickoff: 1 }).lean(),
         RatingHistory.find({ kind: 'match', at: { $gte: start } }).sort({ at: 1 }).lean(),
-        Poll.findOne({ type: 'team', week }).lean(),
         Feedback.countDocuments({ createdAt: { $gte: start, $lt: end } })
     ]);
     const byId = new Map(players.map(p => [String(p._id), p]));
@@ -105,7 +103,6 @@ export const weeklySummary = async (week) => {
         attendance, missed, late, noShows, lateDrops, ratingRounds,
         levelsUp: levels.filter(x => x.to > x.from),
         levelsDown: levels.filter(x => x.to < x.from),
-        teamOfTheWeek: team ? team.winners.map(name) : null,
         newMembers: players.filter(p => new Date(p.createdAt) >= start && new Date(p.createdAt) < end).map(p => firstName(p)),
         feedback,
         next: next.map(m => ({ place: m.place, kickoff: m.kickoff, confirmed: rsvpLists(m).confirmed.length, capacity: m.capacity, waiting: rsvpLists(m).waitlist.length }))
@@ -137,7 +134,6 @@ export const summaryText = (s) => {
         `Up: ${list(s.levelsUp.map(l => `${l.name} (${l.from} → ${l.to})`))}`,
         `Down: ${list(s.levelsDown.map(l => `${l.name} (${l.from} → ${l.to})`))}`
     ]);
-    if (s.teamOfTheWeek) section('Team of the Week', [s.teamOfTheWeek.join(', ')]);
     section('Coming up', s.next.length ? s.next.map(m => `${formatKickoff(m.kickoff)} · ${m.place}: ${m.confirmed}/${m.capacity} in${m.waiting ? `, ${m.waiting} waiting` : ''}`) : ['No match planned yet.']);
     const extra = [];
     if (s.newMembers.length) extra.push(`New members: ${list(s.newMembers)}`);

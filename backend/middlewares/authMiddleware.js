@@ -14,7 +14,7 @@ export const protect = async (req, res, next) => {
     try {
         const decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET, { algorithms: ['HS256'] });
         const user = await User.findById(decoded.id);
-        if (!user) return next(httpError(401, 'Not authorized'));
+        if (!user || (decoded.v || 0) !== (user.tokenVersion || 0)) return next(httpError(401, 'Not authorized'));
         req.user = user;
         req.player = await Player.findOne({ user: user._id });
         // Usage stats: record activity at most every 10 minutes per person.

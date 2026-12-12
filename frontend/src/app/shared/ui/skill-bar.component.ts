@@ -1,3 +1,4 @@
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, model, signal, viewChild } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 import { AvatarComponent } from './avatar.component';
@@ -16,19 +17,20 @@ const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-red
  * One skill as a bar to drag. It fills up like liquid when it appears; while you drag it changes colour the
  * closer it gets to the best player (red, amber, green), sparks follow your finger and it ticks on a phone;
  * passing the best player's line flashes, and on release it settles with a bounce.
- * No number is ever shown: the bar and the best player's marker are the whole picture.
+ * The value shows on the 0-10 scale beside it.
  */
 @Component({
   selector: 'app-skill-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent],
+  imports: [Rating10Pipe, AvatarComponent],
   host: { class: 'block' },
   template: `
+    <div class="mb-0.5 text-end text-xs font-black num" dir="ltr" aria-hidden="true">{{ value() | r10 }}</div>
     <div class="sbar" dir="ltr" [class.dragging]="dragging()" [class.flash]="flash()" [class.has-marker]="!!marker()"
          [style.--v]="fraction(value())" [style.--s]="start() === null ? null : fraction(start()!)"
          [style.--m]="marker() ? fraction(marker()!.value) : null" [style.--hue]="hue()" [style.--i]="index()">
       <div #track class="sbar-track" role="slider" tabindex="0"
-           [attr.aria-label]="label()" [attr.aria-valuemin]="min" [attr.aria-valuemax]="max" [attr.aria-valuenow]="value()" [attr.aria-valuetext]="closeness()"
+           [attr.aria-label]="label()" [attr.aria-valuemin]="min" [attr.aria-valuemax]="max" [attr.aria-valuenow]="value()" [attr.aria-valuetext]="(value() | r10) + ', ' + closeness()"
            (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)" (keydown)="key($event)">
         <div class="sbar-fill"><span class="sbar-wave"></span></div>
         @if (marker()) { <span class="sbar-mline"></span> }

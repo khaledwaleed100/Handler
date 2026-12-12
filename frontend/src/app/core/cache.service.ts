@@ -17,7 +17,7 @@ const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
  */
 const KEEP_ON_PHONE = [
   /^\/home$/, /^\/matches\?scope=(upcoming|past)$/, /^\/players$/, /^\/me\/progress$/, /^\/leaders\?period=\w+$/,
-  /^\/polls$/, /^\/polls\/live$/, /^\/matches\/[a-f0-9]{24}$/, /^\/players\/[a-f0-9]{24}$/
+  /^\/matches\/[a-f0-9]{24}$/, /^\/players\/[a-f0-9]{24}$/
 ];
 /** Single matches and profiles add up: only the most recently opened ones are kept on the phone. */
 const ONE_OF_MANY = /^\/(matches|players)\/[a-f0-9]{24}$/;

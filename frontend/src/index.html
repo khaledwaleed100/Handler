@@ -16,7 +16,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="The Handler">
-  <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="assets/splash/750x1334.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" href="assets/splash/828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1284x2778.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)" href="assets/splash/1320x2868.png">
   <link rel="icon" type="image/png" href="favicon.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,11 +39,11 @@
     #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
               background: radial-gradient(90% 55% at 50% 42%, #173126 0%, #0b1110 70%); color: #9fb1a8; font: 600 14px system-ui, sans-serif;
               text-align: center; padding: 24px; transition: opacity .28s ease; }
-    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #fffaf0 0%, #f6f1e4 70%); color: #5f6f64; }
+    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #ffffff 0%, #f2f5f3 70%); color: #47584f; }
     #splash.gone { opacity: 0; pointer-events: none; }
     html.quick #splash { display: none; }
     html.dark body { background: #0b1110; }
-    html:not(.dark) body { background: #f6f1e4; }
+    html:not(.dark) body { background: #f2f5f3; }
     #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(47,158,106,.28)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     #splash.welcome #splash-logo { transform: scale(1.12); }
     #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .4; }

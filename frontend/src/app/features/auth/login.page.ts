@@ -28,7 +28,10 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
         </label>
         <label class="field">
           <span>{{ 'auth.password' | t }}</span>
-          <input class="input" type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" />
+          <span class="relative block">
+            <input class="input !pe-20" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" required autocomplete="current-password" />
+            <button type="button" class="pw-show" [attr.aria-pressed]="shown()" (click)="shown.set(!shown())">{{ (shown() ? 'auth.hide' : 'auth.show') | t }}</button>
+          </span>
         </label>
         @if (error()) { <p class="error-text mb-3">{{ error() }}</p> }
         <button class="btn btn-primary btn-block" [disabled]="busy() || !email() || !password()">
@@ -49,6 +52,7 @@ export class LoginPage {
 
   email = signal('');
   password = signal('');
+  shown = signal(false);
   busy = signal(false);
   error = signal('');
 
