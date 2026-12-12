@@ -188,7 +188,7 @@ export const createMatch = async (req, res) => {
     res.status(201).json(await matchView(match, viewer(req)));
 };
 
-// @route PUT /api/matches/:id  (organizer)  { place, mapUrl, kickoff, capacity, repeatWeekly, cancelled }
+// @route PUT /api/matches/:id  (organizer)  { place, mapUrl, kickoff, capacity, repeatWeekly, cancelled, tell }
 export const updateMatch = async (req, res) => {
     const match = await loadMatch(req.params.id);
     const fields = readMatchFields(req.body || {}, { partial: true });
@@ -197,7 +197,11 @@ export const updateMatch = async (req, res) => {
     if (fields.capacity !== undefined && fields.capacity < confirmed) {
         throw httpError(400, `${confirmed} players are already in. Ask someone to drop out first.`);
     }
+    const moved = fields.kickoff !== undefined && fields.kickoff.getTime() !== match.kickoff.getTime();
+    const relocated = fields.place !== undefined && fields.place !== match.place;
     Object.assign(match, fields);
+    // A new time gets its own automatic reminders, even if the old time's were already sent.
+    if (moved) match.notifications = match.notifications.filter(n => !String(n.kind).startsWith('auto'));
     if (req.body?.cancelled === true && match.status === 'upcoming') {
         match.status = 'cancelled';
         notifyPlayers([...before.confirmed, ...before.waitlist], {
@@ -208,6 +212,16 @@ export const updateMatch = async (req, res) => {
     }
     await match.save();
     await Venue.remember(match.place, match.mapUrl);
+    // Everyone who might still turn up: all but those who said no (and the organizer, who made the change).
+    if (req.body?.tell === true && (moved || relocated) && match.status === 'upcoming') {
+        const out = new Set(rsvpLists(match).out);
+        const ids = (await Player.find().select('_id').lean()).map(p => String(p._id)).filter(pid => !out.has(pid) && pid !== String(req.player?._id));
+        notifyPlayers(ids, {
+            title: 'Match changed',
+            body: `Now ${formatKickoff(match.kickoff)} at ${match.place}.`,
+            url: `/matches/${match._id}`
+        }, { email: true }).catch(() => {});
+    }
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));

@@ -1,3 +1,4 @@
+import { EditMatchComponent } from './edit-match.component';
 import { ChoiceComponent } from '../../shared/ui/choice.component';
 import { firstTime } from '../../core/motion';
 import { LineupIntroComponent } from '../../shared/ui/lineup-intro.component';
@@ -31,7 +32,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceComponent, LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [EditMatchComponent, ChoiceComponent, LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -54,6 +55,12 @@ export class MatchPage implements OnInit {
   loading = signal(true);
   busy = signal(false);
   tab = signal<Tab>('players');
+  /** The edit form is open. */
+  editing = signal(false);
+  onEdited(m: MatchWithPlayers) {
+    this.editing.set(false);
+    this.setMatch(m);
+  }
   /** The line-up walk-out, while it plays. */
   intro = signal(false);
   /** Plays by itself the first time this phone opens a coming match with its teams out. */
