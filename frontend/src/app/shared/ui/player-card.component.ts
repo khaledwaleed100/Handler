@@ -2,12 +2,11 @@ import { RatingBoxComponent } from './rating-box.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
 import { BadgesComponent } from './badges.component';
 import { TiltDirective } from './tilt.directive';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ATTRIBUTES, PublicPlayer } from '../../core/models';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { HintService } from './hint-sheet.component';
-import { ratingTier } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
 
@@ -52,46 +51,60 @@ import { IconComponent } from './icon.component';
         </div>
       </div>
     } @else {
-      <div class="card overflow-hidden" appTilt>
-        <div class="relative p-5 text-white" [ngClass]="player().overall !== undefined ? 'tier-' + tier() : ''"
-             [style.background]="player().overall !== undefined ? null : 'var(--primary)'">
-          <div class="absolute inset-0 bg-gradient-to-b from-white/10 to-black/20"></div>
-          <div class="relative flex items-center gap-4">
-            <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" [zoom]="true" />
-            <div class="min-w-0 flex-1">
-              <div class="mt-1 break-words text-xl font-black leading-tight">{{ player().name }}</div>
-              @if (player().realName) { <div class="truncate text-xs opacity-90">({{ player().realName }})</div> }
-              <div class="text-sm font-bold opacity-90">{{ ('pos.' + player().position) | t }}</div>
+      <article class="fcard" appTilt>
+        <header class="fcard-head">
+          <div class="fcard-top">
+            <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
+            <div class="fcard-pennant" [attr.data-pos]="player().position">
+              <app-rating [value]="player().overall" size="lg" />
             </div>
-            <app-rating [value]="player().overall" size="lg" />
           </div>
+          <h2 class="fcard-name display">{{ player().name }}</h2>
+          @if (player().realName) { <div class="text-xs opacity-80">({{ player().realName }})</div> }
+          <div class="fcard-pos" [attr.data-pos]="player().position"><i></i>{{ ('pos.' + player().position) | t }}</div>
           @if (player().provisional) {
-            <div class="relative mt-3 inline-flex rounded-full bg-black/25 px-2.5 py-1 text-xs font-bold">{{ 'card.provisionalHint' | t }}</div>
+            <div class="mt-3 inline-flex rounded-full bg-black/30 px-2.5 py-1 text-xs font-bold">{{ 'card.provisionalHint' | t }}</div>
           }
-        </div>
+        </header>
 
-        @if (player().attrs) {
-        <div class="grid grid-cols-6 gap-2 p-4">
-          @for (a of attrs(); track a.key) {
-            <div class="text-center">
-              <div class="text-lg font-black num">{{ a.value | r10 }}</div>
-              <div class="text-[10px] font-bold uppercase muted">{{ ('attr.short_' + a.key) | t }}</div>
-              <div class="progress mt-1 !h-1"><div [style.width.%]="a.value"></div></div>
-            </div>
-          }
-        </div>
-
+        @if (player().attrs && (!collapsible() || open())) {
+          <div class="fcard-skills">
+            @for (a of attrs(); track a.key) {
+              <div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-xs font-bold muted">{{ ('attr.' + a.key) | t }}</span>
+                  <span class="display text-xl num" dir="ltr">{{ a.value | r10 }}</span>
+                </div>
+                <div class="fcard-bar"><div [style.width.%]="a.value"></div></div>
+              </div>
+            }
+          </div>
         }
 
-        <div class="divider grid grid-cols-3 gap-2 p-4 text-center">
-          <div><div class="text-xl font-black num">{{ player().stats.matches }}</div><div class="text-[11px] muted">{{ 'card.matches' | t }}</div></div>
-          <div><div class="text-xl font-black num text-emerald-500">{{ player().stats.goals }}</div><div class="text-[11px] muted">{{ 'card.goals' | t }}</div></div>
-          <div><div class="text-xl font-black num text-amber-500">{{ player().stats.mvp }}</div><div class="text-[11px] muted">{{ 'card.mvps' | t }}</div></div>
+        @if (collapsible() && player().attrs) {
+          <button type="button" class="fcard-fold" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{ (open() ? 'photo.hideSkills' : 'photo.skills') | t }}</button>
+        }
+
+        <div class="fcard-record">
+          <div><b class="display num">{{ player().stats.matches }}</b><small>{{ 'card.matches' | t }}</small></div>
+          <div><b class="display num">{{ player().stats.goals }}</b><small>{{ 'card.goals' | t }}</small></div>
+          <div><b class="display num gold">{{ player().stats.mvp }}</b><small>{{ 'match.potm' | t }}</small></div>
         </div>
 
-        @if (player().earned?.length || player().badges.length || player().form.length) {
-          <!-- Badges as tappable medals (green ones are streaks still going), then recent form. -->
-          <div class="divider flex flex-wrap items-center gap-x-1 gap-y-2 p-4">
+        @if (player().form.length) {
+          <div class="fcard-row">
+            <span class="text-xs font-bold muted">{{ 'card.form' | t }}</span>
+            <span class="ms-auto flex items-center gap-1.5" dir="ltr">
+              @for (r of player().form.slice(-5); track $index) {
+                <span class="fcard-result" [ngClass]="'f-' + r">{{ r }}</span>
+              }
+            </span>
+          </div>
+        }
+
+        @if (player().earned?.length || player().badges.length) {
+          <!-- Medals, tappable (green ones are streaks still going). -->
+          <div class="fcard-row flex-wrap">
             <app-badges [earned]="player().earned" />
             @for (b of player().badges; track b) {
               <button type="button" class="medal-btn" [attr.aria-label]="('badge.' + b) | t: { n: badgeCount(b) }" (click)="explain(b)">
@@ -99,17 +112,9 @@ import { IconComponent } from './icon.component';
                 @if (b === 'streak' || b === 'unbeaten') { <span class="medal-count num">{{ badgeCount(b) }}</span> }
               </button>
             }
-            @if (player().form.length) {
-              <span class="ms-auto flex items-center gap-1">
-                @for (r of player().form; track $index) {
-                  <span class="flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-black text-white"
-                        [ngClass]="r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-400' : 'bg-rose-500'">{{ r }}</span>
-                }
-              </span>
-            }
           </div>
         }
-      </div>
+      </article>
     }`
 })
 export class PlayerCardComponent {
@@ -117,8 +122,10 @@ export class PlayerCardComponent {
   private i18n = inject(I18n);
   player = input.required<PublicPlayer>();
   variant = input<'row' | 'full'>('row');
+  /** Full card only: keep the six skills folded away until asked for. */
+  collapsible = input(false);
+  open = signal(false);
 
-  tier = computed(() => ratingTier(this.player().overall ?? 60));
   attrs = computed(() => ATTRIBUTES.map(key => ({ key, value: this.player().attrs?.[key] ?? 60 })));
 
   readonly badgeIcon: Record<string, string> = { reliable: 'clock', mvp: 'trophy', scorer: 'ball', veteran: 'shield', streak: 'flame', unbeaten: 'shield' };

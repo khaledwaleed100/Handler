@@ -4,10 +4,10 @@ import { CrestComponent } from '../../shared/ui/crest.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, Lang, TPipe } from '../../core/i18n/i18n.service';
@@ -40,6 +40,25 @@ export class MePage implements OnInit {
   pwa = inject(PwaService);
 
   readonly positions = POSITIONS;
+  private router = inject(Router);
+
+  /** Which screen of the profile is open (?tab=...); the tiles are the way in. */
+  tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  readonly tiles = [
+    { key: 'progress', icon: 'flame', label: 'prog.title', colour: '#d9480f' },
+    { key: 'medals', icon: 'trophy', label: 'me.medals', colour: '#a87708' },
+    { key: 'punctuality', icon: 'clock', label: 'me.punctuality', colour: '#2563eb' },
+    { key: 'prefs', icon: 'users', label: 'me.prefsTitle', colour: '#7c3aed' },
+    { key: 'profile', icon: 'user', label: 'me.profile', colour: '#157f4c' },
+    { key: 'settings', icon: 'settings', label: 'me.settings', colour: '#475569' },
+    { key: 'account', icon: 'lock', label: 'me.account', colour: '#b4233a' }
+  ];
+  section = computed(() => this.tiles.find(t => t.key === this.tabParam() && t.key !== 'progress')?.key ?? 'hub');
+  title = computed(() => this.tiles.find(t => t.key === this.section())?.label ?? 'me.title');
+  back() {
+    if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
+    else this.router.navigate(['/me']);
+  }
 
   attendance = signal<AttendanceRecord[]>([]);
   attendancePages = new Paged(() => this.attendance());

@@ -685,11 +685,56 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .rbox-sm { min-width: 2rem; height: 1.35rem; font-size: .8rem; border-radius: .4rem; }
 .rbox-md { min-width: 2.75rem; height: 1.9rem; font-size: 1.05rem; }
 .rbox-lg { min-width: 4.25rem; height: 3.1rem; font-size: 1.9rem; border-radius: .8rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.35); }
-.rbox-top { background: #1d4ed8; }
-.rbox-good { background: #137a47; }
-.rbox-fair { background: #9a5b06; }
+.rbox-top { background: #2563eb; }
+.rbox-good { background: #12803f; }
+.rbox-fair { background: #f6b73c; color: #231705; }
 .rbox-low { background: #c2410c; }
 .rbox-none { background: var(--bg-sunk); color: var(--text-muted); }
+/* The profile's icons, laid out like a phone's home screen. */
+.me-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem .5rem; padding: .25rem 0; }
+.me-tile { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
+.me-icon { display: flex; align-items: center; justify-content: center; width: 3.9rem; height: 3.9rem; border-radius: 1.15rem; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.22); transition: transform .14s var(--ease-spring); }
+.me-tile:active .me-icon { transform: scale(.9); }
+.me-label { font-size: .74rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+/* ── The full player card: a matchday card on a mown pitch ───────────────── */
+.fcard { overflow: hidden; border-radius: 1.5rem; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.fcard-head {
+  position: relative; isolation: isolate; overflow: hidden; padding: 1.15rem 1.15rem 1.1rem; color: #f7f3e8;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 2.4rem, transparent 2.4rem 4.8rem), linear-gradient(170deg, #1b7449 0%, #0c3d27 100%);
+}
+/* The centre circle and halfway line, running off the corner. */
+.fcard-head::before { content: ''; position: absolute; z-index: -1; inset-inline-end: -4.5rem; bottom: -6.5rem; width: 14rem; height: 14rem; border-radius: 50%; border: 2px solid rgba(255,255,255,.16); }
+.fcard-head::after { content: ''; position: absolute; z-index: -1; inset-inline: 0; bottom: .5rem; height: 2px; background: rgba(255,255,255,.12); }
+.fcard-top { display: flex; align-items: center; min-height: 5.25rem; padding-inline-end: 6.5rem; }
+.fcard-face { border-radius: 999px; box-shadow: 0 0 0 3px #f2ecdc, 0 8px 20px rgba(0,0,0,.35); }
+/* The rating hangs on a cream pennant, its top band in the position's colour. */
+.fcard-pennant {
+  position: absolute; top: 0; inset-inline-end: 1.15rem; display: flex; align-items: center; justify-content: center; width: 5.6rem; height: 6.7rem; padding-bottom: .6rem;
+  background: linear-gradient(180deg, var(--pos) 0 .45rem, #f2ecdc .45rem); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+}
+.fcard-pennant .rbox { border-color: transparent; box-shadow: none; }
+.fcard-name { margin-top: .8rem; font-size: 2.15rem; line-height: 1.05; overflow-wrap: anywhere; }
+.fcard-pos { display: inline-flex; align-items: center; gap: .4rem; margin-top: .2rem; font-size: .85rem; font-weight: 700; color: rgba(247,243,232,.88); }
+.fcard-pos i { width: .65rem; height: .65rem; border-radius: 999px; background: var(--pos); box-shadow: 0 0 0 2px rgba(247,243,232,.7); }
+[data-pos='GK'] { --pos: #f0b429; }
+[data-pos='DEF'] { --pos: #3b82f6; }
+[data-pos='MID'] { --pos: #34d399; }
+[data-pos='FWD'] { --pos: #f43f5e; }
+.fcard-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.4rem; padding: 1rem 1.15rem 1.1rem; }
+.fcard-fold { display: block; width: 100%; min-height: 2.75rem; font-size: .8rem; font-weight: 800; color: var(--primary-strong); }
+.fcard-bar { height: .35rem; margin-top: .15rem; border-radius: 999px; background: var(--bg-sunk); overflow: hidden; }
+.fcard-bar > div { height: 100%; border-radius: 999px; background: var(--primary); }
+.fcard-record { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); text-align: center; }
+.fcard-record > div { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .85rem .35rem; }
+.fcard-record > div + div { border-inline-start: 1px solid var(--border); }
+.fcard-record b { font-size: 1.9rem; line-height: 1; }
+.fcard-record small { font-size: .7rem; font-weight: 700; color: var(--text-muted); line-height: 1.2; }
+.fcard-row { display: flex; align-items: center; gap: .35rem; min-height: 3.25rem; padding: .7rem 1.15rem; border-top: 1px solid var(--border); }
+.fcard-result { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: .5rem; font-size: .72rem; font-weight: 900; color: #fff; }
+.fcard-result.f-W { background: #157f4c; }
+.fcard-result.f-D { background: #546176; }
+.fcard-result.f-L { background: #b4233a; }
+
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }

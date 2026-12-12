@@ -64,7 +64,7 @@ export const ar: Dict = {
     notified: 'تم الإشعار', emailed: 'تم البريد', noneSent: 'لا توجد تحديثات بعد. أخبر المجموعة بما غيّرته.', both: 'اكتب حقلي العربية معاً أو لا تكتب أيهما.'
   },
   photo: { skills: 'إظهار المهارات', hideSkills: 'إخفاء المهارات', close: 'إغلاق', profile: 'عرض الملف' },
-  card: { rating: 'التقييم', ratingHidden: 'التقييم مخفي', provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
+  card: { rating: 'التقييم', ratingHidden: 'التقييم مخفي', provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر خمسة', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
 
   auth: {stepOf: 'خطوة {n} من 3', show: 'إظهار', hide: 'إخفاء', 
     googleAs: 'تم الدخول بجوجل: {email}', setupCode: 'رمز إعداد المنظم', setupCodeHint: 'الرمز ORGANIZER_SETUP_CODE المضبوط على السيرفر. غير مطلوب مع جوجل.',
@@ -118,7 +118,7 @@ export const ar: Dict = {
 
   squad: { asList: 'قائمة', asGrid: 'شبكة', addNickname: 'أضف لقباً', editNickname: 'غيّر اللقب', removeNickname: 'إزالة', nicknameFor: 'لقبك لـ {name}', nicknameHint: 'أنت فقط ترى ألقابك. البطاقات المشاركة تستخدم الأسماء الحقيقية.', title: 'اللاعبين', search: 'ابحث عن لاعب', all: 'الكل', sortOverall: 'التقييم', sortGoals: 'الأهداف', sortName: 'الاسم', empty: 'لا يوجد لاعبون', recent: 'آخر الماتشات', noRecent: 'لا توجد ماتشات بعد' },
 
-  me: {
+  me: {medals: 'الميداليات', settings: 'الإعدادات', 
     rising: 'مستواك في طالع!', characterHint: 'شعارك يعرض الميداليات التي حصلت عليها.', level: 'مستواك', levelHint: 'لا يراه غيرك. يعرض أفضل مستوى وصلت له هذا العام، فأسبوع سيء لن ينزله.', emails: 'البريد الإلكتروني', emailsHint: 'التحديثات المهمة على البريد أيضاً', setPassword: 'أضف كلمة مرور', deleteConfirmEmail: 'اكتب بريدك لحذف حسابك',
     title: 'حسابي', ratingHow: 'كيف يُحسب تقييمك', fromSelf: 'تقييمك لنفسك', fromPeers: 'زملاؤك ({n} أشخاص)', fromResults: 'النتائج', peersPending: 'يظهر بعد أن يقيّمك 4 أشخاص مختلفين',
     adjustment: 'تعديل المنظم: {n}', punctuality: 'الالتزام بالمواعيد', onTimeOf: 'في الموعد {a} من آخر {b}', lateDrops: '{n} اعتذارات متأخرة', noRecord: 'لا يوجد تسجيل حضور بعد',

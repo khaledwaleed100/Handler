@@ -16,7 +16,7 @@ export const en = {
   earned: {
     title: 'Crest', crest: 'Crest', all: 'All medals', none: 'No medals yet. They come with goals, wins and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', tier4: 'Platinum', tier5: 'Diamond', tier6: 'Legend', notYet: 'Not yet',
     public: 'Everyone can see crests. Tap a medal to see how to earn it.',
-    section: { attacking: 'Attacking', winning: 'Winning', defending: 'Defending', commitment: 'Commitment', spirit: 'Team spirit', form: 'Form' },
+    section: { attacking: 'Attacking', winning: 'Winning', defending: 'Defending', commitment: 'Commitment', spirit: 'Team spirit', form: 'Last five' },
     goals: 'Goals', goalsHint: '10, 20, 30, 50, 75 and 100 goals.',
     braces: 'Braces', bracesHint: '2 goals or more in a match: 2, 5, 10, 15, 25 and 40 times.',
     hatTrick: 'Hat-tricks', hatTrickHint: '3 goals in one match: 1, 3, 5, 8, 12 and 20 times.',
@@ -62,7 +62,7 @@ export const en = {
     notified: 'Notified', emailed: 'Emailed', noneSent: 'No updates yet. Tell the group what you changed.', both: 'Write both Arabic fields, or neither.'
   },
   photo: { skills: 'Show skills', hideSkills: 'Hide skills', close: 'Close', profile: 'View profile' },
-  card: { rating: 'Rating', ratingHidden: 'Rating hidden', provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
+  card: { rating: 'Rating', ratingHidden: 'Rating hidden', provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Last five', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
   auth: {stepOf: 'Step {n} of 3', show: 'Show', hide: 'Hide', 
     googleAs: 'Signed in with Google as {email}', setupCode: 'Organizer setup code', setupCodeHint: 'The ORGANIZER_SETUP_CODE you set on the server. Not needed with Google.',
@@ -116,7 +116,7 @@ export const en = {
 
   squad: { asList: 'List', asGrid: 'Grid', addNickname: 'Give a nickname', editNickname: 'Change nickname', removeNickname: 'Remove', nicknameFor: 'Your nickname for {name}', nicknameHint: 'Only you see your nicknames. Shared cards use real names.', title: 'Squad', search: 'Search players', all: 'All', sortOverall: 'Rating', sortGoals: 'Goals', sortName: 'Name', empty: 'No players found', recent: 'Recent matches', noRecent: 'No matches yet' },
 
-  me: {
+  me: {medals: 'Medals', settings: 'Settings', 
     rising: 'You\'re on the up!', characterHint: 'Your crest shows the medals you have earned.', level: 'Your level', levelHint: 'Only you see it. It shows your best this year, so a bad week won\'t take it away.', emails: 'Emails', emailsHint: 'Important updates by email too', setPassword: 'Add a password', deleteConfirmEmail: 'Type your email to delete your account',
     title: 'Me', ratingHow: 'How your rating is made', fromSelf: 'Your self-rating', fromPeers: 'Teammates ({n} people)', fromResults: 'Results', peersPending: 'Shown once 4 different people have rated you',
     adjustment: 'Organizer adjustment: {n}', punctuality: 'Punctuality', onTimeOf: 'On time {a} of last {b}', lateDrops: '{n} late drop-outs', noRecord: 'No check-ins yet',
