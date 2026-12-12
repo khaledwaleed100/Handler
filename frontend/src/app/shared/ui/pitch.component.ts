@@ -1,3 +1,4 @@
+import { IconComponent } from './icon.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
 import { teamTitle } from '../../core/team-names';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
@@ -23,7 +24,7 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CrestComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CrestComponent, IconComponent],
   template: `
     <!-- Strength bar -->
     @if (showStrength() && hasNumbers() && !sharing()) {
@@ -133,7 +134,7 @@ interface Slot { id: string; side: Side }
           <div class="pcard-name">{{ p ? firstName(label(p)) : ('card.formerPlayer' | t) }}</div>
       </button>
       <!-- The MVP crown sits above the card (inside it, the card cut it off over the photo). -->
-      @if (mvp() === id) { <span class="pcard-crown" aria-label="MVP">👑</span> }
+      @if (mvp() === id) { <span class="pcard-crown" role="img" aria-label="Player of the Match"><app-icon name="trophy" [size]="16" /></span> }
       </span>
     </ng-template>
   `

@@ -7,27 +7,27 @@
    light is opt-in from the Me screen.
    ============================================================ */
 :root {
-  /* Light: ivory paper, racing green, gold for awards. */
-  --bg: #f6f1e4;
-  --bg-elev: #fffdf7;
-  --bg-sunk: #ede5cf;
-  --text: #13291f;
-  --text-muted: #5f6f64;
-  --border: rgba(29, 92, 67, 0.14);
-  --primary: #1d5c43;
-  --primary-strong: #144532;
-  --primary-soft: rgba(29, 92, 67, 0.12);
-  --on-primary: #f7f3e8;
-  --gold: #a8802a;
-  --logo-ink: #1d5c43;
-  --logo-bg: #f6f1e4;
-  --ticket: linear-gradient(160deg, #1d5c43, #13362a);
-  --accent: #b4472e;
-  --warn: #b7791f;
+  /* Light: cool white for outdoors, white cards with clear edges, deep pitch green, gold for awards. */
+  --bg: #f2f5f3;
+  --bg-elev: #ffffff;
+  --bg-sunk: #e6ebe8;
+  --text: #0e1f17;
+  --text-muted: #47584f;
+  --border: rgba(14, 31, 23, 0.14);
+  --primary: #12633d;
+  --primary-strong: #0c4a2c;
+  --primary-soft: rgba(18, 99, 61, 0.11);
+  --on-primary: #ffffff;
+  --gold: #855f0e;
+  --logo-ink: #12633d;
+  --logo-bg: #f2f5f3;
+  --ticket: linear-gradient(160deg, #12633d, #0d3b27);
+  --accent: #a83a22;
+  --warn: #8a560c;
   --danger: #b42318;
-  --team-a: #e11d48;
-  --team-b: #2563eb;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06);
+  --team-a: #c4123a;
+  --team-b: #1d4ed8;
+  --shadow: 0 1px 2px rgba(14,31,23,.08), 0 6px 18px rgba(14,31,23,.07);
   --radius: 1.1rem;
   --tabbar-h: 4.25rem;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -106,6 +106,13 @@
     @apply mx-auto w-full max-w-2xl px-4;
     padding-top: calc(env(safe-area-inset-top) + 0.75rem);
     padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 1.5rem);
+  }
+  /* From tablet up the bar is at the top, so nothing is reserved under the page. */
+  @media (min-width: 768px) { .page { padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem); } }
+  /* Screens with lists use the width of a laptop. */
+  @media (min-width: 1024px) {
+    .page.page-wide { max-width: 64rem; }
+    .cols-lg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-items: start; }
   }
   /* Scoreboard type for titles, times and scores (Arabic keeps Cairo). */
   .page-title, .display {
@@ -399,7 +406,7 @@
     background-image: repeating-linear-gradient(180deg, transparent 0 11%, rgba(0,0,0,.07) 11% 22%);
     box-shadow: inset 0 0 60px rgba(0,0,0,.25), var(--shadow);
     aspect-ratio: 3 / 4.5;
-    max-height: calc(100dvh - 10rem);
+    max-height: max(26rem, calc(100dvh - 10rem));
     margin-inline: auto;
   }
   @media (min-width: 768px) {
@@ -445,7 +452,8 @@
   /* Player card on the pitch (FUT-style). */
   .pcard {
     @apply relative flex flex-col overflow-hidden text-white;
-    width: 4.1rem; height: 5.4rem;
+    --cw: clamp(3.1rem, min(17vw, 8.6dvh), 4.1rem);
+    width: var(--cw); height: calc(var(--cw) * 1.317);
     border-radius: .65rem;
     background: #0d1117;
     border: 1px solid rgba(255,255,255,.18);
@@ -454,7 +462,7 @@
     outline: 3px solid transparent;
     outline-offset: 2px;
   }
-  @media (min-width: 640px) { .pcard { width: 5.25rem; height: 7rem; } }
+  @media (min-width: 640px) { .pcard { --cw: clamp(3.6rem, 9.5dvh, 5.25rem); } }
   .pcard.selected { outline-color: #facc15; transform: translateY(-4px) scale(1.06); }
   .pcard.swap-target { animation: wiggle .6s ease-in-out infinite; }
   .pcard-top {
@@ -649,6 +657,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .medal.m1 { background: linear-gradient(145deg, #e0a36d, #9a5a2a); }
 .medal.m2 { background: linear-gradient(145deg, #f4f6f8, #a3abb6); }
 .medal.m3 { background: linear-gradient(145deg, #ffe58a, #c9961c); }
+.pcard-crown { color: #facc15; }
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }
@@ -682,7 +691,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 /* Wide pitch: smaller cards, and a taller pitch, so three or more in a line never overlap */
 @media (min-width: 768px) {
   .pitch.landscape { aspect-ratio: 4 / 3; }
-  .pitch.landscape .pcard { width: 4.1rem; height: 5.4rem; }
+  .pitch.landscape .pcard { --cw: clamp(3.4rem, 9dvh, 4.1rem); }
   .pitch.landscape .pcard-avatar { width: 2rem; height: 2rem; bottom: -1rem; }
 }
 

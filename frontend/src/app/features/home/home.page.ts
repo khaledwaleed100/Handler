@@ -61,7 +61,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           <app-rsvp-card [match]="h.next" [compact]="dayMatch() === h.next" (changed)="onRsvp($event)" />
         } @else {
           <div class="card card-pad text-center">
-            <div class="text-4xl">🏟️</div>
+            <app-icon name="calendar" [size]="36" class="muted" />
             <p class="mt-2 font-bold">{{ 'home.noMatch' | t }}</p>
             <p class="text-sm muted">{{ 'home.noMatchHint' | t }}</p>
             @if (auth.isOrganizer()) {
@@ -74,7 +74,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         <div class="stagger flex flex-col gap-2">
           @for (r of h.todo.rate; track r.matchId) {
             <a class="card card-pad flex items-center gap-3 rise" [routerLink]="['/matches', r.matchId, 'rate']">
-              <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)">⭐</span>
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)"><app-icon name="star" [size]="22" /></span>
               <span class="min-w-0 flex-1">
                 <span class="block font-bold">{{ 'home.rateTitle' | t: { n: r.count, place: r.place } }}</span>
                 <span class="text-xs muted">{{ 'home.rateHint' | t }}</span>
@@ -84,7 +84,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           }
           @for (n of h.todo.needResult || []; track n.matchId) {
             <a class="card card-pad flex items-center gap-3 rise" [routerLink]="['/matches', n.matchId]" [queryParams]="{ tab: 'result' }">
-              <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)">📝</span>
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl text-xl" style="background: var(--primary-soft)"><app-icon name="edit" [size]="22" /></span>
               <span class="flex-1 font-bold">{{ 'home.needResult' | t: { place: n.place } }}</span>
               <app-icon name="chevron" class="muted" />
             </a>
@@ -97,7 +97,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             </a>
           }
           @if (nothingToDo()) {
-            <p class="card card-pad text-center text-sm muted">✅ {{ 'home.allDone' | t }}</p>
+            <p class="card card-pad text-center text-sm muted"><app-icon name="check" [size]="16" /> {{ 'home.allDone' | t }}</p>
           }
         </div>
       } @else {

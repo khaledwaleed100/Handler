@@ -127,8 +127,8 @@
       <div class="row-link">
         <span class="flex-1 font-semibold">{{ 'me.theme' | t }}</span>
         <div class="seg !p-0.5">
-          <button [class.on]="theme.theme() === 'dark'" (click)="setTheme('dark')">🌙 {{ 'me.dark' | t }}</button>
-          <button [class.on]="theme.theme() === 'light'" (click)="setTheme('light')">☀️ {{ 'me.light' | t }}</button>
+          <button [class.on]="theme.theme() === 'dark'" (click)="setTheme('dark')"><app-icon name="moon" [size]="14" /> {{ 'me.dark' | t }}</button>
+          <button [class.on]="theme.theme() === 'light'" (click)="setTheme('light')"><app-icon name="sun" [size]="14" /> {{ 'me.light' | t }}</button>
         </div>
       </div>
       @if (auth.ratingVisibility(); as rv) {
@@ -159,7 +159,7 @@
         }
       </div>
       <div class="row-link">
-        <span class="text-lg">✉️</span>
+        <app-icon name="mail" />
         <span class="min-w-0 flex-1">
           <span class="block font-semibold">{{ 'me.emails' | t }}</span>
           <span class="text-xs muted">{{ 'me.emailsHint' | t }}</span>

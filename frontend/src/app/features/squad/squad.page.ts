@@ -20,7 +20,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
   template: `
-    <div class="page" [pullToRefresh]="reload">
+    <div class="page page-wide" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center gap-2">
         <h1 class="page-title min-w-0 flex-1">{{ 'squad.title' | t }} <span class="muted text-lg">{{ players().length || '' }}</span></h1>
         <app-info topic="squad" />
