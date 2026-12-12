@@ -1,6 +1,5 @@
 import { IconComponent } from './icon.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
-import { teamTitle } from '../../core/team-names';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { Position, PublicPlayer } from '../../core/models';
@@ -50,9 +49,6 @@ interface Slot { id: string; side: Side }
         <div class="pitch-box bottom"></div>
       </div>
       <div class="pitch-vs">{{ 'match.vs' | t }}</div>
-      <span class="pitch-label start-3 top-3" [style.background]="'color-mix(in srgb, var(--team-a) 80%, black)'">{{ sideName('a') }}</span>
-      <span class="pitch-label bottom-3 end-3" [ngClass]="landscape() ? 'md:bottom-auto md:top-3' : ''"
-            [style.background]="'color-mix(in srgb, var(--team-b) 80%, black)'">{{ sideName('b') }}</span>
 
       <div class="absolute inset-0 z-10 flex flex-col px-1 py-8" [ngClass]="landscape() ? 'md:flex-row md:px-10 md:py-4' : ''">
         <!-- Team A half: back line (GK + DEF) near its goal, front line (MID + FWD) near halfway -->
@@ -145,9 +141,7 @@ export class PitchComponent {
   showStrength = input(false);
   stats = input<{ player: string; goals: number }[]>([]);
   mvp = input<string | null>(null);
-  /** The match, so both sides get their names for it. */
-  matchId = input<string | null>(null);
-  sideName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.matchId(), which);
+  sideName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
 
   changed = output<{ teamA: string[]; teamB: string[] }>();
 

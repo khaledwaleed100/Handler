@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { MatchWithPlayers } from '../../core/models';
 import { Forecast, WeatherService } from '../../core/services/weather.service';
-import { teamTitle } from '../../core/team-names';
 import { mapLink } from '../../core/util';
 import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
@@ -152,7 +151,7 @@ export class MatchDayComponent implements OnInit {
     .map(s => this.nameOf(s.player) + (s.goals > 1 ? ` ×${s.goals}` : '')));
   map = computed(() => mapLink(this.match()));
 
-  teamName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.match()._id, which);
+  teamName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
   nameOf = (id: string) => this.match().players[id]?.name ?? this.i18n.t('card.formerPlayer');
   firstName = (id: string) => (this.match().players[id]?.name || '?').split(' ')[0];
 

@@ -1,6 +1,6 @@
+import { LineupIntroComponent } from '../../shared/ui/lineup-intro.component';
 import { KudosCardComponent } from '../../shared/ui/kudos-card.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
-import { teamTitle } from '../../core/team-names';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -29,7 +29,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [LineupIntroComponent, KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -52,6 +52,19 @@ export class MatchPage implements OnInit {
   loading = signal(true);
   busy = signal(false);
   tab = signal<Tab>('players');
+  /** The line-up walk-out, while it plays. */
+  intro = signal(false);
+  /** Plays by itself the first time this phone opens a coming match with its teams out. */
+  private welcome(m: MatchWithPlayers) {
+    if (m.status !== 'upcoming' || !m.teamsPublished || !m.teamA.length || !m.teamB.length) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const key = 'lineup:' + m._id;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { return; /* storage blocked: better never than every time */ }
+    this.intro.set(true);
+  }
   /** A finished match, for members: one of three views. The organizer keeps the full page with his tools. */
   readonly viewTabs = ['lineup', 'score', 'ratings'] as const;
   viewTab = signal<'lineup' | 'score' | 'ratings'>('score');
@@ -177,6 +190,7 @@ export class MatchPage implements OnInit {
     try {
       const m = await this.api.match(this.id());
       this.setMatch(m);
+      this.welcome(m);
       const wanted = this.tabParam();
       this.tab.set(wanted && this.tabs().includes(wanted) ? wanted : this.tabs()[0]);
       if (this.isOrg()) {
@@ -288,7 +302,7 @@ export class MatchPage implements OnInit {
     // No ratings in what goes to the group, and everyone under their own name.
     const names = (ids: string[]) => ids.map(id => (p[id] ? publicName(p[id]) : '?')).join(this.i18n.lang() === 'ar' ? '، ' : ', ');
     const when = this.i18n.date(m.kickoff, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const title = (w: 'a' | 'b') => teamTitle(k => this.i18n.t(k), m._id, w);
+    const title = (w: 'a' | 'b') => this.i18n.t(w === 'a' ? 'match.teamA' : 'match.teamB');
     const text = `⚽ ${m.place} · ${when}\n\n🔴 ${title('a')}: ${names(this.draftA())}\n🔵 ${title('b')}: ${names(this.draftB())}`;
 
     let files: File[] | undefined;
@@ -394,7 +408,7 @@ export class MatchPage implements OnInit {
   }
 
   name = (id: string) => this.players()[id]?.name ?? this.i18n.t('card.formerPlayer');
-  teamName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.match()?._id, which);
+  teamName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
   time = (iso: string | null) => (iso ? this.i18n.date(iso, { hour: '2-digit', minute: '2-digit' }) : '');
   side = (id: string) => (this.match()?.teamA.includes(id) ? 'A' : this.match()?.teamB.includes(id) ? 'B' : '');
 }

@@ -1,4 +1,3 @@
-import { teamTitle } from '../../core/team-names';
 import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
@@ -68,7 +67,7 @@ export class MvpCardComponent {
   i18n = inject(I18n);
   private ui = inject(Ui);
   match = input.required<MatchWithPlayers>();
-  teamName = (which: 'a' | 'b') => teamTitle(k => this.i18n.t(k), this.match()._id, which);
+  teamName = (which: 'a' | 'b') => this.i18n.t(which === 'a' ? 'match.teamA' : 'match.teamB');
   groupName = input('');
   card = viewChild<ElementRef<HTMLElement>>('card');
   readonly publicName = publicName;
