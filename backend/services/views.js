@@ -131,6 +131,15 @@ const loadPlayerCards = async (matches, viewer) => {
 /** The top three, winner first. Older matches without a saved top three show the winner alone. */
 const podium = (m) => (m.mvpTop?.length ? m.mvpTop.map(String) : [String(m.mvp)]);
 
+const countKudos = (list = []) => {
+    const counts = new Map();
+    for (const k of list) {
+        const key = `${k.to}|${k.sticker}`;
+        counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return [...counts].map(([key, n]) => { const [player, sticker] = key.split('|'); return { player, sticker, n }; });
+};
+
 const matchSummary = (m, viewer, byId = null) => {
     const me = viewer.player ? String(viewer.player._id) : null;
     const lists = rsvpLists(m);
@@ -172,6 +181,12 @@ const matchSummary = (m, viewer, byId = null) => {
             total: (m.ratingAssignments || []).length
         } : null,
         myAttendance: (m.attendance || []).find(a => String(a.player) === me) || null,
+        // Stickers received, counted; who gave them is never sent.
+        kudos: countKudos(m.kudos),
+        myKudos: (m.kudos || []).filter(k => String(k.from) === me).map(k => ({ to: String(k.to), sticker: k.sticker })),
+        // Payment: everyone sees only their own tick.
+        myPaid: (m.paid || []).some(x => String(x) === me),
+        paid: viewer.isOrganizer ? (m.paid || []).map(String) : undefined,
         // Organizer-only details.
         attendance: viewer.isOrganizer ? m.attendance : undefined,
         seen: viewer.isOrganizer ? (m.seenBy || []).map(x => String(x.player)) : undefined,

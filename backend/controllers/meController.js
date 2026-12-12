@@ -13,7 +13,7 @@ import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { RATING_CHANGES_PER_MONTH, meView, publicPlayer, thisMonth } from '../services/views.js';
+import { RATING_CHANGES_PER_MONTH, meView, publicPlayer, thisMonth , seesNumbers } from '../services/views.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { publicKey } from '../services/pushService.js';
@@ -304,6 +304,13 @@ export const listPlayers = async (req, res) => {
     res.json(players.map(p => publicPlayer(p, { viewer })));
 };
 
+/** A player's last 10 match ratings, oldest first. `matches` are newest first. */
+const trendOf = (matches, playerId) => matches
+    .map(m => ({ matchId: String(m._id), kickoff: m.kickoff, score: (m.playerRatings || []).find(x => String(x.player) === String(playerId))?.score }))
+    .filter(x => x.score !== undefined)
+    .slice(0, 10)
+    .reverse();
+
 // @route GET /api/players/:id  — one public card plus recent matches
 export const getPlayer = async (req, res) => {
     v.requireId(req.params.id, 'player');
@@ -311,9 +318,12 @@ export const getPlayer = async (req, res) => {
     if (!player) throw httpError(404, 'Player not found');
 
     const recent = await Match.find({ status: 'completed', $or: [{ teamA: player._id }, { teamB: player._id }] })
-        .sort({ kickoff: -1 }).limit(300).select('place kickoff teamA teamB score stats mvp ratingsFinalized').lean();
+        .sort({ kickoff: -1 }).limit(300).select('place kickoff teamA teamB score stats mvp ratingsFinalized playerRatings').lean();
 
+    const forViewer = { isOrganizer: isOrganizer(req), player: req.player };
     res.json({
+        // Match ratings, oldest first, for the form chart (hidden works both ways).
+        trend: seesNumbers(player, forViewer) ? trendOf(recent, player._id) : [],
         player: publicPlayer(player, { viewer: { isOrganizer: isOrganizer(req), player: req.player } }),
         recent: recent.map(m => {
             const onA = m.teamA.some(id => String(id) === String(player._id));
@@ -336,7 +346,7 @@ export const getPlayer = async (req, res) => {
 export const getProgress = async (req, res) => {
     const player = requirePlayer(req);
     const since = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
-    const matches = await Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff').lean();
+    const matches = await Match.find({ status: 'completed', kickoff: { $gte: since } }).select('teamA teamB score attendance mvp ratingsFinalized kickoff playerRatings').sort({ kickoff: -1 }).lean();
     const me = String(player._id);
     const mine = pairs(matches).filter(p => p.players.includes(me));
     const partner = mine.filter(p => p.together >= DUO_MIN_TOGETHER).sort((a, b) => b.wins / b.together - a.wins / a.together || b.together - a.together)[0]
@@ -346,6 +356,7 @@ export const getProgress = async (req, res) => {
     const playedThisYear = matches.filter(m => [...m.teamA, ...m.teamB].some(x => String(x) === me)).length;
     res.json({
         medals: medalProgress(player),
+        trend: trendOf(matches, player._id),
         streaks: player.streaks || {},
         season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length },
         partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: { isOrganizer: isOrganizer(req), player } }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null

@@ -658,6 +658,12 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .medal.m2 { background: linear-gradient(145deg, #f4f6f8, #a3abb6); }
 .medal.m3 { background: linear-gradient(145deg, #ffe58a, #c9961c); }
 .pcard-crown { color: #facc15; }
+.map-box { position: relative; height: min(18rem, 45dvh); overflow: hidden; border-radius: 1rem; background: var(--bg-sunk); touch-action: none; cursor: grab; }
+.map-box img { position: absolute; top: 0; left: 0; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+.map-pin { position: absolute; left: 50%; top: 50%; width: 1.4rem; height: 1.4rem; margin: -1.4rem 0 0 -.7rem; border-radius: 50% 50% 50% 0; background: var(--danger); border: 2px solid #fff; transform: rotate(-45deg); transform-origin: 50% 50%; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+.map-zoom { position: absolute; right: .5rem; top: .5rem; display: flex; flex-direction: column; gap: .35rem; }
+.map-zoom .icon-btn { font-size: 1.25rem; font-weight: 900; background: var(--bg-elev); }
+.map-credit { position: absolute; right: 0; bottom: 0; padding: 0 .35rem; font-size: .65rem; background: rgba(255,255,255,.85); color: #222; }
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }

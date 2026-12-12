@@ -1,3 +1,4 @@
+import { KudosCardComponent } from '../../shared/ui/kudos-card.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
 import { teamTitle } from '../../core/team-names';
 import { PagerComponent } from '../../shared/ui/pager.component';
@@ -28,7 +29,7 @@ type Tab = 'players' | 'teams' | 'checkin' | 'result';
 @Component({
   selector: 'app-match',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
+  imports: [KudosCardComponent, Rating10Pipe, NgClass, NgTemplateOutlet, FormsModule, RouterLink, TPipe, RsvpCardComponent, PitchComponent, IconComponent, AvatarComponent, SkeletonComponent, CountUpDirective, MvpCardComponent, PagerComponent, InfoButtonComponent],
   templateUrl: './match.page.html'
 })
 export class MatchPage implements OnInit {
@@ -304,6 +305,10 @@ export class MatchPage implements OnInit {
   }
 
   // ── Check-in tab ─────────────────────────────────────
+  setPaid(playerId: string, paid: boolean) {
+    this.run(() => this.api.setPaid(this.id(), playerId, paid));
+  }
+
   checkIn(playerId: string, state: 'arrived' | 'no_show' | 'clear', minutesLate?: number) {
     this.ui.haptic();
     this.run(() => this.api.checkIn(this.id(), playerId, state, minutesLate));

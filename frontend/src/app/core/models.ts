@@ -136,6 +136,11 @@ export interface Attendance {
   dispute: { state: 'none' | 'pending' | 'accepted' | 'rejected'; note: string; at: string | null };
 }
 
+export const STICKERS = ['spirit', 'pass', 'worker', 'joker'] as const;
+export type Sticker = typeof STICKERS[number];
+export interface Kudo { player: string; sticker: Sticker; n: number }
+export interface Venue { _id: string; name: string; mapUrl: string }
+
 export interface Match {
   _id: string;
   place: string;
@@ -149,6 +154,14 @@ export interface Match {
   kickedOff: boolean;
   rsvp: { confirmed: string[]; waitlist: string[]; out: string[] };
   myRsvp: RsvpStatus | null;
+  /** Stickers received after the match, counted; and the ones I gave. */
+  kudos?: Kudo[];
+  myKudos?: { to: string; sticker: Sticker }[];
+  myPaid?: boolean;
+  /** Organizer only: who paid their share. */
+  paid?: string[];
+  /** Match ratings (1-99) the viewer may see. */
+  playerRatings?: { player: string; score: number }[];
   myPlace: 'confirmed' | 'waitlist' | null;
   teamsPublished: boolean;
   teamA: string[];
@@ -330,6 +343,7 @@ export interface WeeklySummary {
 
 /** My private progress page. */
 export interface Progress {
+  trend?: { matchId: string; kickoff: string; score: number }[];
   medals: EarnedBadge[];
   tier?: number;
   streaks: { attendance?: number; bestAttendance?: number; unbeaten?: number; bestUnbeaten?: number };
@@ -349,6 +363,7 @@ export interface Leaders {
 }
 
 export interface PlayerProfile {
+  trend?: { matchId: string; kickoff: string; score: number }[];
   player: PublicPlayer;
   recent: { matchId: string; place: string; kickoff: string; result: Result; score: string; goals: number; mvp: boolean }[];
 }

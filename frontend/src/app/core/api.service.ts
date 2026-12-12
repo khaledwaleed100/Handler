@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
+  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption
 } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
@@ -99,6 +99,9 @@ export class Api {
 
   inbox() { return firstValueFrom(this.http.get<{ items: InboxItem[]; unread: number }>(`${this.base}/me/notifications`)); }
   inboxRead() { return this.post<{ ok: boolean }>('/me/notifications/read'); }
+  giveKudos(id: string, kudos: { to: string; sticker: string }[]) { return this.put<MatchWithPlayers>(`/matches/${id}/kudos`, { kudos }); }
+  setPaid(id: string, playerId: string, paid: boolean) { return this.put<MatchWithPlayers>(`/matches/${id}/paid`, { playerId, paid }); }
+  venues() { return firstValueFrom(this.http.get<Venue[]>(`${this.base}/organizer/venues`)); }
   setRatingVisibility(show: boolean) { return this.put<Me>('/me/ratings-visibility', { show }); }
 
   // What's new

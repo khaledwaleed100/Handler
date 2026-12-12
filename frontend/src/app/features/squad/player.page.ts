@@ -1,3 +1,4 @@
+import { FormChartComponent } from '../../shared/ui/form-chart.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
@@ -17,7 +18,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-player',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
+  imports: [FormChartComponent, NgClass, RouterLink, TPipe, PlayerCardComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page">
       <header class="mb-4 flex items-center gap-2">
@@ -34,6 +35,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           </div>
           <p class="hint">🔒 {{ 'squad.nicknameHint' | t }}</p>
         }
+        <app-form-chart [points]="pr.trend || []" />
         <h2 class="section-title">{{ 'squad.recent' | t }}</h2>
         <div class="card">
           @for (r of recent.items(); track r.matchId) {

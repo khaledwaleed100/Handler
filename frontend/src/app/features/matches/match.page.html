@@ -84,6 +84,12 @@
       <div class="mt-4"><app-mvp-card [match]="m" [groupName]="groupName()" /></div>
     }
 
+    <!-- ── Kudos: positive stickers after the match ── -->
+    @if (m.status === 'completed') {
+      <app-kudos-card [match]="m" [me]="me()" (changed)="match.set($event)" />
+      @if (m.myPaid) { <p class="hint text-center"><app-icon name="check" [size]="14" /> {{ 'pay.youPaid' | t }}</p> }
+    }
+
     <!-- ── Organizer: links for the group chat ── -->
     @if (isOrg() && m.status === 'upcoming' && !m.kickedOff) {
       <button class="btn btn-soft btn-block mt-3" (click)="shareInvite()"><app-icon name="share" [size]="18" /> {{ 'match.shareReply' | t }}</button>
@@ -280,7 +286,7 @@
             <div class="card">
               @for (id of checkinList(); track id) {
                 @let a = attendanceOf(id);
-                <div class="row-link">
+                <div class="row-link flex-wrap">
                   <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.5" />
                   <div class="min-w-0 flex-1">
                     <div class="line-clamp-2 break-words font-bold leading-tight">{{ name(id) }}</div>
@@ -293,6 +299,10 @@
                       }
                     </div>
                   </div>
+                  @let paid = m.paid?.includes(id);
+                  <button class="btn btn-sm" [ngClass]="paid ? 'btn-primary' : 'btn-ghost'" [disabled]="busy()" [attr.aria-pressed]="paid" (click)="setPaid(id, !paid)">
+                    <app-icon name="money" [size]="16" /> {{ (paid ? 'pay.paid' : 'pay.unpaid') | t }}
+                  </button>
                   @if (a) {
                     <button class="btn btn-sm btn-ghost" [disabled]="busy()" (click)="checkIn(id, 'clear')">{{ 'match.undo' | t }}</button>
                   } @else if (afterMatch()) {

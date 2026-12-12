@@ -1,3 +1,4 @@
+import Venue from '../models/Venue.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import PeerRating from '../models/PeerRating.js';
@@ -178,6 +179,7 @@ export const createMatch = async (req, res) => {
         ...fields,
         createdBy: req.user._id
     });
+    await Venue.remember(match.place, match.mapUrl);
     notifyEveryone({
         title: 'New match ⚽',
         body: `${match.place} · ${formatKickoff(match.kickoff)}. Are you in?`,
@@ -205,6 +207,7 @@ export const updateMatch = async (req, res) => {
         }, { email: true }).catch(() => {});
     }
     await match.save();
+    await Venue.remember(match.place, match.mapUrl);
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
     res.json(await matchView(match, viewer(req)));

@@ -9,6 +9,10 @@ export const en = {
   live: 'Right now',
   tacc: { profile: 'Profile' },
   inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
+  venue: { pick: 'Choose on the map', dragHint: 'Drag the map until the pin is on the pitch. Zoom with + and −.', mine: 'Use where I am', use: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
+  form: { title: 'Match ratings' },
+  kudos: { title: 'Kudos', hint: 'Give up to two stickers. Nobody sees who sent them.', who: 'Who?', sticker: 'Sticker', send: 'Send kudos', spirit: 'Great spirit', pass: 'Best pass', worker: 'Hardest worker', joker: 'Made us laugh' },
+  pay: { paid: 'Paid', unpaid: 'Not paid', youPaid: 'Your share is marked as paid.' },
   earned: {
     title: 'Crest', crest: 'Crest', all: 'All medals', none: 'No medals yet. They come with goals, wins and turning up.', how: 'How to earn it', tier1: 'Bronze', tier2: 'Silver', tier3: 'Gold', tier4: 'Platinum', tier5: 'Diamond', tier6: 'Legend', notYet: 'Not yet',
     public: 'Everyone can see crests. Tap a medal to see how to earn it.',

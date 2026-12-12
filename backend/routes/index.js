@@ -3,6 +3,7 @@ import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
 import { authLimiter, strictLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
 import * as me from '../controllers/meController.js';
+import * as extras from '../controllers/extrasController.js';
 import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as news from '../controllers/announcementController.js';
@@ -54,6 +55,7 @@ router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
 router.put('/me', me.updateMe);
+router.put('/matches/:id/kudos', extras.giveKudos);
 router.get('/me/notifications', me.getInbox);
 router.post('/me/notifications/read', me.markInboxRead);
 router.delete('/me', passwordLimiter, me.deleteMe);
@@ -88,6 +90,9 @@ router.post('/matches/:id/ratings', matches.submitRatings);
 // ── Organizer ───────────────────────────────────────────
 router.post('/matches', organizerOnly, matches.createMatch);
 router.put('/matches/:id', organizerOnly, matches.updateMatch);
+router.put('/matches/:id/paid', organizerOnly, extras.setPaid);
+router.get('/organizer/venues', organizerOnly, extras.listVenues);
+router.delete('/organizer/venues/:id', organizerOnly, extras.removeVenue);
 router.delete('/matches/:id', organizerOnly, matches.deleteMatch);
 router.post('/matches/:id/roster', organizerOnly, matches.setRosterStatus);
 router.post('/matches/:id/teams/suggest', organizerOnly, matches.suggestTeams);

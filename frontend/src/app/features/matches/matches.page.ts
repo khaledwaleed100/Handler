@@ -1,12 +1,13 @@
+import { MapPickerComponent } from '../../shared/ui/map-picker.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
-import { Match, MatchList } from '../../core/models';
+import { Match, MatchList, Venue } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { toIso, todayInput } from '../../core/util';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -20,7 +21,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-matches',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent, PagerComponent, InfoButtonComponent],
+  imports: [MapPickerComponent, FormsModule, RouterLink, TPipe, IconComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, SheetDirective, TimePickerComponent, PagerComponent, InfoButtonComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="page-head">
@@ -98,8 +99,8 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           <div class="sheet-handle"></div>
           <h2 class="mb-4 text-lg font-black">{{ 'match.newMatch' | t }}</h2>
           <label class="field"><span>{{ 'match.place' | t }}</span>
-            <input class="input" name="place" [(ngModel)]="form.place" required maxlength="80" list="recent-places" />
-            <datalist id="recent-places">@for (p of recentPlaces(); track p) { <option [value]="p"></option> }</datalist>
+            <input class="input" name="place" [ngModel]="form.place" (ngModelChange)="setPlace($event)" required maxlength="80" list="saved-places" />
+            <datalist id="saved-places">@for (p of placeNames(); track p) { <option [value]="p"></option> }</datalist>
           </label>
           <div class="grid grid-cols-2 gap-3">
             <label class="field"><span>{{ 'match.date' | t }}</span>
@@ -111,6 +112,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           </div>
           <label class="field"><span>{{ 'match.mapLink' | t }} <span class="muted">({{ 'app.optional' | t }})</span></span>
             <input class="input" type="url" name="mapUrl" [(ngModel)]="form.mapUrl" placeholder="https://maps.google.com/…" dir="ltr" /></label>
+          <button type="button" class="btn btn-soft btn-block mb-4" (click)="picking.set(true)"><app-icon name="pin" [size]="18" /> {{ 'venue.pick' | t }}</button>
           <label class="mb-4 flex items-start gap-3">
             <input type="checkbox" name="repeatWeekly" [(ngModel)]="form.repeatWeekly" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
             <span><span class="block text-sm font-semibold">🔁 {{ 'match.repeatWeekly' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.repeatHint' | t }}</span></span>
@@ -121,6 +123,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
           </div>
         </form>
       </div>
+    }
+    @if (picking()) {
+      <app-map-picker (picked)="form.mapUrl = $event; picking.set(false)" (closed)="picking.set(false)" />
     }`
 })
 export class MatchesPage implements OnInit {
@@ -146,6 +151,9 @@ export class MatchesPage implements OnInit {
   creating = signal(false);
   busy = signal(false);
   recentPlaces = signal<string[]>([]);
+  venues = signal<Venue[]>([]);
+  picking = signal(false);
+  placeNames = computed(() => [...new Set([...this.venues().map(v => v.name), ...this.recentPlaces()])]);
   readonly today = todayInput();
   form = { place: '', date: todayInput(), time: '20:00', capacity: 10, mapUrl: '', repeatWeekly: false };
 
@@ -214,6 +222,7 @@ export class MatchesPage implements OnInit {
 
   async openCreate() {
     this.creating.set(true);
+    this.api.venues().then(v => this.venues.set(v)).catch(() => {});
     // Suggest the last place and settings, since groups usually play at the same pitch.
     try {
       const past = await this.api.matches('past');
@@ -224,6 +233,13 @@ export class MatchesPage implements OnInit {
         this.form = { ...this.form, place: last.place, mapUrl: last.mapUrl, capacity: last.capacity };
       }
     } catch { /* suggestions are optional */ }
+  }
+
+  /** Picking a saved pitch brings its map link with it. */
+  setPlace(place: string) {
+    this.form.place = place;
+    const saved = this.venues().find(v => v.name.toLowerCase() === place.trim().toLowerCase());
+    if (saved) this.form.mapUrl = saved.mapUrl;
   }
 
   async create() {

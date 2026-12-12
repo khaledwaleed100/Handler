@@ -1,3 +1,4 @@
+import { FormChartComponent } from '../../shared/ui/form-chart.component';
 import { TiltDirective } from '../../shared/ui/tilt.directive';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
+  imports: [FormChartComponent, RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
   template: `
     <div class="page">
       <header class="page-head">
@@ -47,6 +48,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
             </div>
           }
         </div>
+
+        <app-form-chart [points]="p.trend || []" />
 
         <h2 class="section-title">{{ 'prog.streaks' | t }}</h2>
         <div class="grid grid-cols-2 gap-2">
