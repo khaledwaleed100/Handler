@@ -1,5 +1,4 @@
-import { Rating10Pipe } from '../../core/rating.pipe';
-import { CrestComponent } from '../../shared/ui/crest.component';
+import { RatingBoxComponent } from '../../shared/ui/rating-box.component';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PagerComponent } from '../../shared/ui/pager.component';
@@ -23,7 +22,7 @@ const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'
 @Component({
   selector: 'app-squad',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, CrestComponent, AvatarComponent, FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
+  imports: [RatingBoxComponent, AvatarComponent, FormsModule, RouterLink, TPipe, PlayerCardComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, PagerComponent, InfoButtonComponent, IconComponent],
   template: `
     <div class="page page-wide" [pullToRefresh]="reload">
       <header class="mb-4 flex items-center gap-2">
@@ -56,8 +55,7 @@ const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'
             <a [routerLink]="['/squad', p._id]" class="card flex flex-col items-center gap-1 p-2 text-center">
               <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="3.25" />
               <span class="line-clamp-2 break-words text-xs font-bold leading-tight">{{ p.name }}</span>
-              @if (p.overall !== undefined) { <span class="display text-2xl" dir="ltr">{{ p.overall | r10 }}</span> }
-              <app-crest [earned]="p.earned" [size]="1.75" />
+              <app-rating [value]="p.overall" />
             </a>
           } @empty {
             <p class="col-span-full py-6 text-center muted">{{ 'squad.empty' | t }}</p>

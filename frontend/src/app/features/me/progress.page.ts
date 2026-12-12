@@ -1,3 +1,4 @@
+import { RatingBoxComponent } from '../../shared/ui/rating-box.component';
 import { FormChartComponent } from '../../shared/ui/form-chart.component';
 import { TiltDirective } from '../../shared/ui/tilt.directive';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 @Component({
   selector: 'app-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormChartComponent, RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
+  imports: [RatingBoxComponent, FormChartComponent, RouterLink, TPipe, AvatarComponent, CrestComponent, IconComponent, SkeletonComponent, TiltDirective],
   template: `
     <div class="page">
       <header class="page-head">
@@ -81,7 +82,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
               <span class="block truncate font-bold">{{ d.player.name }}</span>
               <span class="text-sm muted">{{ 'prog.together' | t: { n: d.together, w: d.wins } }}</span>
             </span>
-            <app-crest [earned]="d.player.earned" [size]="2.25" />
+            <app-rating [value]="d.player.overall" />
           </a>
         }
 

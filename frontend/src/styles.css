@@ -681,6 +681,15 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .result-pill.r-D::before { height: .16rem; }
 .result-pill.r-L { background: #b4233a; }
 .result-pill.r-L::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.rbox { display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: #fff; border-radius: .55rem; }
+.rbox-sm { min-width: 2rem; height: 1.35rem; font-size: .8rem; border-radius: .4rem; }
+.rbox-md { min-width: 2.75rem; height: 1.9rem; font-size: 1.05rem; }
+.rbox-lg { min-width: 4.25rem; height: 3.1rem; font-size: 1.9rem; border-radius: .8rem; box-shadow: 0 4px 14px rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.35); }
+.rbox-top { background: #1d4ed8; }
+.rbox-good { background: #137a47; }
+.rbox-fair { background: #9a5b06; }
+.rbox-low { background: #c2410c; }
+.rbox-none { background: var(--bg-sunk); color: var(--text-muted); }
 .inbox-dot { position: absolute; top: .45rem; inset-inline-end: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--danger); border: 2px solid var(--bg); }
 .medal.m4 { background: linear-gradient(145deg, #c8fff4, #3bb3a3); }
 .medal.m5 { background: linear-gradient(145deg, #cfe6ff, #3f86e0); }

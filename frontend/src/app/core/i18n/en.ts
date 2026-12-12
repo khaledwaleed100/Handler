@@ -62,7 +62,7 @@ export const en = {
     notified: 'Notified', emailed: 'Emailed', noneSent: 'No updates yet. Tell the group what you changed.', both: 'Write both Arabic fields, or neither.'
   },
   photo: { skills: 'Show skills', hideSkills: 'Hide skills', close: 'Close', profile: 'View profile' },
-  card: { provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
+  card: { rating: 'Rating', ratingHidden: 'Rating hidden', provisional: 'Provisional', provisionalHint: 'Not enough ratings yet', matches: 'Matches', goals: 'Goals', wins: 'Wins', mvps: 'MVPs', form: 'Form', formerPlayer: 'Former player', noShare: 'Your phone didn\'t share the picture, saving it instead', ready: 'Your card is ready', noPicture: 'Couldn\'t make the picture, sharing the text instead.' },
 
   auth: {stepOf: 'Step {n} of 3', show: 'Show', hide: 'Hide', 
     googleAs: 'Signed in with Google as {email}', setupCode: 'Organizer setup code', setupCodeHint: 'The ORGANIZER_SETUP_CODE you set on the server. Not needed with Google.',

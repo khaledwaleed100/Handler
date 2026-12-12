@@ -64,7 +64,7 @@ export const ar: Dict = {
     notified: 'تم الإشعار', emailed: 'تم البريد', noneSent: 'لا توجد تحديثات بعد. أخبر المجموعة بما غيّرته.', both: 'اكتب حقلي العربية معاً أو لا تكتب أيهما.'
   },
   photo: { skills: 'إظهار المهارات', hideSkills: 'إخفاء المهارات', close: 'إغلاق', profile: 'عرض الملف' },
-  card: { provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
+  card: { rating: 'التقييم', ratingHidden: 'التقييم مخفي', provisional: 'مبدئي', provisionalHint: 'لا توجد تقييمات كافية بعد', matches: 'ماتشات', goals: 'أهداف', wins: 'فوز', mvps: 'أفضل لاعب', form: 'آخر نتائج', formerPlayer: 'لاعب سابق', noShare: 'الهاتف لم يشارك الصورة، سيتم حفظها', ready: 'البطاقة جاهزة', noPicture: 'تعذر عمل الصورة، سيتم مشاركة النص.' },
 
   auth: {stepOf: 'خطوة {n} من 3', show: 'إظهار', hide: 'إخفاء', 
     googleAs: 'تم الدخول بجوجل: {email}', setupCode: 'رمز إعداد المنظم', setupCodeHint: 'الرمز ORGANIZER_SETUP_CODE المضبوط على السيرفر. غير مطلوب مع جوجل.',

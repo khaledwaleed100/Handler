@@ -1,10 +1,10 @@
+import { RatingBoxComponent } from './rating-box.component';
 import { Rating10Pipe } from '../../core/rating.pipe';
 import { BadgesComponent } from './badges.component';
 import { TiltDirective } from './tilt.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ATTRIBUTES, PublicPlayer } from '../../core/models';
-import { CrestComponent } from './crest.component';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { HintService } from './hint-sheet.component';
 import { ratingTier } from '../../core/util';
@@ -20,16 +20,12 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, TPipe, AvatarComponent, CrestComponent, IconComponent, TiltDirective, BadgesComponent],
+  imports: [RatingBoxComponent, Rating10Pipe, NgClass, TPipe, AvatarComponent, IconComponent, TiltDirective, BadgesComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
         <div class="relative shrink-0">
           <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="3" />
-          @if (player().overall !== undefined) {
-            <span class="absolute -bottom-1 -end-1 flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[11px] font-black text-white ring-2 ring-[var(--bg-elev)] num"
-                  [ngClass]="'tier-' + tier()">{{ player().overall | r10 }}</span>
-          }
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -43,12 +39,12 @@ import { IconComponent } from './icon.component';
             @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><span class="flame lit" [style.--flame]="1 + (player().streaks!.attendance > 20 ? 20 : player().streaks!.attendance) * 0.03"><app-icon name="flame" [size]="11" /></span>{{ player().streaks!.attendance }}</span> }
           </div>
         </div>
-        <!-- The crest with the position under it. -->
+        <!-- The rating with the position under it. -->
         <div class="flex w-12 shrink-0 flex-col items-center gap-0.5">
-          <app-crest [earned]="player().earned" [size]="2.25" />
+          <app-rating [value]="player().overall" />
           <span class="text-[10px] font-black uppercase muted">{{ ('pos.short_' + player().position) | t }}</span>
         </div>
-        <!-- Room for five results even when there are fewer, so the crests stay in one column. -->
+        <!-- Room for five results even when there are fewer, so the ratings stay in one column. -->
         <div class="flex w-12 shrink-0 justify-end gap-0.5">
           @for (r of player().form.slice(-5); track $index) {
             <span class="h-2 w-2 rounded-full" [ngClass]="r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-400' : 'bg-rose-500'"></span>
@@ -63,12 +59,11 @@ import { IconComponent } from './icon.component';
           <div class="relative flex items-center gap-4">
             <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="4" [zoom]="true" />
             <div class="min-w-0 flex-1">
-              @if (player().overall !== undefined) { <div class="text-5xl font-black leading-none num" dir="ltr">{{ player().overall | r10 }}</div> }
               <div class="mt-1 break-words text-xl font-black leading-tight">{{ player().name }}</div>
               @if (player().realName) { <div class="truncate text-xs opacity-90">({{ player().realName }})</div> }
               <div class="text-sm font-bold opacity-90">{{ ('pos.' + player().position) | t }}</div>
             </div>
-            <app-crest [earned]="player().earned" [size]="4.25" />
+            <app-rating [value]="player().overall" size="lg" />
           </div>
           @if (player().provisional) {
             <div class="relative mt-3 inline-flex rounded-full bg-black/25 px-2.5 py-1 text-xs font-bold">{{ 'card.provisionalHint' | t }}</div>

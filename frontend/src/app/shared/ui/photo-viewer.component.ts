@@ -1,3 +1,4 @@
+import { RatingBoxComponent } from './rating-box.component';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, effect, inject, signal, untracked } from '@angular/core';
 import { ATTRIBUTES } from '../../core/models';
 import { Rating10Pipe } from '../../core/rating.pipe';
@@ -7,7 +8,6 @@ import { SheetDirective } from '../../core/popup.service';
 import { TPipe } from '../../core/i18n/i18n.service';
 import { avatarColor, initialsOf } from './avatar.component';
 import { BadgesComponent } from './badges.component';
-import { CrestComponent } from './crest.component';
 import { PhotoView, PhotoViewerService } from './photo-viewer.service';
 
 /**
@@ -18,7 +18,7 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
 @Component({
   selector: 'app-photo-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SheetDirective, RouterLink, TPipe, CrestComponent, BadgesComponent, IconComponent, Rating10Pipe],
+  imports: [RatingBoxComponent, SheetDirective, RouterLink, TPipe, BadgesComponent, IconComponent, Rating10Pipe],
   template: `
     @if (viewer.shown(); as v) {
       <div class="photo-backdrop" [class.closing]="viewer.closing()" appSheet (dismiss)="viewer.close()" (click)="viewer.close()">
@@ -31,7 +31,7 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
             <h2 class="display text-3xl leading-tight">{{ v.name }}</h2>
             @if (v.player; as p) {
               <div class="flex items-center justify-center gap-2">
-                <app-crest [earned]="p.earned" [size]="2.25" />
+                <app-rating [value]="p.overall" size="lg" />
                 <span class="photo-chip">{{ ('pos.' + p.position) | t }}</span>
               </div>
               <div class="photo-stats">
@@ -39,9 +39,6 @@ import { PhotoView, PhotoViewerService } from './photo-viewer.service';
                 <div><b class="num">{{ p.stats.goals }}</b><small>{{ 'card.goals' | t }}</small></div>
                 <div><b class="num">{{ p.stats.wins }}</b><small>{{ 'card.wins' | t }}</small></div>
               </div>
-              @if (p.overall !== undefined) {
-                <div class="display text-5xl leading-none num" dir="ltr">{{ p.overall | r10 }}</div>
-              }
               @if (p.attrs) {
                 <button type="button" class="btn btn-sm photo-toggle" [attr.aria-expanded]="details()" (click)="details.set(!details())">{{ (details() ? 'photo.hideSkills' : 'photo.skills') | t }}</button>
                 @if (details()) {

@@ -7,7 +7,6 @@ import { Position, PublicPlayer } from '../../core/models';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
 import { publicName } from '../../core/util';
-import { CrestComponent } from './crest.component';
 import { PhotoViewerService } from './photo-viewer.service';
 
 type Side = 'A' | 'B' | 'bench';
@@ -24,7 +23,7 @@ interface Slot { id: string; side: Side }
 @Component({
   selector: 'app-pitch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, CrestComponent, IconComponent],
+  imports: [Rating10Pipe, NgClass, NgTemplateOutlet, TPipe, IconComponent],
   template: `
     <!-- Strength bar -->
     @if (showStrength() && hasNumbers() && !sharing()) {
@@ -122,8 +121,6 @@ interface Slot { id: string; side: Side }
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
             @if (p?.overall !== undefined && !sharing()) {
               <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
-            } @else if (p) {
-              <app-crest class="relative z-10" [earned]="p.earned" [size]="2" />
             } @else { <span class="pcard-ovr">–</span> }
             <span class="pcard-pos">{{ ('pos.short_' + (p?.position || 'MID')) | t }}</span>
             <span class="pcard-avatar">
