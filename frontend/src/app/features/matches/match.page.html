@@ -115,6 +115,14 @@
       @if (m.myPaid) { <p class="hint text-center"><app-icon name="check" [size]="14" /> {{ 'pay.youPaid' | t }}</p> }
     }
 
+    <!-- ── Organizer: change the time, place or size by hand ── -->
+    @if (isOrg() && m.status === 'upcoming') {
+      <button type="button" class="btn btn-soft btn-block mt-3" (click)="editing.set(true)"><app-icon name="edit" [size]="18" /> {{ 'match.editTitle' | t }}</button>
+    }
+    @if (editing()) {
+      <app-edit-match [match]="m" (saved)="onEdited($event)" (closed)="editing.set(false)" />
+    }
+
     <!-- ── The walk-out: again, whenever you like ── -->
     @if (m.teamsPublished && m.teamA.length && m.teamB.length && m.status !== 'cancelled' && show('lineup')) {
       <button type="button" class="btn btn-soft btn-block mt-3" (click)="intro.set(true)"><app-icon name="users" [size]="18" /> {{ 'lineup.watch' | t }}</button>
