@@ -132,8 +132,12 @@ npm start
 ## Testing
 
 ```bash
-npm test
+npm test          # Karma + Jasmine in Chrome, re-runs on change
+npm run test:ci   # one headless run (what GitHub Actions runs)
 ```
+
+Specs sit next to the code they test (`*.spec.ts`); test data builders are in `src/app/testing/fixtures.ts`.
+Headless runs need Chrome or Chromium; set `CHROME_BIN` if it isn't found.
 
 ## Build Optimization
 
