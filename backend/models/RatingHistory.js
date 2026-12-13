@@ -8,13 +8,19 @@ const { ObjectId, Mixed } = mongoose.Schema.Types;
  */
 const ratingHistorySchema = new mongoose.Schema({
     player: { type: ObjectId, ref: 'Player', required: true },
+    // 'level' with a level is the organizer locking the player; with level null, releasing the lock.
     kind: { type: String, enum: ['match', 'level'], required: true },
     match: { type: ObjectId, ref: 'Match', default: null },
     from: { type: Number, required: true },
     to: { type: Number, required: true },
     level: { type: Number, default: null },
-    // Rating points the result of this match pushed the player up or down.
+    // Rating points (10 = 1.0) each part of this match pushed the player up or down. They add up to the
+    // match's whole effect; `limited` says the per-match or weekly limit held part of it back.
     resultEffect: { type: Number, default: 0 },
+    skillsEffect: { type: Number, default: 0 },
+    attendanceEffect: { type: Number, default: 0 },
+    adjustmentEffect: { type: Number, default: 0 },
+    limited: { type: Boolean, default: false },
     // Teammates' average per skill before and after this match, and how many people had rated.
     peer: { type: Mixed, default: null },
     at: { type: Date, default: Date.now }

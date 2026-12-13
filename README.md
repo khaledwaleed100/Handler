@@ -16,6 +16,8 @@ A phone-first app for one friends' football group. Players join with an invite l
 | Teammates (bar votes) | After each match, everyone rates 4 teammates. For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
 | Results (Elo) | Wins, losses and goal difference. Shared by the whole team, so it counts for 20% once a player has 5 matches. |
 
+**Each match counts only for itself.** A match moves the overall by its own effect (the result, that match's votes, attendance), and the rating report lists every part. If the limit holds part of it back, that part is dropped, not carried into the next match.
+
 A vote far from the others is softened, never thrown away. Fewer voters move a rating less, no skill moves more than 0.5 in a match, and the overall moves at most 0.3. Playing the group's recent matches adds a small attendance bonus. The organizer can lock a player to a level.
 
 **Votes are erased.** Once a match's rating round closes, the votes are turned into a summary that names nobody, and the votes themselves are deleted. The organizer doesn't see them: a rating report explains every change, match by match, including how many votes were softened.
