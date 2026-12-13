@@ -1,5 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import {
+    SOFT_FLOOR, SOFT_GAP, summarizeVotes,
     ATTENDANCE_BONUS, ATTENDANCE_RAMP, MAX_STEP_PER_MATCH, adjustmentAt, attendanceScore, matchEffect, replayOverall, resultsWeight
 } from '../services/ratingService.js';
 
@@ -95,5 +96,27 @@ describe('replayOverall: earlier matches do not carry into the next one', () => 
     it('is the same every time it is run', () => {
         const events = [game(1.5), game(-2.25, 'w2'), game(0.5, 'w2')];
         expect(replayOverall(60, events)).toEqual(replayOverall(60, events));
+    });
+});
+
+describe('softening votes that are far from the others', () => {
+    const level = (rater, bar) => ({ rater, levels: all(bar), from: all(70) });
+    const said = (votes) => summarizeVotes(all(70), votes);
+
+    it('leaves a vote within the gap alone', () => {
+        expect(SOFT_GAP).toBeGreaterThan(10);
+        // Three voters at 70 and one 13 points higher: honest disagreement, nobody is softened.
+        const summary = said([level('a', 70), level('b', 70), level('c', 70), level('d', 83)]);
+        expect(summary.softened).toBe(0);
+        expect(summary.said.pace).toBeCloseTo((70 * 3 + 83) / 4);
+    });
+
+    it('softens a vote beyond the gap, but never below the floor and never to zero', () => {
+        const summary = said([level('a', 70), level('b', 70), level('c', 70), level('d', 70 + SOFT_GAP + 30)]);
+        expect(summary.softened).toBe(1);
+        // Counted for less, but it still pulls: the result lies between the others and the far vote.
+        expect(summary.said.pace).toBeGreaterThan(70);
+        expect(summary.said.pace).toBeLessThan((70 * 3 + 115) / 4);
+        expect(SOFT_FLOOR).toBeGreaterThan(0);
     });
 });
