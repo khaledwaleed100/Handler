@@ -14,6 +14,20 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Organizer only: why a player's rating went up or down, match by match. Printable as a PDF. */
+/** Under this (rating points, 10 = 1.0) a change or a rounding gap is too small to mention: it rounds to 0.00. */
+const TINY = 0.05;
+
+/**
+ * What one match did to the rating, exactly (the sum of its parts), against the change the screen shows,
+ * which is rounded to a whole point at both ends. `rounded` says the two differ enough to be worth explaining.
+ */
+export function matchTotals(e: ReportEntry) {
+  if (!e.effects || e.from == null || e.to == null) return null;
+  const total = e.effects.result + e.effects.skills + e.effects.attendance + e.effects.adjustment;
+  const shown = e.to - e.from;
+  return { total, shown, rounded: !e.limited && Math.abs(shown - total) >= TINY };
+}
+
 @Component({
   selector: 'app-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +140,11 @@ export class ReportPage implements OnInit {
     if (worth(effects.attendance)) moved('attendance', effects.attendance);
     if (worth(effects.adjustment)) moved('adjustment', effects.adjustment);
     if (e.limited) lines.push(t('capped'));
+    const totals = matchTotals(e);
+    if (totals) {
+      lines.push(Math.abs(totals.total) < TINY ? t('totalNone') : t(totals.total > 0 ? 'totalUp' : 'totalDown', { n: rating10(Math.abs(totals.total), 2) }));
+      if (totals.rounded) lines.push(t('rounded', { from: rating10(e.from!), to: rating10(e.to!) }));
+    }
     lines.push(t('notCarried'));
     return lines;
   }
