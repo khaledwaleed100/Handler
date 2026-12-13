@@ -169,11 +169,11 @@ export const startSkills = (selfRating = {}) => {
 /** A skill moves at most this far after one match (5 points = 0.5 on the 0-10 scale). */
 export const MAX_SKILL_STEP = 5;
 /**
- * A vote within SOFT_GAP of what the others said counts in full (15 points is 1.5 on the 0-10 scale: honest
+ * A vote within SOFT_GAP of what the others said counts in full (20 points is 2.0 on the 0-10 scale: honest
  * voters often differ by that much). Further off it counts less: every SOFT_SCALE points beyond the gap adds
  * one more share to the weight's divisor, down to the floor.
  */
-export const SOFT_GAP = 15;
+export const SOFT_GAP = 20;
 export const SOFT_SCALE = 10;
 export const SOFT_FLOOR = 0.2;
 

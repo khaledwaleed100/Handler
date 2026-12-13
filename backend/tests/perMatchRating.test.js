@@ -104,11 +104,13 @@ describe('softening votes that are far from the others', () => {
     const said = (votes) => summarizeVotes(all(70), votes);
 
     it('leaves a vote within the gap alone', () => {
-        expect(SOFT_GAP).toBeGreaterThan(10);
-        // Three voters at 70 and one 13 points higher: honest disagreement, nobody is softened.
-        const summary = said([level('a', 70), level('b', 70), level('c', 70), level('d', 83)]);
+        expect(SOFT_GAP).toBe(20);
+        // Three voters at 70 and one 18 points higher (1.8 on the 0-10 scale): honest disagreement, nobody is softened.
+        const summary = said([level('a', 70), level('b', 70), level('c', 70), level('d', 88)]);
         expect(summary.softened).toBe(0);
-        expect(summary.said.pace).toBeCloseTo((70 * 3 + 83) / 4);
+        expect(summary.said.pace).toBeCloseTo((70 * 3 + 88) / 4);
+        // One point past the gap is softened, but only a little.
+        expect(said([level('a', 70), level('b', 70), level('c', 70), level('d', 91)]).softened).toBe(1);
     });
 
     it('softens a vote beyond the gap, but never below the floor and never to zero', () => {
