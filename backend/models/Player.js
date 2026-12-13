@@ -48,7 +48,7 @@ const playerSchema = new mongoose.Schema({
     overall: { type: Number, default: 60 },
     provisional: { type: Boolean, default: true },
 
-    // The organizer can lock a player to a level (1-5); it holds until released.
+    // No longer used: levels are automatic (from the rating). Cleared on every recalculation.
     lockedLevel: { type: Number, min: 1, max: 5, default: null },
     // No longer used: the rating is replayed match by match (see standingsService), so nothing is anchored.
     ratingAnchor: { key: { type: String, default: null }, base: Number, week: String, weekBase: Number, peer: mongoose.Schema.Types.Mixed },

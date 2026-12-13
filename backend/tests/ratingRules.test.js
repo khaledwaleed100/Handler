@@ -96,27 +96,13 @@ describe('Each match moves a rating only by its own effect', () => {
         expect(lines[1].from).toBe(lines[2].to);
     });
 
-    it('keeps the report line of a match when the organizer sets a level afterwards', async () => {
-        const url = `/api/organizer/players/${people.omar.playerId}`;
-        const lines = async () => (await matchLines('omar')).map(e => [e.from, e.to]);
-        const before = await lines();
-        await request(app).put(`${url}/level`).set(auth('boss')).send({ level: 1 });
-        const { recomputeStandings } = await import('../services/standingsService.js');
-        await recomputeStandings();
-        expect(await lines()).toEqual(before);
-        await request(app).put(`${url}/level`).set(auth('boss')).send({ level: 4 });
-        await request(app).put(`${url}/level`).set(auth('boss')).send({ level: null });
-        expect(await lines()).toEqual(before);
-        // Released: the rating carries on from the level the organizer chose.
-        expect((await member('omar')).overall).toBe(LEVEL_OVERALL[4]);
-    });
-
     it('itemizes everything that moved a match, for the organizer only, without naming who rated', async () => {
         const url = `/api/organizer/players/${people.omar.playerId}/report`;
         expect((await request(app).get(url).set(auth('omar'))).status).toBe(403);
         const { body, status } = await request(app).get(url).set(auth('boss'));
         expect(status).toBe(200);
-        expect(body.player).toMatchObject({ name: 'omar', overall: LEVEL_OVERALL[4] });
+        expect(body.player).toMatchObject({ name: 'omar', overall: (await member('omar')).overall, level: levelOf((await member('omar')).overall) });
+        expect(body.player.lockedLevel).toBeUndefined();
         const matches = body.entries.filter(e => e.kind === 'match');
         expect(matches[0]).toMatchObject({ place: 'Once', result: 'L', score: '0-1', limited: false });
         expect(matches[0].resultEffect).toBeLessThan(0);
@@ -130,26 +116,34 @@ describe('Each match moves a rating only by its own effect', () => {
     });
 });
 
-describe('Self-rating and organizer levels', () => {
+describe('Self-rating and automatic levels', () => {
     it('no longer lets a player change their self-rating', async () => {
         const res = await request(app).put('/api/me').set(auth('ali')).send({ selfRating: { ...SELF, pace: 99 } });
         expect(res.status).toBe(403);
     });
 
-    it('lets the organizer set a level that stays until released', async () => {
-        const { recomputeStandings } = await import('../services/standingsService.js');
+    it('has no way to set a level by hand: levels follow the rating', async () => {
         const url = `/api/organizer/players/${people.ali.playerId}/level`;
-        expect((await request(app).put(url).set(auth('omar')).send({ level: 5 })).status).toBe(403);
-        expect((await request(app).put(url).set(auth('boss')).send({ level: 6 })).status).toBe(400);
-        const set = await request(app).put(url).set(auth('boss')).send({ level: 5 });
-        expect(set.body).toMatchObject({ level: 5, lockedLevel: 5, overall: LEVEL_OVERALL[5] });
-        await recomputeStandings();
-        expect((await member('ali')).overall).toBe(LEVEL_OVERALL[5]);
+        expect((await request(app).put(url).set(auth('boss')).send({ level: 5 })).status).toBe(404);
+        const ali = await member('ali');
+        expect(ali.level).toBe(levelOf(ali.overall));
+        expect(ali.lockedLevel).toBeUndefined();
+    });
 
-        const released = await request(app).put(url).set(auth('boss')).send({ level: null });
-        expect(released.body.lockedLevel).toBeNull();
-        const report = (await request(app).get(`/api/organizer/players/${people.ali.playerId}/report`).set(auth('boss'))).body;
-        expect(report.entries.some(e => e.kind === 'level' && e.level === 5)).toBe(true);
+    it('recalculates a player who was held at a level before, as if they never were', async () => {
+        const { default: Player } = await import('../models/Player.js');
+        const { default: RatingHistory } = await import('../models/RatingHistory.js');
+        const { recomputeStandings } = await import('../services/standingsService.js');
+        await recomputeStandings();
+        const natural = (await member('omar')).overall;
+        // A lock left over from before: the player held at level 5, with its history line.
+        await Player.updateOne({ _id: people.omar.playerId }, { $set: { lockedLevel: 5, overall: LEVEL_OVERALL[5] } });
+        await RatingHistory.create({ player: people.omar.playerId, kind: 'level', from: natural, to: LEVEL_OVERALL[5], level: 5, at: new Date() });
+        await recomputeStandings();
+        expect((await member('omar')).overall).toBe(natural);
+        expect((await Player.findById(people.omar.playerId).lean()).lockedLevel).toBeNull();
+        const report = (await request(app).get(`/api/organizer/players/${people.omar.playerId}/report`).set(auth('boss'))).body;
+        expect(report.entries.some(e => e.kind === 'level')).toBe(false);
     });
 });
 

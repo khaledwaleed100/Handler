@@ -117,7 +117,6 @@ router.post('/organizer/test-email', organizerOnly, strictLimiter, org.testEmail
 router.post('/organizer/invite/reset', organizerOnly, org.resetInvite);
 router.get('/organizer/invite', organizerOnly, org.getInvite);
 router.post('/organizer/test-push', organizerOnly, org.testPush);
-router.put('/organizer/players/:id/level', organizerOnly, org.setLevel);
 router.get('/organizer/players/:id/report', organizerOnly, org.getReport);
 router.get('/organizer/favorites', organizerOnly, org.getFavorites);
 router.put('/organizer/players/:id/favorite', organizerOnly, org.setFavorite);

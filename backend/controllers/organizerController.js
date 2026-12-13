@@ -1,7 +1,6 @@
 import Notification from '../models/Notification.js';
 import Player from '../models/Player.js';
 import RatingHistory from '../models/RatingHistory.js';
-import { LEVEL_OVERALL } from '../services/ratingService.js';
 import { playerReport } from '../services/reportService.js';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
@@ -203,29 +202,6 @@ export const resetInvite = async (req, res) => {
     s.inviteCode = newInviteCode();
     await s.save();
     res.json(settingsView(s));
-};
-
-// @route PUT /api/organizer/players/:id/level  { level: 1-5 | null }  — null releases the player
-export const setLevel = async (req, res) => {
-    v.requireId(req.params.id, 'player');
-    const player = await Player.findById(req.params.id);
-    if (!player) throw httpError(404, 'Player not found');
-
-    const level = req.body?.level === null ? null : v.int(req.body?.level, { min: 1, max: 5, field: 'Level', required: true });
-    const from = player.overall;
-    const wasLocked = !!player.lockedLevel;
-    player.lockedLevel = level;
-    player.adjustment = undefined; // a level replaces any older correction
-    // The organizer's call is the truth: a level set by hand (or released) also resets the
-    // "best this year" the player sees, so an earlier, higher level can't stay on their crest.
-    if (level) player.overall = LEVEL_OVERALL[level];
-    await player.save();
-    // Kept so the rating can be replayed: a lock holds the rating until a release, which then carries on from it.
-    if (level || wasLocked) await RatingHistory.create({ player: player._id, kind: 'level', from, to: player.overall, level });
-    await recomputeStandings();
-
-    const fresh = await Player.findById(player._id);
-    res.json(organizerPlayer(fresh, await User.findById(fresh.user)));
 };
 
 // @route GET /api/organizer/players/:id/report  — why this player went up or down

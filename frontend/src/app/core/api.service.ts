@@ -164,7 +164,6 @@ export class Api {
   updateSettings(body: Partial<GroupSettings>) { return this.put<GroupSettings>('/organizer/settings', body); }
   testEmail() { return this.post<{ ok: boolean; method: string; to: string }>('/organizer/test-email'); }
   report(playerId: string) { return this.get<PlayerReport>(`/organizer/players/${playerId}/report`); }
-  setLevel(playerId: string, level: number | null) { return this.put<MemberView>(`/organizer/players/${playerId}/level`, { level }); }
   setAlias(playerId: string, alias: string) { return this.put<Record<string, string>>(`/me/aliases/${playerId}`, { alias }); }
   invite() { return this.get<{ inviteCode: string }>('/organizer/invite'); }
   testPush() { return this.post<{ ok: boolean }>('/organizer/test-push'); }

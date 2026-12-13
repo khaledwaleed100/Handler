@@ -13,7 +13,7 @@ import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
 import { matchRatings, podium } from './matchRatings.js';
 import {
-    ATTENDANCE_WEEKS, ELO_START, attendanceScore, LEVEL_OVERALL, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
+    ATTENDANCE_WEEKS, ELO_START, attendanceScore, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
     applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, weekOf
 } from './ratingService.js';
 
@@ -42,17 +42,6 @@ const emptyState = () => ({
 
 const round2 = (x) => Math.round(x * 100) / 100;
 const roundSkills = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)]));
-
-/**
- * The organizer's level changes as events for replayOverall, oldest first. A lock that was released before
- * releases were recorded has no end: it counts as a reset to that level and matches carry on from there.
- */
-const levelEvents = (rows, lockedNow) => {
-    const events = rows.map(h => ({ kind: h.level ? 'level' : 'release', to: h.level ? LEVEL_OVERALL[h.level] : null, at: new Date(h.at) }));
-    const last = events[events.length - 1];
-    if (last?.kind === 'level' && !lockedNow) events.push({ kind: 'release', at: new Date(+last.at + 1) });
-    return events;
-};
 
 /**
  * Safe to call any number of times: everything is replayed from the saved matches, and each match
@@ -229,10 +218,6 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         return { attendance, bestAttendance, unbeaten, bestUnbeaten };
     };
 
-    const levelRows = new Map();
-    for (const h of await RatingHistory.find({ kind: 'level' }).sort({ at: 1 }).lean()) {
-        levelRows.set(String(h.player), [...(levelRows.get(String(h.player)) || []), h]);
-    }
     const history = [];
     const ops = players.map(p => {
         const id = String(p._id);
@@ -254,8 +239,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         // limit is carried into the next match.
         const selfSkills = p.selfRating?.toObject ? p.selfRating.toObject() : p.selfRating;
         const start = computeRatings({ skills: startSkills(selfSkills) }).overall;
-        const events = [
-            ...s.log.map((entry, i) => ({
+        const events = s.log.map((entry, i) => ({
                 kind: 'match', at: entry.at, match: entry.match, week: weekOf(entry.at),
                 effects: matchEffect({
                     resultDelta: entry.resultDelta,
@@ -266,12 +250,10 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                     attendanceAfter: attendanceAt(p, s, entry.at),
                     adjustment: p.adjustment
                 })
-            })),
-            ...levelEvents(levelRows.get(id) || [], !!p.lockedLevel)
-        ].sort((x, y) => x.at - y.at || (x.kind === 'match' ? -1 : 1));
+            }));
         const replay = replayOverall(start, events);
-        let overall = clamp(Math.round(replay.overall), 1, 99);
-        if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
+        // Levels are automatic: nobody can hold a player at one, so the rating is always what the matches made it.
+        const overall = clamp(Math.round(replay.overall), 1, 99);
         const latest = replay.lines[replay.lines.length - 1];
         if (overall !== p.overall) changes.push({ playerId: String(p._id), name: p.name, from: p.overall ?? null, to: overall, fromTier: tierOf(p.overall ?? overall), toTier: tierOf(overall) });
         // One line in the report for each match, with everything that moved the rating.
@@ -312,6 +294,8 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                         'peer.gkAverage': l?.gkN ? Math.round(l.gkSum / l.gkN) : null,
                         attrs: target.attrs,
                         overall,
+                        // Levels can no longer be set by hand: a lock from before is cleared.
+                        lockedLevel: null,
                         // Drives the private "you're on the up" cheer; there is no "going down".
                         rising: !!latest && Math.round(latest.to) > Math.round(latest.from),
                         provisional: target.provisional,
@@ -325,6 +309,8 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     if (dryRun) return changes;
     await Player.bulkWrite(ops);
     if (history.length) await RatingHistory.bulkWrite(history);
+    // Levels are automatic now: drop the report lines left over from when the organizer could set one.
+    await RatingHistory.deleteMany({ kind: 'level' });
     // Save each summary first, then erase the votes it came from.
     for (const { match, summaries, playerRatings, mvp, mvpTop } of toStore) {
         await Match.updateOne({ _id: match }, { $set: { peerSummary: summaries, ratingsSummarized: true, mvpVotes: [], playerRatings, mvp, mvpTop } });

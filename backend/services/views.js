@@ -74,7 +74,7 @@ export const publicPlayer = (doc, { viewer = null } = {}) => {
         earned: shownBadges(p),
         streaks: { attendance: p.streaks?.attendance || 0, unbeaten: p.streaks?.unbeaten || 0 },
         ...(seesNumbers(p, viewer) ? { overall: p.overall, provisional: p.provisional, attrs: p.attrs } : {}),
-        ...(viewer?.isOrganizer ? { level: levelOf(p.overall), tier: tierOf(p.overall), lockedLevel: p.lockedLevel ?? null } : {})
+        ...(viewer?.isOrganizer ? { level: levelOf(p.overall), tier: tierOf(p.overall) } : {})
     };
 };
 

@@ -14,6 +14,20 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 
 /** Organizer only: why a player's rating went up or down, match by match. Printable as a PDF. */
+/** Under this (rating points, 10 = 1.0) a change or a rounding gap is too small to mention: it rounds to 0.00. */
+const TINY = 0.05;
+
+/**
+ * What one match did to the rating, exactly (the sum of its parts), against the change the screen shows,
+ * which is rounded to a whole point at both ends. `rounded` says the two differ enough to be worth explaining.
+ */
+export function matchTotals(e: ReportEntry) {
+  if (!e.effects || e.from == null || e.to == null) return null;
+  const total = e.effects.result + e.effects.skills + e.effects.attendance + e.effects.adjustment;
+  const shown = e.to - e.from;
+  return { total, shown, rounded: !e.limited && Math.abs(shown - total) >= TINY };
+}
+
 @Component({
   selector: 'app-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +46,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           <app-avatar [url]="r.player.avatarUrl" [name]="r.player.name" [size]="3.5" />
           <div class="min-w-0 flex-1">
             <div class="line-clamp-2 break-words text-xl font-black leading-tight">{{ r.player.name }}</div>
-            <div class="text-sm muted">{{ 'report.level' | t: { n: r.player.level } }}@if (r.player.lockedLevel) { 🔒 }</div>
+            <div class="text-sm muted">{{ 'report.level' | t: { n: r.player.level } }}</div>
             <div class="text-xs muted">{{ 'report.record' | t: { m: r.player.stats.matches, w: r.player.stats.wins, d: r.player.stats.draws, l: r.player.stats.losses } }}</div>
           </div>
           <div class="text-3xl font-black num">{{ r.player.overall | r10 }}</div>
@@ -51,7 +65,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
             <article class="card card-pad" [class.off-page]="!pager.items().includes(e)">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="truncate font-bold">{{ e.kind === 'level' ? ('report.youSet' | t: { n: e.level! }) : e.place }}</div>
+                  <div class="truncate font-bold">{{ e.place }}</div>
                   <div class="text-xs muted">{{ i18n.date(e.at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}</div>
                 </div>
                 @if (e.from !== undefined) {
@@ -103,7 +117,6 @@ export class ReportPage implements OnInit {
   /** Plain sentences explaining one entry. */
   reasons(e: ReportEntry): string[] {
     const t = (key: string, params?: Record<string, string | number>) => this.i18n.t('report.' + key, params);
-    if (e.kind === 'level') return [t('levelWhy')];
     const lines = [t('result' + e.result, { score: e.score! })];
     if (e.goals) lines.push(t('goals', { n: e.goals }));
     if (e.mvp) lines.push(t('mvp'));
@@ -126,6 +139,11 @@ export class ReportPage implements OnInit {
     if (worth(effects.attendance)) moved('attendance', effects.attendance);
     if (worth(effects.adjustment)) moved('adjustment', effects.adjustment);
     if (e.limited) lines.push(t('capped'));
+    const totals = matchTotals(e);
+    if (totals) {
+      lines.push(Math.abs(totals.total) < TINY ? t('totalNone') : t(totals.total > 0 ? 'totalUp' : 'totalDown', { n: rating10(Math.abs(totals.total), 2) }));
+      if (totals.rounded) lines.push(t('rounded', { from: rating10(e.from!), to: rating10(e.to!) }));
+    }
     lines.push(t('notCarried'));
     return lines;
   }

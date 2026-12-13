@@ -85,11 +85,9 @@ describe('replayOverall: earlier matches do not carry into the next one', () => 
         }
     });
 
-    it('a locked level holds until released, then carries on from the level', () => {
-        const { lines, overall } = replayOverall(70, [
-            game(-2, 'w1'), { kind: 'level', to: 65 }, game(-3, 'w2'), { kind: 'release' }, game(2, 'w3')
-        ]);
-        expect(lines.map(l => [l.from, l.to])).toEqual([[70, 68], [65, 67]]);
+    it('only matches move it: there is no level to lock a player to', () => {
+        const { lines, overall } = replayOverall(70, [game(-2, 'w1'), game(-3, 'w2'), game(2, 'w3')]);
+        expect(lines.map(l => [l.from, l.to])).toEqual([[70, 68], [68, 65], [65, 67]]);
         expect(overall).toBe(67);
     });
 

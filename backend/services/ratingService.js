@@ -22,7 +22,7 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
 /** How far a skill moves towards what teammates said, per match. */
@@ -55,7 +55,7 @@ export const RESULTS_SHARE = 0.2;
 
 const OUTFIELD = ['pace', 'attack', 'passing', 'defence', 'physical'];
 
-/** Levels the organizer can lock a player to, and the rating each one stands for. */
+/** The rating at the middle of each level (levels are automatic: they come from the rating, see levelOf). */
 // The top answer is 77, so the lines sit where steady answers settle: all Average with full
 // attendance is Core, mostly Above is Legend.
 export const LEVEL_OVERALL = { 1: 52, 2: 59, 3: 65, 4: 70, 5: 76 };
@@ -367,20 +367,14 @@ export const matchEffect = ({ resultDelta = 0, matchesAfter, skillsBefore, skill
  * (see matchEffect), limited to MAX_STEP_PER_MATCH a match and to a fall of MAX_STEP_PER_MATCH a week.
  * What the limits held back is dropped, never carried into the next match.
  *
- * events, oldest first:
- *   { kind: 'match', week, effects }   effects as returned by matchEffect
- *   { kind: 'level', to }              the organizer locked the player to a level: the overall becomes `to`
- *                                      and matches don't move it until a 'release'
- *   { kind: 'release' }                the lock ends; the overall carries on from where it stands
+ * events, oldest first: { week, effects }, effects as returned by matchEffect. Only matches move it:
+ * levels are worked out from the overall (levelOf), nobody sets them by hand.
  * Returns { lines: [{ index, from, to, effects, limited }], overall } (unrounded; index is the event's position).
  */
 export const replayOverall = (start, events) => {
-    let current = start, weekBase = start, week = null, locked = false;
+    let current = start, weekBase = start, week = null;
     const lines = [];
     events.forEach((e, index) => {
-        if (e.kind === 'level') { current = e.to; weekBase = e.to; week = null; locked = true; return; }
-        if (e.kind === 'release') { locked = false; return; }
-        if (locked) return;
         if (e.week !== week) { week = e.week; weekBase = current; }
         const wanted = current + e.effects.total;
         const to = nextOverall(current, weekBase, wanted);
