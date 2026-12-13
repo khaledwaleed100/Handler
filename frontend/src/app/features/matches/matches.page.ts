@@ -50,7 +50,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         }
         <div class="stagger flex flex-col gap-3">
           @for (m of l.matches; track m._id) {
-            <a class="card card-pad flex items-center gap-4 rise" [routerLink]="['/matches', m._id]">
+            <a class="card card-pad flex flex-wrap items-center gap-x-4 gap-y-3 rise" [routerLink]="['/matches', m._id]">
               <div class="flex w-14 shrink-0 flex-col items-center rounded-xl py-2" style="background: var(--bg-sunk)">
                 <span class="text-[11px] font-bold uppercase muted">{{ i18n.date(m.kickoff, { month: 'short' }) }}</span>
                 <span class="display text-3xl">{{ i18n.date(m.kickoff, { day: 'numeric' }) }}</span>
@@ -73,9 +73,6 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
                       }
                     }
                     @case ('cancelled') { <span class="chip chip-danger">{{ 'match.cancelled' | t }}</span> }
-                    @case ('completed') {
-                      @if (m.ratings?.myTaskPending) { <span class="chip chip-warn"><app-icon name="star" [size]="12" /> {{ 'match.rateNow' | t }}</span> }
-                    }
                   }
                 </div>
               </div>
@@ -89,6 +86,10 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
                 </div>
               } @else {
                 <app-icon name="chevron" class="muted" />
+              }
+              <!-- Its own full-width row, so it lines up with the card whatever the screen or language. -->
+              @if (m.status === 'completed' && m.ratings?.myTaskPending) {
+                <span class="btn btn-sm btn-primary w-full"><app-icon name="star" [size]="16" /> {{ 'match.rateNow' | t }}</span>
               }
             </a>
           }

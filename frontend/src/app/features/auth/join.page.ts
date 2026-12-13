@@ -8,6 +8,7 @@ import { errorMessage } from '../../core/http';
 import { safeReturnUrl } from '../../core/util';
 import { Attributes, POSITIONS, Position } from '../../core/models';
 import { AuthShellComponent } from './auth-shell.component';
+import { backThroughSteps } from '../../core/popup.service';
 import { SelfRatingComponent } from '../../shared/ui/self-rating.component';
 import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
 
@@ -124,6 +125,8 @@ export class JoinPage implements OnInit {
   inviteState = signal<'checking' | 'valid' | 'invalid' | 'organizer'>('checking');
   group = signal('');
   step = signal(1);
+  /** The phone's Back button goes to the previous step before it leaves the screen. */
+  private readonly stepsBack = backThroughSteps(this.step, s => (s > 1 ? s - 1 : null));
   /** The password typed in the clear, on request. */
   shown = signal(false);
   busy = signal(false);

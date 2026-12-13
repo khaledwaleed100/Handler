@@ -22,7 +22,7 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 4;
+export const RULES_VERSION = 6;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
 /** How far a skill moves towards what teammates said, per match. */
@@ -39,6 +39,13 @@ export const ANSWER = { below: 53, average: 65, above: 77 };
 /** Points added for playing all of the group's matches in the last ATTENDANCE_WEEKS weeks. */
 export const ATTENDANCE_BONUS = 3;
 export const ATTENDANCE_WEEKS = 8;
+/**
+ * Attendance only counts in full once there are this many group matches to judge it by: with fewer, the
+ * share is scaled down, so one match can't hand out (or take away) the whole bonus.
+ */
+export const ATTENDANCE_RAMP = 5;
+/** 0-1: the share of the group's recent matches played, scaled by how many there were to judge by. */
+export const attendanceScore = (played, available) => (available > 0 ? (played / available) * Math.min(1, available / ATTENDANCE_RAMP) : 0);
 /**
  * Share of the rating that comes from team results, once a player has 5 matches.
  * Kept small: results are shared by the whole team, so they can't see the defender
@@ -318,6 +325,65 @@ export const computeRatings = ({ skills = startSkills(), elo = ELO_START, matche
  */
 export const nextOverall = (base, weekBase, target) =>
     Math.min(base + MAX_STEP_PER_MATCH, Math.max(target, base - MAX_STEP_PER_MATCH, weekBase - MAX_STEP_PER_MATCH));
+
+/** Weight of the results (Elo) part once a player has played `matches` matches: it grows to RESULTS_SHARE at 5. */
+export const resultsWeight = (matches) => RESULTS_SHARE * clamp(matches / 5, 0, 1);
+
+/**
+ * An older organizer correction as it stands after `matches` matches: nothing before it was set,
+ * the full value at that point (at least from the first match), then fading out over 5 matches.
+ */
+export const adjustmentAt = (adjustment = {}, matches) => {
+    const setAt = Math.max(adjustment.matchesAtSet || 0, 1);
+    return matches < setAt ? 0 : (adjustment.value || 0) * clamp(1 - (matches - (adjustment.matchesAtSet || 0)) / 5, 0, 1);
+};
+
+/**
+ * What ONE match did to a player's overall, in rating points (10 points = 1.0 on the 0-10 scale), itemized.
+ * It depends on nothing but that match: how the result moved Elo, how that match's votes moved the skills,
+ * what that match did to attendance, and the fade of an older correction. Earlier matches are not in it.
+ *
+ *   resultDelta     the Elo change of this match (0 if there was none)
+ *   matchesAfter    matches played, this one included
+ *   skillsBefore/After   skills around this match's votes (omit if its votes are not counted yet)
+ *   attendanceBefore/After   0-1 share of the group's recent matches played, as of the previous and this match
+ */
+export const matchEffect = ({ resultDelta = 0, matchesAfter, skillsBefore, skillsAfter, attendanceBefore = 0, attendanceAfter = 0, adjustment = {} }) => {
+    const weight = resultsWeight(matchesAfter);
+    const result = (resultDelta / 8) * weight;
+    const skills = skillsBefore && skillsAfter ? (1 - weight) * (skillScore(skillsAfter) - skillScore(skillsBefore)) : 0;
+    const attendance = ATTENDANCE_BONUS * (clamp(attendanceAfter, 0, 1) - clamp(attendanceBefore, 0, 1));
+    const fade = adjustmentAt(adjustment, matchesAfter) - adjustmentAt(adjustment, matchesAfter - 1);
+    return { result, skills, attendance, adjustment: fade, total: result + skills + attendance + fade };
+};
+
+/**
+ * A player's overall, match by match. Starts at `start` and each match adds only its own effect
+ * (see matchEffect), limited to MAX_STEP_PER_MATCH a match and to a fall of MAX_STEP_PER_MATCH a week.
+ * What the limits held back is dropped, never carried into the next match.
+ *
+ * events, oldest first:
+ *   { kind: 'match', week, effects }   effects as returned by matchEffect
+ *   { kind: 'level', to }              the organizer locked the player to a level: the overall becomes `to`
+ *                                      and matches don't move it until a 'release'
+ *   { kind: 'release' }                the lock ends; the overall carries on from where it stands
+ * Returns { lines: [{ index, from, to, effects, limited }], overall } (unrounded; index is the event's position).
+ */
+export const replayOverall = (start, events) => {
+    let current = start, weekBase = start, week = null, locked = false;
+    const lines = [];
+    events.forEach((e, index) => {
+        if (e.kind === 'level') { current = e.to; weekBase = e.to; week = null; locked = true; return; }
+        if (e.kind === 'release') { locked = false; return; }
+        if (locked) return;
+        if (e.week !== week) { week = e.week; weekBase = current; }
+        const wanted = current + e.effects.total;
+        const to = nextOverall(current, weekBase, wanted);
+        lines.push({ index, from: current, to, effects: e.effects, limited: Math.abs(to - wanted) > 1e-9 });
+        current = to;
+    });
+    return { lines, overall: current };
+};
 
 /** Weeks run Saturday to Friday on the group's clock. Returns the Saturday as "2026-12-05". */
 export const weekOf = (date, timeZone = process.env.TZ_DISPLAY || 'Africa/Cairo') => {

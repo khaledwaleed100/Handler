@@ -3,12 +3,14 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { ATTRIBUTES, Attribute, RatingTask } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { errorMessage } from '../../core/http';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { backThroughSteps } from '../../core/popup.service';
 import { HintService } from '../../shared/ui/hint-sheet.component';
 import { BarMarker, SkillBarComponent } from '../../shared/ui/skill-bar.component';
 
@@ -26,7 +28,7 @@ interface Answer {
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent, SkillBarComponent],
+  imports: [NgClass, RouterLink, TPipe, Rating10Pipe, AvatarComponent, IconComponent, InfoButtonComponent, SkillBarComponent],
   template: `
     <div class="page !pb-8">
       <header class="mb-4 flex items-center gap-2">
@@ -84,12 +86,13 @@ interface Answer {
             </div>
 
             @for (a of attrs; track a; let i = $index) {
-              <div class="mb-2">
-                <div class="flex justify-between text-sm font-bold">
+              <div class="attr-box">
+                <div class="flex items-baseline justify-between text-sm font-bold">
                   <span>{{ ('attr.' + a) | t }}</span>
+                  <span class="num text-base font-black" dir="ltr" aria-hidden="true">{{ ans.levels[a] | r10 }}</span>
                 </div>
                 <div class="text-xs muted">{{ ('rateHint.' + a) | t }}</div>
-                <app-skill-bar [value]="ans.levels[a]" (valueChange)="setLevel(id, a, $event)" [start]="t.starts[id][a]" [marker]="markerFor(a)"
+                <app-skill-bar [value]="ans.levels[a]" (valueChange)="setLevel(id, a, $event)" [start]="t.starts[id][a]" [marker]="markerFor(a)" [showValue]="false"
                                [label]="('attr.' + a) | t" [index]="i" />
               </div>
             }
@@ -135,6 +138,8 @@ export class RatePage implements OnInit {
   task = signal<RatingTask | null>(null);
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');
   step = signal(0);
+  /** The phone's Back button goes to the previous teammate before it leaves the screen. */
+  private readonly stepsBack = backThroughSteps(this.step, s => (s > 0 ? s - 1 : null));
   answers = signal<Record<string, Answer>>({});
   busy = signal(false);
   error = signal('');

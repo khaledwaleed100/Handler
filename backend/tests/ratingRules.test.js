@@ -59,40 +59,46 @@ describe('Same six skills for everyone', () => {
     });
 });
 
-describe('A rating moves once per match', () => {
-    it('stays within 3 points however many times the same match is recalculated', async () => {
+describe('Each match moves a rating only by its own effect', () => {
+    const reportOf = async (key) => (await request(app).get(`/api/organizer/players/${people[key].playerId}/report`).set(auth('boss'))).body;
+    const matchLines = async (key) => (await reportOf(key)).entries.filter(e => e.kind === 'match');
+
+    it('gives the same rating however many times the same matches are recalculated', async () => {
         const { default: Match } = await import('../models/Match.js');
-        const { default: Player } = await import('../models/Player.js');
         const { recomputeStandings } = await import('../services/standingsService.js');
-        await Player.updateOne({ _id: people.omar.playerId }, { $set: { overall: 80 } });
         // Two matches in the same week (Saturday to Friday), two weeks ago, then one last week.
         const saturday = new Date(`${weekOf(new Date(Date.now() - 14 * 24 * HOUR))}T10:00:00Z`);
         const play = (hoursIn) => Match.create({ createdBy: new mongoose.Types.ObjectId(), place: 'Once', kickoff: new Date(+saturday + hoursIn * HOUR), status: 'completed', teamA: [people.omar.playerId], teamB: [people.seif.playerId], score: { a: 0, b: 1 } });
-        const first = await play(1);
+        await play(1);
         const seen = [];
         for (let i = 0; i < 4; i++) { await recomputeStandings(); seen.push((await member('omar')).overall); }
-        expect(seen).toEqual([77, 77, 77, 77]);
+        expect(new Set(seen).size).toBe(1);
 
         // Saving a profile or someone joining doesn't move anyone either.
         expect((await request(app).put('/api/me').set(auth('seif')).send({ name: 'seif', phone: '+20 100 000 0001' })).status).toBe(200);
         await signUp('late');
-        expect((await member('omar')).overall).toBe(77);
+        expect((await member('omar')).overall).toBe(seen[0]);
 
-        // Another loss the same week can't take him lower: falls are limited per week.
         await play(30);
-        await recomputeStandings();
-        await recomputeStandings();
-        expect((await member('omar')).overall).toBe(77);
-        // The next week allows the next step.
         await play(8 * 24);
         await recomputeStandings();
-        expect((await member('omar')).overall).toBe(74);
-        expect(first).toBeTruthy();
+        const once = (await member('omar')).overall;
+        await recomputeStandings();
+        expect((await member('omar')).overall).toBe(once);
+    });
+
+    it('starts each match where the one before it ended, and never moves more than 3 points in one', async () => {
+        const lines = await matchLines('omar');
+        expect(lines).toHaveLength(3);
+        for (const line of lines) expect(Math.abs(line.to - line.from)).toBeLessThanOrEqual(3);
+        // Newest first: each match starts at what the previous one ended on.
+        expect(lines[0].from).toBe(lines[1].to);
+        expect(lines[1].from).toBe(lines[2].to);
     });
 
     it('keeps the report line of a match when the organizer sets a level afterwards', async () => {
         const url = `/api/organizer/players/${people.omar.playerId}`;
-        const lines = async () => (await request(app).get(`${url}/report`).set(auth('boss'))).body.entries.filter(e => e.kind === 'match').map(e => [e.from, e.to]);
+        const lines = async () => (await matchLines('omar')).map(e => [e.from, e.to]);
         const before = await lines();
         await request(app).put(`${url}/level`).set(auth('boss')).send({ level: 1 });
         const { recomputeStandings } = await import('../services/standingsService.js');
@@ -100,28 +106,28 @@ describe('A rating moves once per match', () => {
         expect(await lines()).toEqual(before);
         await request(app).put(`${url}/level`).set(auth('boss')).send({ level: 4 });
         await request(app).put(`${url}/level`).set(auth('boss')).send({ level: null });
-        expect((await lines()).map(l => l[0])).toEqual(before.map(l => l[0]));
-        // Back to automatic, at the number the other tests expect.
-        const { default: Player } = await import('../models/Player.js');
-        await Player.updateOne({ _id: people.omar.playerId }, { $set: { overall: 74, 'ratingAnchor.base': 77 } });
-        await recomputeStandings();
+        expect(await lines()).toEqual(before);
+        // Released: the rating carries on from the level the organizer chose.
+        expect((await member('omar')).overall).toBe(LEVEL_OVERALL[4]);
     });
 
-    it('records why, for the organizer only, without naming who rated', async () => {
+    it('itemizes everything that moved a match, for the organizer only, without naming who rated', async () => {
         const url = `/api/organizer/players/${people.omar.playerId}/report`;
         expect((await request(app).get(url).set(auth('omar'))).status).toBe(403);
         const { body, status } = await request(app).get(url).set(auth('boss'));
         expect(status).toBe(200);
-        expect(body.player).toMatchObject({ name: 'omar', overall: 74 });
-        // (The level changes made above are listed too; here the match lines matter.)
+        expect(body.player).toMatchObject({ name: 'omar', overall: LEVEL_OVERALL[4] });
         const matches = body.entries.filter(e => e.kind === 'match');
-        expect(matches[0]).toMatchObject({ from: 77, to: 74, place: 'Once', result: 'L', score: '0-1' });
+        expect(matches[0]).toMatchObject({ place: 'Once', result: 'L', score: '0-1', limited: false });
         expect(matches[0].resultEffect).toBeLessThan(0);
-        expect(matches[1]).toMatchObject({ from: 77, to: 77 });
-        expect(matches[2]).toMatchObject({ from: 80, to: 77 });
+        for (const m of matches) {
+            expect(Object.keys(m.effects).sort()).toEqual(['adjustment', 'attendance', 'result', 'skills']);
+            // The parts add up to what the rating did (it is shown rounded to a whole point).
+            const total = m.effects.result + m.effects.skills + m.effects.attendance + m.effects.adjustment;
+            expect(Math.abs(m.to - m.from - total)).toBeLessThanOrEqual(1);
+        }
         expect(JSON.stringify(body)).not.toMatch(/rater"|"ratee"|playAgain/);
     });
-
 });
 
 describe('Self-rating and organizer levels', () => {

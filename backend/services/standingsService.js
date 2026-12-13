@@ -13,8 +13,8 @@ import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
 import { matchRatings, podium } from './matchRatings.js';
 import {
-    ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RESULTS_SHARE, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
-    applySummary, tierOf, nextOverall, raterBiases, raterWeights, startSkills, weekOf
+    ATTENDANCE_WEEKS, ELO_START, attendanceScore, LEVEL_OVERALL, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
+    applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, weekOf
 } from './ratingService.js';
 
 /** The top three of the old "pick the best player" vote, its winner first. */
@@ -33,15 +33,31 @@ const emptyState = () => ({
     form: [],
     reliability: { onTime: 0, late: 0, noShow: 0, lateDrop: 0 },
     playedMatches: [],
-    playedAt: []
+    playedAt: [],
+    // One entry per match played: the Elo change it made and how many matches that made.
+    log: [],
+    // What each match's votes did to the skills: matchId → { before, after, peer }.
+    skillSteps: new Map()
 });
 
-/** Identifies "the latest match a player has played": the rating may take one step per value. */
-export const anchorKey = (playedMatches) => (playedMatches.length ? `${playedMatches.length}:${playedMatches[playedMatches.length - 1]}` : null);
+const round2 = (x) => Math.round(x * 100) / 100;
+const roundSkills = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)]));
 
 /**
- * Safe to call any number of times: a player's rating moves at most MAX_STEP_PER_MATCH from
- * where it was when their latest match was first counted.
+ * The organizer's level changes as events for replayOverall, oldest first. A lock that was released before
+ * releases were recorded has no end: it counts as a reset to that level and matches carry on from there.
+ */
+const levelEvents = (rows, lockedNow) => {
+    const events = rows.map(h => ({ kind: h.level ? 'level' : 'release', to: h.level ? LEVEL_OVERALL[h.level] : null, at: new Date(h.at) }));
+    const last = events[events.length - 1];
+    if (last?.kind === 'level' && !lockedNow) events.push({ kind: 'release', at: new Date(+last.at + 1) });
+    return events;
+};
+
+/**
+ * Safe to call any number of times: everything is replayed from the saved matches, and each match
+ * moves a player's rating only by its own effect (result, that match's votes, attendance), by at most
+ * MAX_STEP_PER_MATCH. What that limit holds back is dropped, never carried into the next match.
  *
  * Votes: once a match's rating round is over, the votes are boiled down to a summary that names
  * nobody (see summarizeVotes) and erased. Matches rated before that was introduced keep their votes,
@@ -73,12 +89,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
             eloOf: id => get(id).elo,
             matchesOf: id => get(id).stats.matches
         });
-        for (const [id, d] of deltas) {
-            const s = get(id);
-            s.elo += d;
-            // What this result alone was worth in rating points (results count for up to RESULTS_SHARE).
-            s.lastResultEffect = Math.round((d / 8) * RESULTS_SHARE * Math.min(1, (s.stats.matches + 1) / 5) * 10) / 10;
-        }
+        for (const [id, d] of deltas) get(id).elo += d;
 
         const result = (id, onA) => {
             if (scoreA === scoreB) return 'D';
@@ -95,6 +106,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                 s.form.push(r);
                 s.playedMatches.push(String(m._id));
                 s.playedAt.push(new Date(m.kickoff));
+                s.log.push({ match: String(m._id), at: new Date(m.kickoff), resultDelta: deltas.get(id) ?? 0, matchesAfter: s.stats.matches });
             }
         }
 
@@ -177,6 +189,10 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
             const before = skills.get(ratee);
             const after = applySummary(before, summary);
             skills.set(ratee, after);
+            get(ratee).skillSteps.set(String(m._id), {
+                before, after,
+                peer: { before: roundSkills(before), after: roundSkills(after), raters: summary.votes, softened: summary.softened, score: summary.score }
+            });
             l.votes += summary.votes;
             l.gkSum += summary.gkSum;
             l.gkN += summary.gkN;
@@ -186,18 +202,16 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         }
     }
 
-    // Attendance: the share of the group's matches a player played in the weeks before the group's
-    // latest match (so a break in the season costs nobody anything), counted from when they joined.
-    const lastKickoff = matches.length ? new Date(matches[matches.length - 1].kickoff) : new Date();
-    const windowStart = new Date(+lastKickoff - ATTENDANCE_WEEKS * 7 * 24 * 3600 * 1000);
-    const groupMatches = matches.filter(m => new Date(m.kickoff) > windowStart).map(m => new Date(m.kickoff));
-    const attendanceOf = (p, s) => {
+    // Attendance as of a moment: the share of the group's matches in the 8 weeks up to then that the player
+    // played, counted from when they joined, scaled down while there are few matches to judge it by. Each match is credited with the change since the player's last one.
+    const groupKickoffs = matches.map(m => new Date(m.kickoff));
+    const attendanceAt = (p, s, at) => {
         const joined = new Date(p.createdAt || 0);
-        const available = groupMatches.filter(k => k >= joined).length;
-        const played = s.playedAt.filter(k => k > windowStart && k >= joined).length;
-        return available ? played / available : 0;
+        const from = new Date(+at - ATTENDANCE_WEEKS * 7 * 24 * 3600 * 1000);
+        const inWindow = (k) => k > from && k <= at && k >= joined;
+        const available = groupKickoffs.filter(inWindow).length;
+        return attendanceScore(s.playedAt.filter(inWindow).length, available);
     };
-    const rounded = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)]));
 
     // Streaks: the group's matches in a row a player played (since joining), and matches without a loss.
     const streaksOf = (p, s) => {
@@ -215,6 +229,10 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         return { attendance, bestAttendance, unbeaten, bestUnbeaten };
     };
 
+    const levelRows = new Map();
+    for (const h of await RatingHistory.find({ kind: 'level' }).sort({ at: 1 }).lean()) {
+        levelRows.set(String(h.player), [...(levelRows.get(String(h.player)) || []), h]);
+    }
     const history = [];
     const ops = players.map(p => {
         const id = String(p._id);
@@ -226,37 +244,51 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         const lastTen = new Set(s.playedMatches.slice(-10));
         const recent = (l?.summaries || []).filter(x => lastTen.has(x.match));
 
+        // Skills, attrs and the "enough raters" flag come from everything so far.
         const target = computeRatings({
-            skills: skills.get(id), elo: s.elo, matches: s.stats.matches, attendance: attendanceOf(p, s), raterCount, adjustment: p.adjustment
+            skills: skills.get(id), elo: s.elo, matches: s.stats.matches, raterCount, adjustment: p.adjustment
         });
 
-        // New players (no matches yet) jump straight to their target. Everyone else takes one
-        // step per match, measured from where they stood when that match was first counted, and
-        // can't fall more than one step in a week however many matches they played.
-        const key = anchorKey(s.playedMatches);
-        const week = key ? weekOf(s.playedAt[s.playedAt.length - 1]) : null;
-        const saved = p.ratingAnchor?.key ? p.ratingAnchor : null;
-        const anchor = !key ? null : saved?.key === key ? saved : {
-            key,
-            base: p.overall ?? target.overall,
-            week,
-            weekBase: saved?.week === week ? saved.weekBase ?? saved.base : p.overall ?? target.overall,
-            peer: p.peer?.attrs?.toObject ? p.peer.attrs.toObject() : { ...(p.peer?.attrs || {}) }
-        };
-        let overall = anchor ? nextOverall(anchor.base, anchor.weekBase ?? anchor.base, target.overall) : target.overall;
+        // The overall is replayed match by match: it starts where a new player starts, and each match adds
+        // only its own effect (see matchEffect), limited per match and per week. Nothing held back by the
+        // limit is carried into the next match.
+        const selfSkills = p.selfRating?.toObject ? p.selfRating.toObject() : p.selfRating;
+        const start = computeRatings({ skills: startSkills(selfSkills) }).overall;
+        const events = [
+            ...s.log.map((entry, i) => ({
+                kind: 'match', at: entry.at, match: entry.match, week: weekOf(entry.at),
+                effects: matchEffect({
+                    resultDelta: entry.resultDelta,
+                    matchesAfter: entry.matchesAfter,
+                    skillsBefore: s.skillSteps.get(entry.match)?.before,
+                    skillsAfter: s.skillSteps.get(entry.match)?.after,
+                    attendanceBefore: i ? attendanceAt(p, s, s.log[i - 1].at) : 0,
+                    attendanceAfter: attendanceAt(p, s, entry.at),
+                    adjustment: p.adjustment
+                })
+            })),
+            ...levelEvents(levelRows.get(id) || [], !!p.lockedLevel)
+        ].sort((x, y) => x.at - y.at || (x.kind === 'match' ? -1 : 1));
+        const replay = replayOverall(start, events);
+        let overall = clamp(Math.round(replay.overall), 1, 99);
         if (p.lockedLevel) overall = LEVEL_OVERALL[p.lockedLevel];
+        const latest = replay.lines[replay.lines.length - 1];
         if (overall !== p.overall) changes.push({ playerId: String(p._id), name: p.name, from: p.overall ?? null, to: overall, fromTier: tierOf(p.overall ?? overall), toTier: tierOf(overall) });
-        // A locked player's rating isn't moved by matches, so their past lines stay as they were.
-        if (anchor && !p.lockedLevel) {
-            const match = s.playedMatches[s.playedMatches.length - 1];
+        // One line in the report for each match, with everything that moved the rating.
+        for (const line of replay.lines) {
+            const e = events[line.index];
             history.push({
                 updateOne: {
-                    filter: { player: p._id, match, kind: 'match' },
+                    filter: { player: p._id, match: e.match, kind: 'match' },
                     update: {
-                        // Teammates' part is only recorded when this match's answers were counted.
-                        $set: { to: overall, resultEffect: s.lastResultEffect || 0, peer: l?.lastMatch === match ? { before: rounded(l.before), after: rounded(l.after), raters: l.last.votes, softened: l.last.softened, score: l.last.score } : null },
-                        // Where the match started is written once and never rewritten.
-                        $setOnInsert: { from: anchor.base, at: new Date() }
+                        $set: {
+                            from: Math.round(line.from), to: Math.round(line.to), limited: line.limited,
+                            resultEffect: round2(line.effects.result), skillsEffect: round2(line.effects.skills),
+                            attendanceEffect: round2(line.effects.attendance), adjustmentEffect: round2(line.effects.adjustment),
+                            // Teammates' part is only recorded when this match's answers were counted.
+                            peer: s.skillSteps.get(e.match)?.peer ?? null
+                        },
+                        $setOnInsert: { at: new Date() }
                     },
                     upsert: true
                 }
@@ -280,9 +312,8 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                         'peer.gkAverage': l?.gkN ? Math.round(l.gkSum / l.gkN) : null,
                         attrs: target.attrs,
                         overall,
-                        ratingAnchor: anchor || { key: null, base: overall, peer: {} },
                         // Drives the private "you're on the up" cheer; there is no "going down".
-                        rising: !!anchor && overall > anchor.base,
+                        rising: !!latest && Math.round(latest.to) > Math.round(latest.from),
                         provisional: target.provisional,
                         concernFlag: hasConcern(recent)
                     }

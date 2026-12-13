@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { errorMessage } from '../../core/http';
 import { AuthShellComponent } from './auth-shell.component';
+import { backThroughSteps } from '../../core/popup.service';
 
 /** Password reset with a 6-digit code sent by email. */
 @Component({
@@ -46,6 +47,8 @@ export class ForgotPage {
   private auth = inject(AuthService);
   private i18n = inject(I18n);
   step = signal<'email' | 'code' | 'done'>('email');
+  /** The phone's Back button goes from the code back to the email before it leaves the screen. */
+  private readonly stepsBack = backThroughSteps(this.step, s => (s === 'code' ? 'email' : null));
   email = signal('');
   code = signal('');
   password = signal('');

@@ -50,8 +50,7 @@ const playerSchema = new mongoose.Schema({
 
     // The organizer can lock a player to a level (1-5); it holds until released.
     lockedLevel: { type: Number, min: 1, max: 5, default: null },
-    // Where the rating stood when the latest match was first counted (one step per match).
-    // ...and where it stood when that week began (`week` is its Saturday), for the weekly limit on falls.
+    // No longer used: the rating is replayed match by match (see standingsService), so nothing is anchored.
     ratingAnchor: { key: { type: String, default: null }, base: Number, week: String, weekBase: Number, peer: mongoose.Schema.Types.Mixed },
     rising: { type: Boolean, default: false },
     // Medals (see services/badgeService.js): tier 1-6 is bronze to legend, 0 is still on the way to bronze.

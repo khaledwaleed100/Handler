@@ -213,15 +213,15 @@ export const setLevel = async (req, res) => {
 
     const level = req.body?.level === null ? null : v.int(req.body?.level, { min: 1, max: 5, field: 'Level', required: true });
     const from = player.overall;
+    const wasLocked = !!player.lockedLevel;
     player.lockedLevel = level;
     player.adjustment = undefined; // a level replaces any older correction
     // The organizer's call is the truth: a level set by hand (or released) also resets the
     // "best this year" the player sees, so an earlier, higher level can't stay on their crest.
     if (level) player.overall = LEVEL_OVERALL[level];
-    // From here the next recalculation may move at most one step.
-    if (player.ratingAnchor?.key) player.ratingAnchor.base = player.overall;
     await player.save();
-    if (level) await RatingHistory.create({ player: player._id, kind: 'level', from, to: player.overall, level });
+    // Kept so the rating can be replayed: a lock holds the rating until a release, which then carries on from it.
+    if (level || wasLocked) await RatingHistory.create({ player: player._id, kind: 'level', from, to: player.overall, level });
     await recomputeStandings();
 
     const fresh = await Player.findById(player._id);

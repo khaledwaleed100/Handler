@@ -108,8 +108,11 @@ export class ReportPage implements OnInit {
     if (e.goals) lines.push(t('goals', { n: e.goals }));
     if (e.mvp) lines.push(t('mvp'));
     if (e.kind === 'earlier') return [...lines, t('earlier')];
-    const effect = e.resultEffect ?? 0;
-    if (effect) lines.push(t(effect > 0 ? 'resultUp' : 'resultDown', { n: rating10(Math.abs(effect), 2) }));
+    const effects = e.effects ?? { result: e.resultEffect ?? 0, skills: 0, attendance: 0, adjustment: 0 };
+    // Anything that rounds to 0.00 on the 0-10 scale isn't worth a line.
+    const worth = (n: number) => Math.abs(n) >= 0.05;
+    const moved = (key: string, n: number) => lines.push(t(key + (n > 0 ? 'Up' : 'Down'), { n: rating10(Math.abs(n), 2) }));
+    if (worth(effects.result)) moved('result', effects.result);
     if (e.peer?.changes.length) {
       for (const c of e.peer.changes) {
         lines.push(t(c.from === null ? 'peerNew' : c.to > c.from ? 'peerUp' : 'peerDown',
@@ -118,8 +121,12 @@ export class ReportPage implements OnInit {
     } else {
       lines.push(t('peerNone'));
     }
+    if (worth(effects.skills)) moved('skills', effects.skills);
     if (e.peer?.softened) lines.push(t('softened', { n: e.peer.softened }));
-    if (e.from !== e.to && Math.abs(e.to! - e.from!) === 3) lines.push(t('capped'));
+    if (worth(effects.attendance)) moved('attendance', effects.attendance);
+    if (worth(effects.adjustment)) moved('adjustment', effects.adjustment);
+    if (e.limited) lines.push(t('capped'));
+    lines.push(t('notCarried'));
     return lines;
   }
 }

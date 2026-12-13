@@ -41,13 +41,16 @@ export const playerReport = async (player) => {
     const entries = [];
     for (const h of history) {
         if (h.kind === 'level') {
+            if (!h.level) continue; // a released lock is only bookkeeping: it changes nothing by itself
             entries.push({ kind: 'level', at: h.at, from: h.from, to: h.to, level: h.level });
             continue;
         }
         const m = byMatch.get(String(h.match));
         if (!m) continue;
         recorded.add(String(h.match));
-        entries.push({ kind: 'match', at: m.kickoff, from: h.from, to: h.to, resultEffect: h.resultEffect, peer: peerChanges(h.peer), ...details(m) });
+        entries.push({ kind: 'match', at: m.kickoff, from: h.from, to: h.to, resultEffect: h.resultEffect,
+            effects: { result: h.resultEffect || 0, skills: h.skillsEffect || 0, attendance: h.attendanceEffect || 0, adjustment: h.adjustmentEffect || 0 },
+            limited: !!h.limited, peer: peerChanges(h.peer), ...details(m) });
     }
     // Matches played before changes were recorded.
     for (const m of matches) if (!recorded.has(String(m._id))) entries.push({ kind: 'earlier', at: m.kickoff, ...details(m) });
