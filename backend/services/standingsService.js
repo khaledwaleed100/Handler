@@ -13,7 +13,7 @@ import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
 import { matchRatings, podium } from './matchRatings.js';
 import {
-    ATTENDANCE_WEEKS, ELO_START, LEVEL_OVERALL, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
+    ATTENDANCE_WEEKS, ELO_START, attendanceScore, LEVEL_OVERALL, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
     applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, weekOf
 } from './ratingService.js';
 
@@ -203,14 +203,14 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     }
 
     // Attendance as of a moment: the share of the group's matches in the 8 weeks up to then that the player
-    // played, counted from when they joined. Each match is credited with the change since the player's last one.
+    // played, counted from when they joined, scaled down while there are few matches to judge it by. Each match is credited with the change since the player's last one.
     const groupKickoffs = matches.map(m => new Date(m.kickoff));
     const attendanceAt = (p, s, at) => {
         const joined = new Date(p.createdAt || 0);
         const from = new Date(+at - ATTENDANCE_WEEKS * 7 * 24 * 3600 * 1000);
         const inWindow = (k) => k > from && k <= at && k >= joined;
         const available = groupKickoffs.filter(inWindow).length;
-        return available ? s.playedAt.filter(inWindow).length / available : 0;
+        return attendanceScore(s.playedAt.filter(inWindow).length, available);
     };
 
     // Streaks: the group's matches in a row a player played (since joining), and matches without a loss.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import {
-    ATTENDANCE_BONUS, MAX_STEP_PER_MATCH, adjustmentAt, matchEffect, replayOverall, resultsWeight
+    ATTENDANCE_BONUS, ATTENDANCE_RAMP, MAX_STEP_PER_MATCH, adjustmentAt, attendanceScore, matchEffect, replayOverall, resultsWeight
 } from '../services/ratingService.js';
 
 const all = (n) => ({ pace: n, attack: n, passing: n, defence: n, physical: n, goalkeeping: n });
@@ -35,6 +35,29 @@ describe('matchEffect: one match, itemized', () => {
         const e = matchEffect({ resultDelta: 16, matchesAfter: 6, adjustment, skillsBefore: all(60), skillsAfter: all(60) });
         expect(e.adjustment).toBeCloseTo(-1);
         expect(e.total).toBeCloseTo(e.result + e.skills + e.attendance + e.adjustment);
+    });
+});
+
+describe('attendance is scaled, so the first match cannot give the whole bonus', () => {
+    it('counts for a fraction while there are few matches to judge by', () => {
+        expect(attendanceScore(0, 0)).toBe(0);
+        // Played the only match there was: not +0.3, but a fifth of it.
+        const first = matchEffect({ matchesAfter: 1, attendanceBefore: 0, attendanceAfter: attendanceScore(1, 1) }).attendance;
+        expect(first).toBeCloseTo(ATTENDANCE_BONUS / ATTENDANCE_RAMP);
+        expect(first).toBeLessThan(1);
+    });
+
+    it('grows with every match played and reaches the full bonus at the ramp', () => {
+        const steps = [1, 2, 3, 4, 5].map(n => attendanceScore(n, n));
+        expect(steps).toEqual([...steps].sort((a, b) => a - b));
+        expect(steps[4]).toBe(1);
+        expect(attendanceScore(8, 8)).toBe(1);
+    });
+
+    it('still depends on how many of the matches were played', () => {
+        expect(attendanceScore(3, 6)).toBeCloseTo(0.5);
+        expect(attendanceScore(1, 2)).toBeCloseTo(0.5 * 0.4);
+        expect(attendanceScore(2, 2)).toBeLessThan(attendanceScore(5, 5));
     });
 });
 

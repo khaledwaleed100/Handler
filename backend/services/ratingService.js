@@ -22,7 +22,7 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 6;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
 /** How far a skill moves towards what teammates said, per match. */
@@ -39,6 +39,13 @@ export const ANSWER = { below: 53, average: 65, above: 77 };
 /** Points added for playing all of the group's matches in the last ATTENDANCE_WEEKS weeks. */
 export const ATTENDANCE_BONUS = 3;
 export const ATTENDANCE_WEEKS = 8;
+/**
+ * Attendance only counts in full once there are this many group matches to judge it by: with fewer, the
+ * share is scaled down, so one match can't hand out (or take away) the whole bonus.
+ */
+export const ATTENDANCE_RAMP = 5;
+/** 0-1: the share of the group's recent matches played, scaled by how many there were to judge by. */
+export const attendanceScore = (played, available) => (available > 0 ? (played / available) * Math.min(1, available / ATTENDANCE_RAMP) : 0);
 /**
  * Share of the rating that comes from team results, once a player has 5 matches.
  * Kept small: results are shared by the whole team, so they can't see the defender
