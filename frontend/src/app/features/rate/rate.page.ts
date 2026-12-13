@@ -9,6 +9,7 @@ import { Ui } from '../../core/ui.service';
 import { errorMessage } from '../../core/http';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { backThroughSteps } from '../../core/popup.service';
 import { HintService } from '../../shared/ui/hint-sheet.component';
 import { BarMarker, SkillBarComponent } from '../../shared/ui/skill-bar.component';
 
@@ -84,7 +85,7 @@ interface Answer {
             </div>
 
             @for (a of attrs; track a; let i = $index) {
-              <div class="mb-2">
+              <div class="attr-box">
                 <div class="flex justify-between text-sm font-bold">
                   <span>{{ ('attr.' + a) | t }}</span>
                 </div>
@@ -135,6 +136,8 @@ export class RatePage implements OnInit {
   task = signal<RatingTask | null>(null);
   state = signal<'loading' | 'rating' | 'finished' | 'error'>('loading');
   step = signal(0);
+  /** The phone's Back button goes to the previous teammate before it leaves the screen. */
+  private readonly stepsBack = backThroughSteps(this.step, s => (s > 0 ? s - 1 : null));
   answers = signal<Record<string, Answer>>({});
   busy = signal(false);
   error = signal('');
