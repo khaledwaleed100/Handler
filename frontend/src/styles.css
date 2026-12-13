@@ -810,7 +810,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 
 /* ── The app's own pick-lists ── */
 /* One skill on the rating screen: its name, hint and bar in a box of its own. */
-.attr-box { margin-bottom: .65rem; padding: .7rem .85rem .35rem; border: 1.5px solid var(--border-strong); border-radius: .9rem; background: var(--bg-sunk); }
+.attr-box { margin-bottom: .65rem; padding: .7rem .85rem .8rem; border: 1.5px solid var(--border-strong); border-radius: .9rem; background: var(--bg-sunk); }
 .choice { display: flex; align-items: center; gap: .4rem; width: 100%; min-height: 3rem; padding: 0 .85rem; text-align: start; font-weight: 700; border-radius: .75rem; background: var(--bg-sunk); border: 1px solid var(--border); }
 .choice:disabled { opacity: .5; }
 .choice-small { min-height: 2.5rem; padding: 0 .7rem; font-size: .85rem; }
@@ -1070,6 +1070,9 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 /* ── Rating bars: liquid fill, closeness colour, sparks, the best player's marker ───────────────── */
 .sbar { position: relative; padding-top: 1.35rem; }
 .sbar.has-marker { padding-top: 1.55rem; }
+/* The number is shown elsewhere: the only room needed above the bar is for the best player's photo. */
+.sbar.tight { padding-top: .25rem; }
+.sbar.tight.has-marker { padding-top: 1.55rem; }
 .sbar-track {
   position: relative; height: 1.75rem; margin-inline: .95rem; border-radius: 999px; background: var(--bg-sunk);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28); touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none;
@@ -1097,10 +1100,13 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
   transition: transform .5s var(--ease-spring), box-shadow .25s; animation: sbar-thumb-in .6s calc(var(--i, 0) * 90ms + .55s) var(--ease-spring) backwards;
 }
 .sbar.dragging .sbar-thumb { transform: translate(-50%, -50%) scale(1.22); transition-duration: .14s; box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 0 9px hsl(var(--hue, 130) 90% 55% / .3); }
-.sbar-start { position: absolute; top: -.2rem; bottom: -.2rem; left: calc(var(--s, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 2px; background: rgba(255, 255, 255, .6); }
-.sbar-mline { position: absolute; top: -.25rem; bottom: -.25rem; left: calc(var(--m, 0) * 100%); border-left: 2px dashed rgba(230, 199, 122, .85); }
-.sbar-marker { position: absolute; top: 0; left: calc(var(--m, 0) * 100% + .95rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.sbar-marker-photo { display: block; padding: 2px; border-radius: 50%; background: #e6c77a; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); animation: sbar-marker-in .55s calc(var(--i, 0) * 90ms + .7s) var(--ease-spring) backwards; }
+.sbar-start { position: absolute; top: .22rem; bottom: .22rem; left: calc(var(--s, 0) * 100%); width: 2px; margin-left: -1px; border-radius: 2px; background: rgba(255, 255, 255, .6); }
+/* The best player's line stays inside the bar, and the photo above it is centred on it (the bar is inset .95rem on each side). */
+.sbar-mline { position: absolute; top: .22rem; bottom: .22rem; left: calc(var(--m, 0) * 100%); width: 3px; margin-left: -1.5px; border-radius: 2px; background: #e6c77a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.sbar-marker { position: absolute; top: 0; left: calc(.95rem + var(--m, 0) * (100% - 1.9rem)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+/* The entrance is on the picture inside and the pop on the ring around it: swapping one animation for the other would otherwise replay the entrance (the photo vanished for a second after passing the line). */
+.sbar-marker-photo { display: block; padding: 2px; border-radius: 50%; background: #e6c77a; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.sbar-marker-photo > app-avatar { display: block; animation: sbar-marker-in .55s calc(var(--i, 0) * 90ms + .7s) var(--ease-spring) backwards; }
 .sbar.flash .sbar-marker-photo { animation: sbar-marker-pop .6s var(--ease-spring); }
 .sbar.flash .sbar-track { animation: sbar-glow .6s ease-out; }
 .sbar-spark { position: absolute; top: 50%; width: .38rem; height: .38rem; margin: -.19rem 0 0 -.19rem; border-radius: 50%; background: hsl(var(--hue, 130) 95% 72%); pointer-events: none; animation: sbar-spark .7s ease-out forwards; }
@@ -1113,7 +1119,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 @keyframes sbar-glow { 0% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28), 0 0 0 0 rgba(230, 199, 122, .8); } 100% { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .28), 0 0 0 14px rgba(230, 199, 122, 0); } }
 @keyframes sbar-spark { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--dx, 0), var(--dy, -16px)) scale(.2); } }
 @media (prefers-reduced-motion: reduce) {
-  .sbar-fill, .sbar-thumb, .sbar-marker-photo, .sbar.flash .sbar-marker-photo, .sbar.flash .sbar-track { animation: none !important; }
+  .sbar-fill, .sbar-thumb, .sbar-marker-photo > app-avatar, .sbar.flash .sbar-marker-photo, .sbar.flash .sbar-track { animation: none !important; }
   .sbar-fill::before, .sbar-wave { animation: none; }
   .sbar-thumb { transition: none; }
 }

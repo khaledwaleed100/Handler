@@ -25,8 +25,10 @@ const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-red
   imports: [Rating10Pipe, AvatarComponent],
   host: { class: 'block' },
   template: `
-    <div class="mb-0.5 text-end text-xs font-black num" dir="ltr" aria-hidden="true">{{ value() | r10 }}</div>
-    <div class="sbar" dir="ltr" [class.dragging]="dragging()" [class.flash]="flash()" [class.has-marker]="!!marker()"
+    @if (showValue()) {
+      <div class="mb-0.5 text-end text-xs font-black num" dir="ltr" aria-hidden="true">{{ value() | r10 }}</div>
+    }
+    <div class="sbar" dir="ltr" [class.tight]="!showValue()" [class.dragging]="dragging()" [class.flash]="flash()" [class.has-marker]="!!marker()"
          [style.--v]="fraction(value())" [style.--s]="start() === null ? null : fraction(start()!)"
          [style.--m]="marker() ? fraction(marker()!.value) : null" [style.--hue]="hue()" [style.--i]="index()">
       <div #track class="sbar-track" role="slider" tabindex="0"
@@ -53,6 +55,8 @@ export class SkillBarComponent {
   /** Where the bar started (a ghost tick shows it once you move away). */
   start = input<number | null>(null);
   marker = input<BarMarker | null>(null);
+  /** False when the screen shows the number itself (beside the skill's name), so the bar needs no row for it. */
+  showValue = input(true);
   label = input('');
   /** Position in the list: bars fill one after another. */
   index = input(0);

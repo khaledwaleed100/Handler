@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
+import { Rating10Pipe } from '../../core/rating.pipe';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { ATTRIBUTES, Attribute, RatingTask } from '../../core/models';
 import { Ui } from '../../core/ui.service';
@@ -27,7 +28,7 @@ interface Answer {
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, RouterLink, TPipe, AvatarComponent, IconComponent, InfoButtonComponent, SkillBarComponent],
+  imports: [NgClass, RouterLink, TPipe, Rating10Pipe, AvatarComponent, IconComponent, InfoButtonComponent, SkillBarComponent],
   template: `
     <div class="page !pb-8">
       <header class="mb-4 flex items-center gap-2">
@@ -86,11 +87,12 @@ interface Answer {
 
             @for (a of attrs; track a; let i = $index) {
               <div class="attr-box">
-                <div class="flex justify-between text-sm font-bold">
+                <div class="flex items-baseline justify-between text-sm font-bold">
                   <span>{{ ('attr.' + a) | t }}</span>
+                  <span class="num text-base font-black" dir="ltr" aria-hidden="true">{{ ans.levels[a] | r10 }}</span>
                 </div>
                 <div class="text-xs muted">{{ ('rateHint.' + a) | t }}</div>
-                <app-skill-bar [value]="ans.levels[a]" (valueChange)="setLevel(id, a, $event)" [start]="t.starts[id][a]" [marker]="markerFor(a)"
+                <app-skill-bar [value]="ans.levels[a]" (valueChange)="setLevel(id, a, $event)" [start]="t.starts[id][a]" [marker]="markerFor(a)" [showValue]="false"
                                [label]="('attr.' + a) | t" [index]="i" />
               </div>
             }
