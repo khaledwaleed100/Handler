@@ -3,12 +3,12 @@ import mongoose from 'mongoose';
 const { ObjectId, Mixed } = mongoose.Schema.Types;
 
 /**
- * Why a player's (hidden) rating moved: one entry per match, or per level the organizer set.
+ * Why a player's (hidden) rating moved: one entry per match.
  * Holds averages only, never who rated whom.
  */
 const ratingHistorySchema = new mongoose.Schema({
     player: { type: ObjectId, ref: 'Player', required: true },
-    // 'level' with a level is the organizer locking the player; with level null, releasing the lock.
+    // 'level' rows are left over from when the organizer could set a level; the next recalculation deletes them.
     kind: { type: String, enum: ['match', 'level'], required: true },
     match: { type: ObjectId, ref: 'Match', default: null },
     from: { type: Number, required: true },

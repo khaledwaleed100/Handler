@@ -248,16 +248,6 @@ export class OrganizerPage implements OnInit, OnDestroy {
     this.open.set(m._id);
   }
 
-  async setLevel(m: MemberView, level: number | null) {
-    this.busy.set(true);
-    this.ui.haptic();
-    try {
-      const updated = await this.api.setLevel(m._id, level);
-      this.data.update(d => ({ ...d, members: (d.members ?? []).map(x => (x._id === m._id ? { ...updated, usage: x.usage, favorite: x.favorite } : x)) }));
-      this.ui.toast(this.i18n.t('app.saved'));
-    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
-  }
-
   async toggleFavorite(m: MemberView) {
     const favorite = !m.favorite;
     this.ui.haptic();

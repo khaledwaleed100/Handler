@@ -45,7 +45,6 @@ export interface PublicPlayer {
   level?: number;
   /** 1-15: level and its step (organizer only). */
   tier?: number;
-  lockedLevel?: number | null;
   /** Only on yourself: your level as you see it (best this year, never drops). */
   provisional?: boolean;
   attrs?: Attributes;
@@ -72,11 +71,10 @@ export interface SelfPlayer extends PublicPlayer {
 
 /** One line of the organizer's rating report. */
 export interface ReportEntry {
-  kind: 'match' | 'level' | 'earlier';
+  kind: 'match' | 'earlier';
   at: string;
   from?: number;
   to?: number;
-  level?: number;
   place?: string;
   result?: Result;
   score?: string;

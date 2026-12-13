@@ -40,11 +40,8 @@ export const playerReport = async (player) => {
     const recorded = new Set();
     const entries = [];
     for (const h of history) {
-        if (h.kind === 'level') {
-            if (!h.level) continue; // a released lock is only bookkeeping: it changes nothing by itself
-            entries.push({ kind: 'level', at: h.at, from: h.from, to: h.to, level: h.level });
-            continue;
-        }
+        // Levels the organizer set by hand, before levels became automatic, no longer change anything.
+        if (h.kind === 'level') continue;
         const m = byMatch.get(String(h.match));
         if (!m) continue;
         recorded.add(String(h.match));
@@ -59,7 +56,7 @@ export const playerReport = async (player) => {
     return {
         player: {
             _id: id, name: player.name, position: player.position, avatarUrl: player.avatarUrl,
-            overall: player.overall, level: levelOf(player.overall), lockedLevel: player.lockedLevel ?? null,
+            overall: player.overall, level: levelOf(player.overall),
             stats: player.stats, attrs: player.attrs
         },
         entries
