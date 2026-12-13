@@ -157,7 +157,9 @@ describe('Bar votes, through the app', () => {
         expect(await PeerRating.countDocuments({ match: match._id })).toBe(0);
         const saved = await Match.findById(match._id).select('+peerSummary').lean();
         const about = saved.peerSummary.find(x => String(x.player) === id('ali'));
-        expect(about.said).toMatchObject({ pace: 25, attack: 40 });
+        // (a weighted mean, so allow for the last decimal places)
+        expect(about.said.pace).toBeCloseTo(25, 6);
+        expect(about.said.attack).toBeCloseTo(40, 6);
         expect(about.noPlayAgain).toBe(1);
         // Everyone voted, so the round closed and the ratings were recalculated: a second try is refused.
         expect((await submit('omar', [{ ratee: id('seif'), levels: bars(80), playAgain: true }, { ratee: id('ali'), levels: bars(40), playAgain: true }])).status).toBe(400);

@@ -22,7 +22,7 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
 /** How far a skill moves towards what teammates said, per match. */
@@ -168,8 +168,13 @@ export const startSkills = (selfRating = {}) => {
 
 /** A skill moves at most this far after one match (5 points = 0.5 on the 0-10 scale). */
 export const MAX_SKILL_STEP = 5;
-/** A vote this close to what the others said counts in full; further off it counts less, down to the floor. */
-export const SOFT_GAP = 10;
+/**
+ * A vote within SOFT_GAP of what the others said counts in full (20 points is 2.0 on the 0-10 scale: honest
+ * voters often differ by that much). Further off it counts less: every SOFT_SCALE points beyond the gap adds
+ * one more share to the weight's divisor, down to the floor.
+ */
+export const SOFT_GAP = 20;
+export const SOFT_SCALE = 10;
 export const SOFT_FLOOR = 0.2;
 
 const median = (values) => {
@@ -177,7 +182,7 @@ const median = (values) => {
     const mid = Math.floor(list.length / 2);
     return list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
 };
-const softness = (gap) => (gap <= SOFT_GAP ? 1 : Math.max(SOFT_FLOOR, 1 / (1 + (gap - SOFT_GAP) / SOFT_GAP)));
+const softness = (gap) => (gap <= SOFT_GAP ? 1 : Math.max(SOFT_FLOOR, 1 / (1 + (gap - SOFT_GAP) / SOFT_SCALE)));
 const mean = (values) => values.reduce((s, v) => s + v, 0) / values.length;
 
 /**
