@@ -15,6 +15,7 @@ import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 import { SavedNoteComponent } from '../../shared/ui/saved-note.component';
 import { NewsCardComponent } from '../../shared/ui/news-card.component';
+import { InstallBannerComponent } from '../../shared/ui/install-banner.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directive';
 
@@ -22,7 +23,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 @Component({
   selector: 'app-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TPipe, NewsCardComponent, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, MatchDayComponent],
+  imports: [RouterLink, TPipe, NewsCardComponent, RsvpCardComponent, IconComponent, AvatarComponent, ThemeToggleComponent, SavedNoteComponent, SkeletonComponent, PullToRefreshDirective, InfoButtonComponent, LogoComponent, MatchDayComponent, InstallBannerComponent],
   template: `
     <div class="page" [pullToRefresh]="reload">
       <header class="mb-5">
@@ -43,6 +44,7 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
       </header>
 
       <app-saved-note [at]="savedAt()" />
+      <app-install-banner />
       <app-news-card />
       @if (loading() && !home()) {
         <div class="skeleton mb-2 h-3 w-24"></div>

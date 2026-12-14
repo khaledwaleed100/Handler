@@ -8,6 +8,7 @@ export const en = {
   badgeHint: { reliable: 'On time for at least 9 of every 10 matches (after 5 or more).', scorer: 'Scores at least a goal a match on average (after 5 matches).', streak: 'Matches in a row they turned up for. It ends with a missed match.', unbeaten: 'Matches in a row without a loss. It ends with a loss.', mvp: 'Player of the Match awards.', veteran: 'Matches played.' },
   live: 'Right now',
   tacc: { profile: 'Profile' },
+  install: { title: 'Install The Handler', text: 'Get match reminders on your phone and open it in one tap.', textIos: 'Add it to your Home Screen to get match reminders (iPhone only sends them to installed apps).', button: 'Install', apk: 'Android app' },
   inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
   venue: { pick: 'Choose on the map', dragHint: 'Drag the map until the pin is on the pitch. Zoom with + and −.', mine: 'Use where I am', use: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
   form: { title: 'Match ratings' },

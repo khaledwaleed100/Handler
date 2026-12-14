@@ -34,7 +34,11 @@ const settingsView = (s) => ({
 // @route GET /api/settings  — group basics every member needs (no invite code)
 export const publicSettings = async (req, res) => {
     const s = await getSettings();
-    res.json({ groupName: s.groupName, lateGraceMinutes: s.lateGraceMinutes });
+    res.json({
+        groupName: s.groupName, lateGraceMinutes: s.lateGraceMinutes,
+        // Where the Android app can be downloaded (a GitHub release, see DEPLOY.md). Unset: no download button.
+        androidApkUrl: /^https:\/\//.test(process.env.ANDROID_APK_URL || '') ? process.env.ANDROID_APK_URL : null
+    });
 };
 
 const DAY = 24 * 3600 * 1000;

@@ -74,7 +74,7 @@ export class Api {
 
   // Home & settings
   home() { return this.get<Home>('/home'); }
-  settings() { return this.get<{ groupName: string; lateGraceMinutes: number }>('/settings'); }
+  settings() { return this.get<{ groupName: string; lateGraceMinutes: number; androidApkUrl?: string | null }>('/settings'); }
   config() { return this.get<{ googleClientId: string | null }>('/config'); }
 
   // Me

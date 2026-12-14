@@ -93,6 +93,19 @@ app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next
 app.use('/api', apiRoutes);
 app.use('/api', notFound);
 
+// Proves to Android that the app in the store/APK and this website belong together, so the Android
+// app opens the site full screen without an address bar (a "Trusted Web Activity", see android/).
+// Set ANDROID_PACKAGE and ANDROID_CERT_SHA256 (the APK's signing certificate) on the server.
+app.get('/.well-known/assetlinks.json', (req, res) => {
+    const pkg = process.env.ANDROID_PACKAGE;
+    const fingerprints = (process.env.ANDROID_CERT_SHA256 || '').split(',').map(f => f.trim().toUpperCase()).filter(f => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f));
+    if (!pkg || !fingerprints.length) return res.status(404).set('Cache-Control', 'no-store').end();
+    res.set('Cache-Control', 'public, max-age=3600').json([{
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: fingerprints }
+    }]);
+});
+
 // Serve the Angular app (unified deployment on Render).
 const frontendPath = path.join(__dirname, '../frontend/dist/frontend/browser');
 app.use(express.static(frontendPath, {

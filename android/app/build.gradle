@@ -1,0 +1,63 @@
+/*
+ * The Android app: a "Trusted Web Activity" that opens the website full screen, like an app, with no
+ * address bar. It holds no app code of its own, so every website update reaches it at once.
+ * Built by .github/workflows/android.yml. Settings come from the command line:
+ *   -PappHost=your-app.onrender.com   the website (required)
+ *   -PversionCode=12                  goes up with every build (the workflow uses its run number)
+ * Signing uses the ANDROID_KEYSTORE_* environment variables (see DEPLOY.md, "Android app").
+ */
+plugins {
+    id 'com.android.application'
+}
+
+def appHost = (project.findProperty('appHost') ?: '').toString().trim()
+if (!appHost || appHost.contains('/') || appHost.contains(':')) {
+    throw new GradleException('Pass the website host, e.g. -PappHost=your-app.onrender.com (no https://, no slash)')
+}
+def appVersionCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+
+android {
+    namespace 'app.thehandler.twa'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId (project.findProperty('packageId') ?: 'app.thehandler.twa').toString()
+        minSdk 21
+        targetSdk 34
+        versionCode appVersionCode
+        versionName "1.0.${appVersionCode}"
+
+        manifestPlaceholders = [hostName: appHost, launchUrl: "https://${appHost}/home"]
+        // Android checks this against https://<host>/.well-known/assetlinks.json (served by the backend).
+        resValue 'string', 'asset_statements',
+            '[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://' + appHost + '\\"}}]'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

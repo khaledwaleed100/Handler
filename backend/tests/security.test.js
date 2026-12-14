@@ -87,3 +87,37 @@ describe('phone notifications', () => {
         expect(await subscribed('seif@test.dev')).toBe(1);
     });
 });
+
+describe('Android app link', () => {
+    const FP = 'AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89';
+    const reset = () => { delete process.env.ANDROID_PACKAGE; delete process.env.ANDROID_CERT_SHA256; delete process.env.ANDROID_APK_URL; };
+
+    it('is not served until the server knows the app', async () => {
+        reset();
+        expect((await request(app).get('/.well-known/assetlinks.json')).status).toBe(404);
+        process.env.ANDROID_PACKAGE = 'app.thehandler.twa';
+        process.env.ANDROID_CERT_SHA256 = 'not-a-fingerprint';
+        expect((await request(app).get('/.well-known/assetlinks.json')).status).toBe(404);
+        reset();
+    });
+
+    it('names the app and its signing certificate, without sign-in', async () => {
+        process.env.ANDROID_PACKAGE = 'app.thehandler.twa';
+        process.env.ANDROID_CERT_SHA256 = FP.toLowerCase();
+        const res = await request(app).get('/.well-known/assetlinks.json');
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual([{
+            relation: ['delegate_permission/common.handle_all_urls'],
+            target: { namespace: 'android_app', package_name: 'app.thehandler.twa', sha256_cert_fingerprints: [FP] }
+        }]);
+        reset();
+    });
+
+    it('offers the download link only when it is an https address', async () => {
+        process.env.ANDROID_APK_URL = 'javascript:alert(1)';
+        expect((await request(app).get('/api/settings').set(auth('omar'))).body.androidApkUrl).toBeNull();
+        process.env.ANDROID_APK_URL = 'https://github.com/x/y/releases/download/android-latest/the-handler.apk';
+        expect((await request(app).get('/api/settings').set(auth('omar'))).body.androidApkUrl).toBe(process.env.ANDROID_APK_URL);
+        reset();
+    });
+});

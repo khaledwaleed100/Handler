@@ -100,6 +100,31 @@ Free Render services sleep after 15 minutes. The first visit after that takes 30
 
 To avoid the wait, add a free monitor at <https://uptimerobot.com> that opens `https://YOUR-APP.onrender.com/health` every 10 minutes.
 
+## Android app (optional, about 20 minutes once)
+
+The Android app is a small wrapper (a "Trusted Web Activity") that opens the website full screen with no address bar. It contains no copy of the app, so every update to the website reaches it at once, and notifications keep working. It is built by GitHub (`.github/workflows/android.yml`) and offered on the Home screen's install banner as **Android app**. No Play Store account is needed. People install the file once, and Android asks them to allow installs from their browser.
+
+1. **Make the signing key, on your computer** (Java's `keytool`; Android Studio includes it). Keep the file and passwords safe: if they are lost, phones can't update the app and everyone must reinstall.
+   ```bash
+   keytool -genkeypair -v -keystore handler.jks -alias handler -keyalg RSA -keysize 2048 -validity 10000
+   keytool -list -v -keystore handler.jks -alias handler        # shows the SHA-256 fingerprint
+   base64 -w0 handler.jks > handler.jks.b64                       # on macOS: base64 -i handler.jks -o handler.jks.b64
+   ```
+   Never commit `handler.jks` (it is ignored in `android/`).
+2. **GitHub → Settings → Secrets and variables → Actions**:
+   - Variables tab: `APP_HOST` = your site's host only, e.g. `your-app.onrender.com`.
+   - Secrets tab: `ANDROID_KEYSTORE_BASE64` (contents of `handler.jks.b64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`handler`), `ANDROID_KEY_PASSWORD`.
+3. **Actions → Android app → Run workflow.** When it is green, the release **Android app** (tag `android-latest`) has `the-handler.apk`, and the run's summary shows the SHA-256 fingerprint.
+4. **Render → Environment**, then redeploy:
+   - `ANDROID_PACKAGE` = `app.thehandler.twa`
+   - `ANDROID_CERT_SHA256` = the SHA-256 fingerprint (`AB:CD:…`, 32 pairs)
+   - `ANDROID_APK_URL` = `https://github.com/khaledwaleed100/Handler/releases/download/android-latest/the-handler.apk`
+5. Check `https://YOUR-APP.onrender.com/.well-known/assetlinks.json` shows the package and fingerprint. Without it, the app still works but shows a small address bar at the top.
+
+To publish a new build later, run the workflow again (or push a tag like `android-v2`). The download link stays the same.
+
+iPhone: Apple only allows apps through the App Store or TestFlight (a paid developer account). Until then, iPhone users install from Safari with **Share → Add to Home Screen**; the banner's Install button shows them where to tap.
+
 ## Who can do what
 
 | | Anyone on the internet | Members (joined with the invite link) | Organizer (only `ORGANIZER_EMAIL`) |
