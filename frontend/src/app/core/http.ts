@@ -19,12 +19,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const wake = inject(WakeService);
 
+  // Our own header on every call: the server only accepts the cookie-based calls (refresh, sign-out)
+  // with it, which a form or script on another website can't add.
+  const marked = req.clone({ setHeaders: { 'X-Requested-With': 'handler' } });
   const withToken = (r: HttpRequest<unknown>) => {
     const token = auth.token();
     return token && !isAuthCall(r) ? r.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : r;
   };
 
-  const send = () => next(withToken(req)).pipe(
+  const send = () => next(withToken(marked)).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status !== 401 || isAuthCall(req)) return throwError(() => err);
       return from(auth.refresh()).pipe(
@@ -34,7 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             if (!auth.isLoggedIn()) auth.toLogin();
             return throwError(() => err);
           }
-          return next(withToken(req));
+          return next(withToken(marked));
         })
       );
     })

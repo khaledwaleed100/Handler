@@ -6,6 +6,7 @@ import request from 'supertest';
 /** Sessions end with the password, ratings close on time, and nobody can take another person's notifications. */
 let mongoServer, app, inviteCode, Match, User;
 const people = {};
+const APP = { 'X-Requested-With': 'handler' };
 const auth = (key) => ({ Authorization: `Bearer ${people[key].token}` });
 const all = (n) => ({ pace: n, attack: n, passing: n, defence: n, physical: n, goalkeeping: n });
 const id = (key) => people[key].playerId;
@@ -48,7 +49,7 @@ describe('changing the password', () => {
         expect(res.status).toBe(200);
         // The access token stops working straight away, and the refresh cookie can't make a new one.
         expect((await request(app).get('/api/me').set(auth('ali'))).status).toBe(401);
-        expect((await request(app).post('/api/auth/refresh').set('Cookie', people.ali.cookie)).status).toBe(401);
+        expect((await request(app).post('/api/auth/refresh').set(APP).set('Cookie', people.ali.cookie)).status).toBe(401);
         const again = await request(app).post('/api/auth/login').send({ email: 'ali@test.dev', password: 'another123' });
         expect(again.status).toBe(200);
         expect((await request(app).get('/api/me').set({ Authorization: `Bearer ${again.body.accessToken}` })).status).toBe(200);
