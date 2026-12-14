@@ -21,6 +21,8 @@
         <!-- My card, then one icon for each thing. -->
         <app-player-card [player]="p" variant="full" [collapsible]="true" class="block rise" />
         <app-me-tiles class="mt-4" />
+        <!-- Install stays reachable here after the Home banner is closed. -->
+        <app-install-banner place="me" />
         @if (p.rising) { <p class="card card-pad mt-4 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
       }
       @case ('medals') {
@@ -173,6 +175,13 @@
           <span class="flex-1 font-semibold">{{ 'me.install' | t }}</span>
           <app-icon name="chevron" class="muted" />
         </button>
+        @if (pwa.platform === 'android' && pwa.apkUrl()) {
+          <a class="row-link w-full text-start" [href]="pwa.apkUrl()" rel="noopener">
+            <app-icon name="download" />
+            <span class="flex-1 font-semibold">{{ 'install.apk' | t }} (APK)</span>
+            <app-icon name="chevron" class="muted" />
+          </a>
+        }
       }
     </div>
       }

@@ -14,10 +14,11 @@ import { I18n, Lang, TPipe } from '../../core/i18n/i18n.service';
 import { AttendanceRecord, POSITIONS, Position, Preferences, PublicPlayer } from '../../core/models';
 import { Ui } from '../../core/ui.service';
 import { ThemeService, Theme } from '../../core/theme.service';
-import { PushService, isIos } from '../../core/services/push.service';
+import { PushService } from '../../core/services/push.service';
 import { LiveService } from '../../core/services/live.service';
 import { shrinkPhoto } from '../../core/image';
 import { InstallGuideComponent } from '../../shared/ui/install-guide.component';
+import { InstallBannerComponent } from '../../shared/ui/install-banner.component';
 import { PwaService } from '../../core/services/pwa.service';
 import { PlayerCardComponent } from '../../shared/ui/player-card.component';
 import { SheetDirective } from '../../core/popup.service';
@@ -27,7 +28,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MeTilesComponent, InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, SheetDirective, PagerComponent, InfoButtonComponent],
+  imports: [MeTilesComponent, InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, InstallBannerComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {
@@ -95,6 +96,7 @@ export class MePage implements OnInit {
       this.position.set(p.position);
     }
     this.push.refreshState();
+    this.pwa.loadApkUrl();
     const [att, prefs, squad] = await Promise.allSettled([this.api.myAttendance(), this.api.preferences(), this.api.players()]);
     if (att.status === 'fulfilled') this.attendance.set(att.value);
     if (prefs.status === 'fulfilled') this.prefs.set(prefs.value);
@@ -221,10 +223,10 @@ export class MePage implements OnInit {
 
   showInstallGuide = signal(false);
   async install() {
-    if (await this.pwa.install()) return;
+    const result = await this.pwa.installOrDownload();
     // iPhone/iPad can't open "Add to Home Screen" for us: show where to tap.
-    if (isIos()) this.showInstallGuide.set(true);
-    else this.ui.toast(this.i18n.t('me.installHint'), 'info', 7000);
+    if (result === 'guide') this.showInstallGuide.set(true);
+    else if (result === 'hint') this.ui.toast(this.i18n.t('me.installHint'), 'info', 7000);
   }
 
   // ── Account ─────────────────────────────────────────
