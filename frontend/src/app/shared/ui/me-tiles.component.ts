@@ -5,6 +5,7 @@ import { IconComponent } from './icon.component';
 
 /** The screens of your own profile: one icon each. */
 export const ME_TILES = [
+  { key: 'teamweek', icon: 'star', label: 'poll.team', colour: '#0f766e' },
   { key: 'progress', icon: 'flame', label: 'prog.title', colour: '#d9480f' },
   { key: 'medals', icon: 'trophy', label: 'me.medals', colour: '#a87708' },
   { key: 'punctuality', icon: 'clock', label: 'me.punctuality', colour: '#2563eb' },
@@ -24,7 +25,11 @@ export const ME_TILES = [
     <nav class="me-grid stagger" [attr.aria-label]="'me.title' | t">
       @for (tile of tiles; track tile.key) {
         <a class="me-tile" [routerLink]="tile.key === 'progress' ? '/me/progress' : '/me'" [queryParams]="tile.key === 'progress' ? {} : { tab: tile.key }">
-          <span class="me-icon" [style.background]="tile.colour"><app-icon [name]="tile.icon" [size]="28" /></span>
+          <span class="me-icon" [style.background]="tile.colour">
+            <app-icon [name]="tile.icon" [size]="28" />
+            <!-- Team of the Week changes during the week: a small pulsing dot says it's live. -->
+            @if (tile.key === 'teamweek') { <span class="live-dot me-live" aria-hidden="true"></span> }
+          </span>
           <span class="me-label">{{ tile.label | t }}</span>
         </a>
       }

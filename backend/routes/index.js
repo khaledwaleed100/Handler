@@ -8,6 +8,7 @@ import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as news from '../controllers/announcementController.js';
 import * as benchmarks from '../controllers/benchmarkController.js';
+import * as team from '../controllers/teamController.js';
 import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
@@ -51,6 +52,7 @@ router.get('/events', subscribe);
 
 router.get('/home', org.home);
 router.get('/leaders', org.getLeaders);
+router.get('/team-of-week', team.getTeamOfWeek);
 router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
