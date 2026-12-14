@@ -1,3 +1,4 @@
+import type { Figure } from './avatar/figure-options';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -101,6 +102,8 @@ export class Api {
   giveKudos(id: string, kudos: { to: string; sticker: string }[]) { return this.put<MatchWithPlayers>(`/matches/${id}/kudos`, { kudos }); }
   setPaid(id: string, playerId: string, paid: boolean) { return this.put<MatchWithPlayers>(`/matches/${id}/paid`, { playerId, paid }); }
   venues() { return firstValueFrom(this.http.get<Venue[]>(`${this.base}/organizer/venues`)); }
+  /** Save your 3D avatar (null removes it) and/or choose whether your card shows it instead of your photo. */
+  setFigure(body: { figure?: Figure | null; show?: boolean }) { return this.put<Me>('/me/figure', body); }
   setRatingVisibility(show: boolean) { return this.put<Me>('/me/ratings-visibility', { show }); }
 
   // What's new

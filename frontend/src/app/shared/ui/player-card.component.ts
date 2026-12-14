@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { HintService } from './hint-sheet.component';
 import { AvatarComponent } from './avatar.component';
+import { FigurePictureComponent } from './figure-picture.component';
 import { IconComponent } from './icon.component';
 
 /**
@@ -20,7 +21,7 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-player-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RatingBoxComponent, Rating10Pipe, NgClass, TPipe, AvatarComponent, IconComponent, TiltDirective, BadgesComponent],
+  imports: [RatingBoxComponent, Rating10Pipe, NgClass, TPipe, AvatarComponent, IconComponent, TiltDirective, BadgesComponent, FigurePictureComponent],
   template: `
     @if (variant() === 'row') {
       <div class="flex items-center gap-3 py-2.5">
@@ -55,7 +56,17 @@ import { IconComponent } from './icon.component';
       <article class="fcard" appTilt>
         <header class="fcard-head">
           <div class="fcard-top">
-            <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
+            @if (player().figure; as fig) {
+              <!-- Their 3D avatar; the photo stays as a small badge (tap it to see it big). -->
+              <div class="fcard-figure">
+                <app-figure-picture class="fcard-face" [figure]="fig" [px]="160" [alt]="player().name">
+                  <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="5" />
+                </app-figure-picture>
+                <app-avatar class="fcard-badge" [url]="player().avatarUrl" [name]="player().name" [size]="2" [zoom]="true" />
+              </div>
+            } @else {
+              <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
+            }
             <div class="fcard-pennant" [attr.data-pos]="player().position">
               <app-rating [value]="player().overall" size="lg" [remember]="own() ? player()._id : null" />
             </div>

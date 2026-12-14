@@ -715,6 +715,22 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .fcard-head::after { content: ''; position: absolute; z-index: -1; inset-inline: 0; bottom: .5rem; height: 2px; background: rgba(255,255,255,.12); }
 .fcard-top { display: flex; align-items: center; min-height: 5.25rem; padding-inline-end: 6.5rem; }
 .fcard-face { border-radius: 999px; box-shadow: 0 0 0 3px #f2ecdc, 0 8px 20px rgba(0,0,0,.35); }
+/* The 3D avatar in the card header: the same round frame as a photo, the photo as a small badge. */
+.fcard-figure { position: relative; width: 5rem; height: 5rem; flex: none; }
+.fcard-figure .fcard-face { display: block; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #2a5d46, #13201c); }
+.fcard-figure .figure-img { width: 100%; height: 100%; object-fit: cover; }
+.fcard-badge { position: absolute; inset-inline-end: -.35rem; bottom: -.1rem; border-radius: 999px; box-shadow: 0 0 0 2px #f2ecdc, 0 3px 8px rgba(0,0,0,.35); }
+/* The avatar editor: a live 3D stage, colour dots and option chips. */
+.avatar-stage { position: relative; height: min(52dvh, 22rem); overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #1f6a4b, #13201c 60%); }
+.figure-live-box { position: relative; display: block; width: 100%; height: 100%; }
+.figure-live { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .25s; }
+.figure-live.ready { opacity: 1; }
+.figure-live:active { cursor: grabbing; }
+.figure-live-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.avatar-drag { position: absolute; bottom: .5rem; inset-inline: 0; text-align: center; font-size: .7rem; font-weight: 700; color: rgba(242,236,220,.6); pointer-events: none; }
+.swatch { width: 2.25rem; height: 2.25rem; border-radius: 999px; border: 2px solid var(--border); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); transition: transform .12s var(--ease-spring); }
+.swatch.on { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); transform: scale(1.08); }
+.avatar-chip { min-height: 2.25rem; }
 /* The rating hangs on a cream pennant, its top band in the position's colour. */
 .fcard-pennant {
   position: absolute; top: 0; inset-inline-end: 1.15rem; display: flex; align-items: center; justify-content: center; width: 5.6rem; height: 6.7rem; padding-bottom: .6rem;
