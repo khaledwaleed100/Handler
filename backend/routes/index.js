@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import cookieParser from 'cookie-parser';
+import { sameSiteOnly } from '../middlewares/sameSiteOnly.js';
 import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
 import { authLimiter, strictLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
@@ -39,8 +41,10 @@ router.post('/auth/login', authLimiter, auth.login);
 router.post('/auth/google', authLimiter, auth.googleSignIn);
 router.post('/auth/google/complete', authLimiter, auth.googleComplete);
 router.get('/config', auth.publicConfig);
-router.post('/auth/refresh', auth.refresh);
-router.post('/auth/logout', auth.logout);
+// The only two calls that run on the sign-in cookie: cookies are read here and nowhere else, and each
+// call is checked to come from our own site (see middlewares/sameSiteOnly.js).
+router.post('/auth/refresh', cookieParser(), sameSiteOnly, auth.refresh);
+router.post('/auth/logout', cookieParser(), sameSiteOnly, auth.logout);
 router.post('/auth/forgot', strictLimiter, auth.forgotPassword);
 router.post('/auth/reset', strictLimiter, auth.resetPassword);
 
