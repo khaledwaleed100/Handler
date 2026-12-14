@@ -1,3 +1,4 @@
+import type { Figure } from './avatar/figure-options';
 /** Shapes of the data the API returns. Kept in one file so screens stay consistent. */
 
 export type Position = 'GK' | 'DEF' | 'MID' | 'FWD';
@@ -35,6 +36,10 @@ export interface PublicPlayer {
   realName?: string;
   position: Position;
   avatarUrl: string | null;
+  /** Their 3D avatar, when they made one and show it. */
+  figure?: Figure | null;
+  /** They chose to keep their photo on cards: show it, never a made-up avatar. */
+  photoOnly?: boolean;
   stats: PlayerStats;
   form: Result[];
   badges: Badge[];
@@ -59,6 +64,9 @@ export interface Reliability {
 
 /** What a player sees about themselves. */
 export interface SelfPlayer extends PublicPlayer {
+  /** Your own avatar even while it is switched off, so you can edit it. */
+  myFigure?: Figure | null;
+  showFigure?: boolean;
   /** Every medal with progress, for your own crest page. */
   medals?: EarnedBadge[];
   /** Their rating went up after their latest match (there is no "down"). */

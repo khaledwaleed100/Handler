@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { figureSchema } from './figure.js';
 
 /**
  * The football side of a member: position, ratings, stats.
@@ -29,6 +30,10 @@ const playerSchema = new mongoose.Schema({
     position: { type: String, enum: POSITIONS, required: true },
     avatarUrl: { type: String, default: null },
     avatarPublicId: { type: String, default: null },
+    // The 3D avatar's choices (see figure.js), or null when the player hasn't made one.
+    figure: { type: figureSchema, default: null },
+    // The player's own choice: show the avatar on their card, or keep the photo there.
+    showFigure: { type: Boolean, default: true },
 
     selfRating: { type: attributesSchema, default: () => ({}) },
 

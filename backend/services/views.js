@@ -12,6 +12,7 @@
  * Never sent to anyone: who rated whom, MVP votes, "play again" answers,
  * "play with / prefer not" choices.
  */
+import { cleanFigure } from '../models/figure.js';
 import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { MIN_RATERS, eloToSkill, levelOf, tierOf } from './ratingService.js';
@@ -67,6 +68,10 @@ export const publicPlayer = (doc, { viewer = null } = {}) => {
         name: p.name,
         position: p.position,
         avatarUrl: p.avatarUrl,
+        // The 3D avatar, only when the player chose to show it (otherwise the card keeps the photo).
+        figure: p.figure && p.showFigure !== false ? cleanFigure(p.figure) : null,
+        // They chose to keep their photo on cards: screens must not draw a made-up avatar for them.
+        photoOnly: p.showFigure === false,
         stats: statsOf(p.stats),
         form: p.form || [],
         badges: badgesFor(p),
@@ -85,6 +90,9 @@ export const selfPlayer = (doc, { organizer = false } = {}) => {
     return {
         ...publicPlayer(p, { viewer: { isOrganizer: organizer, player: p } }),
         rising: !!p.rising,
+        // Your own avatar, even while it's switched off, so you can edit it and switch it back on.
+        myFigure: cleanFigure(p.figure),
+        showFigure: p.showFigure !== false,
         medals: medalProgress(p),
         reliability: p.reliability,
         ...(organizer ? {

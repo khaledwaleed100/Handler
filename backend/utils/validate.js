@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { httpError } from './httpError.js';
 import { ATTRIBUTES, POSITIONS } from '../models/Player.js';
+import { FIGURE_FIELDS, FIGURE_OPTIONS, FIGURE_VERSION } from '../models/figure.js';
 
 /**
  * Small, explicit validators. Every controller copies only the fields it
@@ -101,4 +102,18 @@ export const idList = (v, { max, field = 'list' }) => {
     if (v.length > max) throw httpError(400, `${field} can have at most ${max} entries`);
     const ids = v.map(x => requireId(x, field));
     return [...new Set(ids)];
+};
+
+/** A 3D avatar's choices: every field present and one of the allowed values; null removes it. */
+export const figure = (f) => {
+    if (f === null) return null;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) throw httpError(400, 'Invalid avatar');
+    const extra = Object.keys(f).filter(k => k !== 'v' && !FIGURE_FIELDS.includes(k));
+    if (extra.length) throw httpError(400, 'Invalid avatar');
+    const out = { v: FIGURE_VERSION };
+    for (const k of FIGURE_FIELDS) {
+        if (!FIGURE_OPTIONS[k].includes(f[k])) throw httpError(400, `Invalid avatar ${k}`);
+        out[k] = f[k];
+    }
+    return out;
 };

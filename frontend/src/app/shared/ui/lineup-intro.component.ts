@@ -6,6 +6,10 @@ import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
 import { MedalCrestComponent } from './medal-crest.component';
 import { PitchComponent } from './pitch.component';
+import { FigurePictureComponent } from './figure-picture.component';
+import { figureFromId } from '../../core/avatar/generated-figure';
+import { Figure, Kit } from '../../core/avatar/figure-options';
+import { sideKit } from '../../core/avatar/kit';
 import { RatingBoxComponent } from './rating-box.component';
 
 type Side = 'a' | 'b';
@@ -25,7 +29,7 @@ const ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 @Component({
   selector: 'app-lineup-intro',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent, MedalCrestComponent, RatingBoxComponent, PitchComponent],
+  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent, MedalCrestComponent, RatingBoxComponent, PitchComponent, FigurePictureComponent],
   template: `
     <div class="lineup" [class.side-b]="side() === 'b'" [class.versus]="step().kind === 'versus'" role="dialog" aria-modal="true"
          [attr.aria-label]="'lineup.title' | t" appSheet (dismiss)="done.emit()" (click)="next()">
@@ -45,7 +49,19 @@ const ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
             @let p = players()[$any(s).id];
             <div class="lineup-stage">
               <p class="lineup-count num" dir="ltr">{{ $any(s).n }}<small>/{{ $any(s).of }}</small></p>
-              <div class="lineup-face"><app-avatar [url]="p?.avatarUrl" [name]="p?.name || '?'" [size]="10" /></div>
+              <div class="lineup-face">
+                @if (figureFor($any(s).id, p); as fig) {
+                  <!-- Full length, in the team's kit. The photo shows until it is drawn, and stays as a small badge. -->
+                  <div class="lineup-figure">
+                    <app-figure-picture [figure]="fig" [kit]="kitFor($any(s).side)" mode="full" [px]="300" [alt]="p?.name || ''">
+                      <app-avatar class="lineup-photo" [url]="p?.avatarUrl" [name]="p?.name || '?'" [size]="10" />
+                    </app-figure-picture>
+                    <app-avatar class="lineup-badge" [url]="p?.avatarUrl" [name]="p?.name || '?'" [size]="2.6" />
+                  </div>
+                } @else {
+                  <app-avatar class="lineup-photo" [url]="p?.avatarUrl" [name]="p?.name || '?'" [size]="10" />
+                }
+              </div>
               <h2 class="lineup-name display">{{ p?.name }}</h2>
               <p class="lineup-role">{{ ('pos.' + (p?.position || 'MID')) | t }}@if (teams()) { · {{ name($any(s).side) }} }</p>
               <div class="lineup-extras">
@@ -121,6 +137,17 @@ export class LineupIntroComponent implements OnInit {
     const rank = (id: string) => ORDER.indexOf(this.players()[id]?.position ?? 'MID');
     return [...(side === 'a' ? this.teamA() : this.teamB())].sort((x, y) => rank(x) - rank(y));
   }
+  private made = new Map<string, Figure>();
+  /** The avatar to draw for a player: their own, or one made from their id; none if they keep their photo. */
+  figureFor = (id: string, p?: PublicPlayer): Figure | null => {
+    if (p?.photoOnly) return null;
+    if (p?.figure) return p.figure;
+    let made = this.made.get(id);
+    if (!made) { made = figureFromId(id); this.made.set(id, made); }
+    return made;
+  };
+  /** The kit for a side of the walk-out (with no second team, everyone wears the group's colours). */
+  kitFor = (side: Side): Kit => (this.teams() ? sideKit(side === 'a' ? 'A' : 'B') : sideKit('bench'));
   name = (side: Side) => this.i18n.t(!this.teams() ? 'lineup.everyone' : side === 'a' ? 'match.teamA' : 'match.teamB');
   firstName = (id: string) => (this.players()[id]?.name ?? '?').split(' ')[0];
 
