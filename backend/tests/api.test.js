@@ -288,7 +288,8 @@ describe('Match week', () => {
     it('refuses notification kinds that are not ours, including names every object has', async () => {
         for (const kind of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', '', null, 7, ['soon'], { kind: 'soon' }]) {
             const res = await request(app).post(`/api/matches/${matchId}/notify`).set(auth('boss')).send({ kind });
-            expect(res.status).withContext(JSON.stringify(kind)).toBe(400);
+            // Compared as one object so a failure names the kind that got through.
+            expect({ kind, status: res.status }).toEqual({ kind, status: 400 });
         }
     });
 
