@@ -18,6 +18,7 @@ import { PushService, isIos } from '../../core/services/push.service';
 import { LiveService } from '../../core/services/live.service';
 import { shrinkPhoto } from '../../core/image';
 import { InstallGuideComponent } from '../../shared/ui/install-guide.component';
+import { AvatarEditorComponent } from './avatar-editor.component';
 import { TeamWeekComponent } from './team-week.component';
 import { PwaService } from '../../core/services/pwa.service';
 import { PlayerCardComponent } from '../../shared/ui/player-card.component';
@@ -28,7 +29,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
 @Component({
   selector: 'app-me',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MeTilesComponent, InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, TeamWeekComponent, SheetDirective, PagerComponent, InfoButtonComponent],
+  imports: [MeTilesComponent, InboxBellComponent, NgClass, FormsModule, RouterLink, TPipe, PlayerCardComponent, BadgesComponent, AvatarComponent, IconComponent, InstallGuideComponent, AvatarEditorComponent, TeamWeekComponent, SheetDirective, PagerComponent, InfoButtonComponent],
   templateUrl: './me.page.html'
 })
 export class MePage implements OnInit {

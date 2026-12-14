@@ -11,6 +11,7 @@ export const ME_TILES = [
   { key: 'punctuality', icon: 'clock', label: 'me.punctuality', colour: '#2563eb' },
   { key: 'prefs', icon: 'users', label: 'me.prefsTitle', colour: '#7c3aed' },
   { key: 'profile', icon: 'user', label: 'me.profile', colour: '#157f4c' },
+  { key: 'avatar', icon: 'shirt', label: 'avatar.tile', colour: '#be185d' },
   { key: 'settings', icon: 'settings', label: 'me.settings', colour: '#475569' },
   { key: 'account', icon: 'lock', label: 'me.account', colour: '#b4233a' }
 ];

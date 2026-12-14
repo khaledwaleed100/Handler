@@ -8,6 +8,20 @@ export const en = {
   badgeHint: { reliable: 'On time for at least 9 of every 10 matches (after 5 or more).', scorer: 'Scores at least a goal a match on average (after 5 matches).', streak: 'Matches in a row they turned up for. It ends with a missed match.', unbeaten: 'Matches in a row without a loss. It ends with a loss.', mvp: 'Player of the Match awards.', veteran: 'Matches played.' },
   live: 'Right now',
   tacc: { profile: 'Profile' },
+  avatar: {
+    tile: 'My avatar', title: 'Your 3D avatar', drag: 'Drag to turn', skin: 'Skin', hair: 'Hair', hairColour: 'Hair colour', beard: 'Beard', brows: 'Eyebrows', boots: 'Boots', pose: 'Pose',
+    random: 'Surprise me', showAs: 'Show me as', asAvatar: 'Avatar', asPhoto: 'Photo', showHint: 'This is what your card shows. Your photo stays in your profile and in the corner of your card.', saveFirst: 'Save your avatar first, then you can show it on your card.',
+    remove: 'Remove avatar', removeTitle: 'Remove your avatar?', removeBody: 'Your card goes back to your photo. Line-ups still show a made-up avatar for you.',
+    opt: {
+      skin: { s1: 'Fair', s2: 'Light', s3: 'Medium', s4: 'Tan', s5: 'Brown', s6: 'Dark' },
+      hair: { none: 'Bald', buzz: 'Buzz cut', crew: 'Crew cut', fade: 'Fade', quiff: 'Quiff', sidepart: 'Side part', slick: 'Slicked back', curly: 'Curly', afro: 'Afro', mohawk: 'Mohawk' },
+      hairColour: { black: 'Black', darkbrown: 'Dark brown', brown: 'Brown', blonde: 'Blonde', ginger: 'Ginger', grey: 'Grey' },
+      beard: { none: 'Clean', stubble: 'Stubble', short: 'Short', full: 'Full', goatee: 'Goatee' },
+      brows: { thin: 'Thin', normal: 'Normal', thick: 'Thick' },
+      boots: { black: 'Black', white: 'White', red: 'Red', blue: 'Blue', gold: 'Gold', neon: 'Neon' },
+      pose: { stand: 'Standing', arms: 'Arms crossed', ball: 'On the ball', thumbs: 'Thumbs up', celebrate: 'Celebrating', hips: 'Hands on hips', point: 'Pointing', keeper: 'Keeper' }
+    }
+  },
   inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
   venue: { pick: 'Choose on the map', dragHint: 'Drag the map until the pin is on the pitch. Zoom with + and −.', mine: 'Use where I am', use: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
   form: { title: 'Match ratings' },
