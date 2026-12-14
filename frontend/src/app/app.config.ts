@@ -1,6 +1,6 @@
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withRouterConfig, withViewTransitions } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { ActivatedRouteSnapshot } from '@angular/router';
 import { routes } from './app.routes';
@@ -40,7 +40,8 @@ export const appConfig: ApplicationConfig = {
       }),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })
     ),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    // Angular 22 sends requests with fetch by default; the XHR engine keeps today's behaviour (cookies, upload progress).
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
     // Restore the session from the refresh cookie before the first screen renders.
     provideAppInitializer(() => {
       inject(ThemeService);
