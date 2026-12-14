@@ -133,7 +133,7 @@ export const notifyGroup = async (req, res) => {
     const match = await loadMatch(req.params.id);
     requireUpcoming(match);
     const kind = req.body?.kind;
-    if (!NOTIFY_KINDS[kind]) throw httpError(400, 'Invalid notification');
+    if (typeof kind !== 'string' || !Object.hasOwn(NOTIFY_KINDS, kind)) throw httpError(400, 'Invalid notification');
     const note = v.str(req.body?.note, { max: 200, field: 'Message', required: kind === 'message' });
     if (kind !== 'message' && hasKickedOff(match)) throw httpError(400, 'The match has already kicked off');
 

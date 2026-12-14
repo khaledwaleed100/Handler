@@ -285,6 +285,14 @@ describe('Match week', () => {
         expect((await request(app).post(`/api/matches/${matchId}/notify`).set(auth('boss')).send({ kind: 'message' })).status).toBe(400);
     });
 
+    it('refuses notification kinds that are not ours, including names every object has', async () => {
+        for (const kind of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', '', null, 7, ['soon'], { kind: 'soon' }]) {
+            const res = await request(app).post(`/api/matches/${matchId}/notify`).set(auth('boss')).send({ kind });
+            // Compared as one object so a failure names the kind that got through.
+            expect({ kind, status: res.status }).toEqual({ kind, status: 400 });
+        }
+    });
+
     it('refuses teams with players who are not confirmed', async () => {
         const res = await request(app).put(`/api/matches/${matchId}/teams`).set(auth('boss'))
             .send({ teamA: [people.p8.playerId], teamB: [people.p0.playerId] });

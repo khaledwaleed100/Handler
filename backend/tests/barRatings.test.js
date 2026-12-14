@@ -125,6 +125,11 @@ describe('Bar votes, through the app', () => {
 
     it('lets only the organizer set the best player of a skill, within 25 to 95', async () => {
         expect((await request(app).put('/api/organizer/benchmarks').set(auth('omar')).send({ pace: { player: id('ali'), value: 90 } })).status).toBe(403);
+        // A query object in place of a player id is refused, never run against the database.
+        for (const player of [{ $ne: null }, { $gt: '' }, ['x'], 7, null]) {
+            const res = await request(app).put('/api/organizer/benchmarks').set(auth('boss')).send({ pace: { player, value: 90 } });
+            expect({ player, status: res.status }).toEqual({ player, status: 400 });
+        }
         expect((await request(app).put('/api/organizer/benchmarks').set(auth('boss')).send({ pace: { player: id('ali'), value: 99 } })).status).toBe(400);
         expect((await request(app).put('/api/organizer/benchmarks').set(auth('boss')).send({ pace: { player: id('ali'), value: 10 } })).status).toBe(400);
         expect((await request(app).put('/api/organizer/benchmarks').set(auth('boss')).send({})).status).toBe(400);
