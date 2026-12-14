@@ -24,6 +24,9 @@ import { loadingScreen } from './core/loading-screen';
  * App shell: the screen plus one navigation bar, which sits at the bottom on
  * phones (thumb reach) and at the top on wide screens.
  */
+/** Screens that fill the whole page and have no bottom bar: sign-in, join, forgot password, and rating a match. */
+export const hidesNav = (url: string) => /^\/(?:login|join|forgot)(?:[/?#]|$)/.test(url) || /^\/matches\/[^/?#]+\/rate(?:[?#]|$)/.test(url);
+
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,7 +66,7 @@ export class AppComponent {
 
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
-  showNav = computed(() => this.auth.isLoggedIn() && !/^\/(login|join|forgot)|\/rate$/.test(this.url()));
+  showNav = computed(() => this.auth.isLoggedIn() && !hidesNav(this.url()));
 
   outlet = signal(true);
   /** Opens the current screen again (not the whole app), unless someone is typing in it. */
