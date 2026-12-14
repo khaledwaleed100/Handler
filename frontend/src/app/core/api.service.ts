@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TrashItem } from './models';
+  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TeamOfWeek, TrashItem } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
 const NO_SCREEN_CHANGE = /^\/(me\/(push|feedback|preferences)|announcements\/)/;
@@ -123,6 +123,7 @@ export class Api {
   // Squad
   leaders(period: AwardPeriod) { return this.get<Leaders>('/leaders', { period }); }
   players() { return this.get<PublicPlayer[]>('/players'); }
+  teamOfWeek(week?: string) { return this.get<TeamOfWeek>('/team-of-week', week ? { week } : undefined); }
   player(id: string) { return this.get<PlayerProfile>(`/players/${id}`); }
 
   // Matches

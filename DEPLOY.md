@@ -155,3 +155,16 @@ If the invite link leaks, open **Organizer → Invite link → Reset link**. The
 - [ ] 2-Step Verification is on for your Google account, Atlas, Render, Cloudinary and GitHub.
 - [ ] No `.env` file is committed. Check with `git ls-files | grep .env` (it should only list `.env.example`).
 - [ ] `ORGANIZER_SETUP_CODE` is left empty if you use Google, or is random if you don't.
+
+## Security switches on GitHub (once, about 10 minutes)
+
+The repository is public, so GitHub's free protections are worth turning on. Code can't do these for you:
+
+1. **Settings → Code security** (or "Advanced Security"):
+   - **Secret scanning**: on. **Push protection**: on, so a commit that contains a key is refused before it is public.
+   - **Dependabot alerts** and **Dependabot security updates**: on. (`.github/dependabot.yml` adds weekly update pull requests.)
+   - **Private vulnerability reporting**: on.
+   - **Code scanning**: the `CodeQL` workflow in this repository runs it; results are under **Security → Code scanning**.
+2. **Settings → Branches → Add rule** for `main`: require a pull request and the "Backend tests" and "Frontend tests" checks to pass before merging.
+3. **Atlas**: the app's database user should have `readWrite` on `the-handler` only (not "any database"), and backups use their own read-only user (the "Backups" section). Turn on Atlas **alerts** for failed logins and new connections.
+4. If a key, password or token was ever typed into a file in this repository, even if deleted later, treat it as public: **change it** (Render environment, Atlas password, Cloudinary, Brevo, VAPID keys must not change).
