@@ -16,6 +16,7 @@ import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AnnounceAdminComponent } from './announce.component';
 import { TopPlayersComponent } from './top-players.component';
+import { TrashComponent } from './trash.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { LiveService } from '../../core/services/live.service';
 
@@ -27,7 +28,7 @@ const lastSeenReplies = () => {
 @Component({
   selector: 'app-organizer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [InboxBellComponent, Rating10Pipe, NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent],
+  imports: [InboxBellComponent, Rating10Pipe, NgClass, FormsModule, RouterLink, TPipe, AvatarComponent, IconComponent, SkeletonComponent, PagerComponent, InfoButtonComponent, AnnounceAdminComponent, TopPlayersComponent, TrashComponent],
   templateUrl: './organizer.page.html'
 })
 export class OrganizerPage implements OnInit, OnDestroy {
