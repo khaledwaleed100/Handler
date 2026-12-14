@@ -19,7 +19,7 @@
     "@angular/platform-browser": "^21.2.11",
     "@angular/platform-browser-dynamic": "^21.2.11",
     "@angular/router": "^21.2.11",
-    "@angular/service-worker": "^21.2.11",
+    "@angular/service-worker": "^22.3.3",
     "html-to-image": "^1.11.13",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1",
