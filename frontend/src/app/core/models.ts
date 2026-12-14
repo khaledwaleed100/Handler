@@ -241,6 +241,16 @@ export interface Announcement extends AnnouncementContent {
   seen: boolean;
 }
 /** The organizer's view: how many people have seen it. */
+/** A deleted match waiting in the recycle bin (kept two days). */
+export interface TrashItem {
+  _id: string;
+  kind: 'match';
+  label: string;
+  at: string | null;
+  status: string;
+  deletedAt: string;
+}
+
 export interface OrganizerAnnouncement extends AnnouncementContent {
   _id: string;
   pushed: boolean;

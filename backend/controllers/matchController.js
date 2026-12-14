@@ -2,7 +2,6 @@ import Venue from '../models/Venue.js';
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import PeerRating from '../models/PeerRating.js';
-import RatingHistory from '../models/RatingHistory.js';
 import Preference from '../models/Preference.js';
 import { getSettings } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
@@ -20,6 +19,7 @@ import { ATTRIBUTES } from '../models/Player.js';
 import { BAR_MAX, BAR_MIN } from '../services/ratingService.js';
 import { barOf, benchmarksView } from '../services/benchmarkService.js';
 import { recomputeStandings } from '../services/standingsService.js';
+import { listTrash, restoreMatch, trashMatch } from '../services/trashService.js';
 
 const viewer = (req) => ({ player: req.player, isOrganizer: isOrganizer(req) });
 
@@ -228,14 +228,21 @@ export const updateMatch = async (req, res) => {
 };
 
 // @route DELETE /api/matches/:id  (organizer)
+// The match goes to the recycle bin for two days (see services/trashService.js), so it can be put back.
 export const deleteMatch = async (req, res) => {
     const match = await loadMatch(req.params.id);
-    await PeerRating.deleteMany({ match: match._id });
-    await RatingHistory.deleteMany({ match: match._id });
-    const wasCompleted = match.status === 'completed';
-    await match.deleteOne();
+    const wasCompleted = await trashMatch(match._id, req.user?._id);
     if (wasCompleted) await recomputeStandings();
     res.json({ ok: true });
+};
+
+// @route GET /api/organizer/trash  (organizer)
+export const getTrash = async (req, res) => res.json(await listTrash());
+
+// @route POST /api/organizer/trash/:id/restore  (organizer)
+export const restoreFromTrash = async (req, res) => {
+    v.requireId(req.params.id, 'item');
+    res.json(await restoreMatch(req.params.id));
 };
 
 const RSVP_STATES = ['in', 'out'];

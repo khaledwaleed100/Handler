@@ -94,6 +94,8 @@ router.put('/matches/:id/paid', organizerOnly, extras.setPaid);
 router.get('/organizer/venues', organizerOnly, extras.listVenues);
 router.delete('/organizer/venues/:id', organizerOnly, extras.removeVenue);
 router.delete('/matches/:id', organizerOnly, matches.deleteMatch);
+router.get('/organizer/trash', organizerOnly, matches.getTrash);
+router.post('/organizer/trash/:id/restore', organizerOnly, matches.restoreFromTrash);
 router.post('/matches/:id/roster', organizerOnly, matches.setRosterStatus);
 router.post('/matches/:id/teams/suggest', organizerOnly, matches.suggestTeams);
 router.put('/matches/:id/teams', organizerOnly, matches.saveTeams);
