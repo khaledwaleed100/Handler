@@ -63,6 +63,7 @@ router.put('/me/ratings-visibility', me.setRatingVisibility);
 router.put('/me/password', passwordLimiter, me.changePassword);
 router.put('/me/aliases/:playerId', me.setAlias);
 router.post('/me/avatar', me.avatarUpload.single('avatar'), me.uploadAvatar);
+router.put('/me/figure', me.setFigure);
 router.get('/me/preferences', me.getPreferences);
 router.put('/me/preferences', me.setPreferences);
 router.get('/me/attendance', me.getMyAttendance);

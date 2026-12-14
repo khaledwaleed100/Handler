@@ -82,6 +82,19 @@ export const updateMe = async (req, res) => {
     res.json(await meView(user, await Player.findById(player._id)));
 };
 
+// @route PUT /api/me/figure  { figure?: {...choices} | null, show?: boolean }
+// The 3D avatar: save its choices (null removes it), and whether it replaces the photo on the card.
+export const setFigure = async (req, res) => {
+    const player = requirePlayer(req);
+    const b = req.body || {};
+    if (b.figure === undefined && b.show === undefined) throw httpError(400, 'Nothing to change');
+    const $set = {};
+    if (b.figure !== undefined) $set.figure = v.figure(b.figure);
+    if (b.show !== undefined) $set.showFigure = v.bool(b.show, 'Show avatar');
+    await Player.updateOne({ _id: player._id }, { $set });
+    res.json(await meView(req.user, await Player.findById(player._id)));
+};
+
 // @route PUT /api/me/ratings-visibility  { show: boolean }
 export const setRatingVisibility = async (req, res) => {
     const player = requirePlayer(req);
