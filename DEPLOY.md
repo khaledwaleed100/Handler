@@ -100,6 +100,39 @@ Free Render services sleep after 15 minutes. The first visit after that takes 30
 
 To avoid the wait, add a free monitor at <https://uptimerobot.com> that opens `https://YOUR-APP.onrender.com/health` every 10 minutes.
 
+## 9. Backups (MongoDB Atlas free plan has none)
+
+Two safety nets, both free.
+
+**A. Recycle bin (nothing to set up).** A deleted match stays for 2 days in **Organizer → Group → Recently deleted**. Tap **Restore** and it comes back with its teams, result, goals and attendance; ratings are recalculated. After 2 days the database removes it by itself. Votes of a match whose rating round had already closed are erased by design and can't come back.
+
+**B. Nightly copy of the whole database (once).** `.github/workflows/backup.yml` copies every collection twice a day, encrypts it, and keeps it as a GitHub "artifact" that GitHub deletes after 2 days. The repository is public, so the file is encrypted: without your passphrase it is just noise.
+
+1. In Atlas → **Database Access**, add a second user with the built-in role **Only read any database** (or `read` on `the-handler`). Use a long generated password. Never reuse the app's user for backups.
+2. Build its connection string like `MONGO_URI` (database name `the-handler` before the `?`).
+3. On GitHub → repository **Settings → Secrets and variables → Actions → New repository secret**, add:
+   - `BACKUP_MONGO_URI`: that connection string.
+   - `BACKUP_PASSPHRASE`: 20+ random characters. **Also save it in your password manager.** If it is lost, every backup is unreadable.
+4. **Actions → Nightly backup → Run workflow** once to test. When it is green, an artifact called `database-backup` appears on the run page (kept 2 days).
+5. GitHub switches scheduled workflows off after 60 days without any activity in the repository. If you see the "disabled" notice, press **Enable**. A failed run emails you.
+
+**Restoring from a backup** (on your computer, from `backend/`):
+
+```bash
+# 1. Download the artifact from the run page, unzip it, then decrypt it:
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in handler-DATE.ejson.gz.enc -out backup.ejson.gz
+# (it asks for BACKUP_PASSPHRASE)
+
+# 2. See what is inside, then list the matches:
+node scripts/restoreFromBackup.js backup.ejson.gz
+node scripts/restoreFromBackup.js backup.ejson.gz --collection matches
+
+# 3. Put one back (shows what it would do; add --apply to do it). Never overwrites an existing one:
+MONGO_URI="your app connection string" node scripts/restoreFromBackup.js backup.ejson.gz --collection matches --id THE_ID --apply
+```
+
+To try a restore safely first, point `MONGO_URI` at a different database name on the same cluster.
+
 ## Who can do what
 
 | | Anyone on the internet | Members (joined with the invite link) | Organizer (only `ORGANIZER_EMAIL`) |
@@ -117,7 +150,8 @@ If the invite link leaks, open **Organizer → Invite link → Reset link**. The
 ## Security checklist
 
 - [ ] `JWT_SECRET` and `REFRESH_TOKEN_SECRET` are different, random, and 32+ characters. The server refuses to start otherwise.
-- [ ] The Atlas database user has a strong, generated password.
+- [ ] The Atlas database user has a strong, generated password, and backups use a separate read-only user (section 9).
+- [ ] `BACKUP_PASSPHRASE` is saved in your password manager.
 - [ ] 2-Step Verification is on for your Google account, Atlas, Render, Cloudinary and GitHub.
 - [ ] No `.env` file is committed. Check with `git ls-files | grep .env` (it should only list `.env.example`).
 - [ ] `ORGANIZER_SETUP_CODE` is left empty if you use Google, or is random if you don't.

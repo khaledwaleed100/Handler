@@ -279,6 +279,9 @@
           <p class="hint">{{ 'org.testEmailHint' | t }}</p>
           <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testPush()"><app-icon name="bell" [size]="16" /> {{ 'org.testPush' | t }}</button>
         </form>
+
+        <h2 class="section-title">{{ 'org.trash' | t }}</h2>
+        <app-trash />
       }
 
       <!-- ── Inbox: punctuality requests and feedback ── -->

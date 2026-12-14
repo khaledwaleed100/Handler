@@ -6,7 +6,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TeamOfWeek } from './models';
+  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TeamOfWeek, TrashItem } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
 const NO_SCREEN_CHANGE = /^\/(me\/(push|feedback|preferences)|announcements\/)/;
@@ -138,6 +138,8 @@ export class Api {
   createMatch(body: { place: string; mapUrl?: string; kickoff: string; capacity?: number; repeatWeekly?: boolean }) { return this.post<MatchWithPlayers>('/matches', body); }
   updateMatch(id: string, body: Record<string, unknown>) { return this.put<MatchWithPlayers>(`/matches/${id}`, body); }
   deleteMatch(id: string) { return this.del<{ ok: boolean }>(`/matches/${id}`); }
+  trash() { return this.get<TrashItem[]>('/organizer/trash'); }
+  restoreTrash(id: string) { return this.post<{ _id: string; place: string; status: string }>(`/organizer/trash/${id}/restore`); }
   rsvp(id: string, status: RsvpStatus) { return this.post<MatchWithPlayers>(`/matches/${id}/rsvp`, { status }); }
   setRoster(id: string, playerId: string, status: RsvpStatus | 'remove') { return this.post<MatchWithPlayers>(`/matches/${id}/roster`, { playerId, status }); }
   suggestTeams(id: string) { return this.post<{ options: TeamOption[]; players: Record<string, PublicPlayer> }>(`/matches/${id}/teams/suggest`); }

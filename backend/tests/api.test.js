@@ -10,6 +10,8 @@ import request from 'supertest';
 let mongoServer;
 let app;
 const people = {}; // key → { token, playerId, email, agent }
+// Our app adds this header to every call; the cookie-based ones (refresh, logout) refuse requests without it.
+const APP = { 'X-Requested-With': 'handler' };
 let inviteCode;
 let matchId;
 
@@ -115,11 +117,34 @@ describe('Security basics', () => {
     });
 
     it('keeps people signed in with the refresh cookie, and rotates it', async () => {
-        const first = await people.p1.agent.post('/api/auth/refresh');
+        const first = await people.p1.agent.post('/api/auth/refresh').set(APP);
         expect(first.status).toBe(200);
         expect(first.body.accessToken).toBeTruthy();
-        const second = await people.p1.agent.post('/api/auth/refresh');
+        const second = await people.p1.agent.post('/api/auth/refresh').set(APP);
         expect(second.status).toBe(200);
+    });
+
+    it('refuses cookie-based calls that don\'t come from our own app or site', async () => {
+        const cookieOf = (res) => res.headers['set-cookie'].find(c => c.startsWith('refreshToken=')).split(';')[0];
+        const login = await request(app).post('/api/auth/login').send({ email: people.p1.email, password: PASSWORD });
+        const cookie = cookieOf(login);
+        const attempt = (path, headers) => request(app).post(path).set('Cookie', cookie).set(headers);
+        const forged = [
+            {},                                                                          // a plain form or image request: no app header
+            { ...APP, Origin: 'https://evil.example' },                                  // a page on another website
+            { ...APP, 'Sec-Fetch-Site': 'cross-site' },                                  // the browser says it is cross-site
+            { 'X-Requested-With': 'XMLHttpRequest' }                                     // some other header value
+        ];
+        for (const headers of forged) {
+            expect((await attempt('/api/auth/refresh', headers)).status).toBe(403);
+            expect((await attempt('/api/auth/logout', headers)).status).toBe(403);
+        }
+        // The forged calls changed nothing: the cookie still works for our own app.
+        expect((await attempt('/api/auth/refresh', APP)).status).toBe(200);
+        // Our own site, with or without the browser's extra hints, is fine.
+        const own = { ...APP, 'Sec-Fetch-Site': 'same-origin', Origin: 'http://127.0.0.1' };
+        const mine = cookieOf(await request(app).post('/api/auth/login').send({ email: people.p1.email, password: PASSWORD }));
+        expect((await request(app).post('/api/auth/refresh').set('Cookie', mine).set(own).set('Host', '127.0.0.1')).status).toBe(200);
     });
 
     it('survives two refreshes at once (two tabs), but ends every session when an old token is replayed', async () => {
@@ -127,25 +152,25 @@ describe('Security basics', () => {
         const cookieOf = (res) => res.headers['set-cookie'].find(c => c.startsWith('refreshToken=')).split(';')[0];
         const login = await request(app).post('/api/auth/login').send({ email: people.p2.email, password: PASSWORD });
         const cookie = cookieOf(login);
-        const refresh = () => request(app).post('/api/auth/refresh').set('Cookie', cookie);
+        const refresh = () => request(app).post('/api/auth/refresh').set(APP).set('Cookie', cookie);
 
         // Same cookie, same moment: both succeed and each gets a working token.
         const [a, b] = await Promise.all([refresh(), refresh()]);
         expect([a.status, b.status]).toEqual([200, 200]);
         for (const res of [a, b]) {
-            expect((await request(app).post('/api/auth/refresh').set('Cookie', cookieOf(res))).status).toBe(200);
+            expect((await request(app).post('/api/auth/refresh').set(APP).set('Cookie', cookieOf(res))).status).toBe(200);
         }
 
         // The same token long after it was swapped: treated as stolen, everyone is signed out.
         await User.updateOne({ email: people.p2.email }, { $set: { 'refreshHistory.$[].at': new Date(Date.now() - 60 * 1000) } });
         expect((await refresh()).status).toBe(401);
-        expect((await people.p2.agent.post('/api/auth/refresh')).status).toBe(401);
+        expect((await people.p2.agent.post('/api/auth/refresh').set(APP)).status).toBe(401);
 
         // A token that was simply signed out ends only its own device, nobody else's.
         const mine = cookieOf(await request(app).post('/api/auth/login').send({ email: people.p3.email, password: PASSWORD }));
-        await request(app).post('/api/auth/logout').set('Cookie', mine);
-        expect((await request(app).post('/api/auth/refresh').set('Cookie', mine)).status).toBe(401);
-        expect((await people.p3.agent.post('/api/auth/refresh')).status).toBe(200);
+        await request(app).post('/api/auth/logout').set(APP).set('Cookie', mine);
+        expect((await request(app).post('/api/auth/refresh').set(APP).set('Cookie', mine)).status).toBe(401);
+        expect((await people.p3.agent.post('/api/auth/refresh').set(APP)).status).toBe(200);
     });
 
     it('cannot promote yourself to organizer through the profile', async () => {

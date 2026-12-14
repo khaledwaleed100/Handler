@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
+import { readCookie } from '../utils/readCookie.js';
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'crypto';
 import User from '../models/User.js';
 import Player from '../models/Player.js';
@@ -167,7 +168,7 @@ export const login = async (req, res) => {
 
 // @route POST /api/auth/refresh  — swaps the cookie for a fresh token pair (rotation)
 export const refresh = async (req, res) => {
-    const token = req.cookies?.refreshToken;
+    const token = readCookie(req, 'refreshToken');
     if (!token) throw httpError(401, 'Not signed in');
 
     let decoded;
@@ -210,7 +211,7 @@ export const refresh = async (req, res) => {
 
 // @route POST /api/auth/logout
 export const logout = async (req, res) => {
-    const token = req.cookies?.refreshToken;
+    const token = readCookie(req, 'refreshToken');
     if (token) {
         await User.updateOne({ refreshTokenHashes: sha256(token) }, { $pull: { refreshTokenHashes: sha256(token) } });
     }

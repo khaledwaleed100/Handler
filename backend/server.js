@@ -5,7 +5,6 @@ import helmet from 'helmet';
 import compression from 'compression';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import cookieParser from 'cookie-parser';
 import connectDB from './config/db.js';
 import { apiLimiter, healthLimiter } from './middlewares/rateLimiter.js';
 import { sanitizeBody } from './middlewares/sanitize.js';
@@ -79,7 +78,6 @@ app.use(helmet({
 }));
 app.use(compression());
 app.use(express.json({ limit: '100kb' }));
-app.use(cookieParser());
 app.use(sanitizeBody);
 
 // Also the heartbeat for reminders and weekly matches: an uptime monitor hitting this keeps them on time.
