@@ -21,6 +21,7 @@ import { broadcast } from './eventsService.js';
 import { sendDueReplyAlerts } from './activityService.js';
 import { importGooglePhotos } from './photoService.js';
 import { sendWeeklySummary } from './summaryService.js';
+import { saveFinishedWeek } from './teamOfWeekService.js';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -153,6 +154,7 @@ export const runDueJobs = async ({ force = false } = {}) => {
             const results = await sendResultReminders();
             const replies = await sendDueReplyAlerts();
             await sendWeeklySummary();
+            if (await saveFinishedWeek()) broadcast('matches');
             if (await importGooglePhotos()) broadcast('players');
             return { spawned, reminders, results, replies };
         } catch (err) {

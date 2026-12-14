@@ -241,6 +241,40 @@ export interface Announcement extends AnnouncementContent {
   seen: boolean;
 }
 /** The organizer's view: how many people have seen it. */
+/** The week's best five (see backend/services/teamOfWeekService.js). Never carries rating figures. */
+export interface TeamOfWeek {
+  /** The week's Saturday, "2026-12-05". */
+  week: string;
+  start?: string;
+  end?: string;
+  /** The week is still going, so the team can change. */
+  live: boolean;
+  /** Saved for good once the week and its rating rounds were over. */
+  final: boolean;
+  /** The viewer hid their own ratings, so the order is hidden from them as well. */
+  hidden?: boolean;
+  players: PublicPlayer[];
+  /** Saved earlier weeks, newest first. */
+  weeks: string[];
+}
+
+/** The week's best five (see backend/services/teamOfWeekService.js). Never carries rating figures. */
+export interface TeamOfWeek {
+  /** The week's Saturday, "2026-12-05". */
+  week: string;
+  start?: string;
+  end?: string;
+  /** The week is still going, so the team can change. */
+  live: boolean;
+  /** Saved for good once the week and its rating rounds were over. */
+  final: boolean;
+  /** The viewer hid their own ratings, so the order is hidden from them as well. */
+  hidden?: boolean;
+  players: PublicPlayer[];
+  /** Saved earlier weeks, newest first. */
+  weeks: string[];
+}
+
 export interface OrganizerAnnouncement extends AnnouncementContent {
   _id: string;
   pushed: boolean;
