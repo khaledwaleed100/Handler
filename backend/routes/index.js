@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { sameSiteOnly } from '../middlewares/sameSiteOnly.js';
 import { protect, organizerOnly } from '../middlewares/authMiddleware.js';
 import { authLimiter, strictLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 import * as auth from '../controllers/authController.js';
@@ -8,6 +9,7 @@ import * as matches from '../controllers/matchController.js';
 import * as org from '../controllers/organizerController.js';
 import * as news from '../controllers/announcementController.js';
 import * as benchmarks from '../controllers/benchmarkController.js';
+import * as team from '../controllers/teamController.js';
 import { applyAliases } from '../middlewares/aliases.js';
 import { broadcast, subscribe, topicFor } from '../services/eventsService.js';
 
@@ -38,8 +40,10 @@ router.post('/auth/login', authLimiter, auth.login);
 router.post('/auth/google', authLimiter, auth.googleSignIn);
 router.post('/auth/google/complete', authLimiter, auth.googleComplete);
 router.get('/config', auth.publicConfig);
-router.post('/auth/refresh', auth.refresh);
-router.post('/auth/logout', auth.logout);
+// The only two calls that run on the sign-in cookie (read with utils/readCookie.js, no cookie middleware).
+// Each is checked to come from our own site (see middlewares/sameSiteOnly.js).
+router.post('/auth/refresh', sameSiteOnly, auth.refresh);
+router.post('/auth/logout', sameSiteOnly, auth.logout);
 router.post('/auth/forgot', strictLimiter, auth.forgotPassword);
 router.post('/auth/reset', strictLimiter, auth.resetPassword);
 
@@ -51,6 +55,7 @@ router.get('/events', subscribe);
 
 router.get('/home', org.home);
 router.get('/leaders', org.getLeaders);
+router.get('/team-of-week', team.getTeamOfWeek);
 router.get('/settings', org.publicSettings);
 
 router.get('/me', me.getMe);
@@ -95,6 +100,8 @@ router.put('/matches/:id/paid', organizerOnly, extras.setPaid);
 router.get('/organizer/venues', organizerOnly, extras.listVenues);
 router.delete('/organizer/venues/:id', organizerOnly, extras.removeVenue);
 router.delete('/matches/:id', organizerOnly, matches.deleteMatch);
+router.get('/organizer/trash', organizerOnly, matches.getTrash);
+router.post('/organizer/trash/:id/restore', organizerOnly, matches.restoreFromTrash);
 router.post('/matches/:id/roster', organizerOnly, matches.setRosterStatus);
 router.post('/matches/:id/teams/suggest', organizerOnly, matches.suggestTeams);
 router.put('/matches/:id/teams', organizerOnly, matches.saveTeams);

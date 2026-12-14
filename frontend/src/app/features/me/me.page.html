@@ -23,6 +23,9 @@
         <app-me-tiles class="mt-4" />
         @if (p.rising) { <p class="card card-pad mt-4 flex items-center gap-3 font-bold rise"><app-icon name="rise" class="gold pop" /> {{ 'me.rising' | t }}</p> }
       }
+      @case ('teamweek') {
+        <app-team-week />
+      }
       @case ('medals') {
         <app-badges [earned]="p.medals" mode="all" />
         <p class="hint">{{ 'earned.public' | t }}</p>

@@ -248,6 +248,33 @@ export interface Announcement extends AnnouncementContent {
   /** Whether I have had it on screen. */
   seen: boolean;
 }
+/** A deleted match waiting in the recycle bin (kept two days). */
+export interface TrashItem {
+  _id: string;
+  kind: 'match';
+  label: string;
+  at: string | null;
+  status: string;
+  deletedAt: string;
+}
+
+/** The week's best five (see backend/services/teamOfWeekService.js). Never carries rating figures. */
+export interface TeamOfWeek {
+  /** The week's Saturday, "2026-12-05". */
+  week: string;
+  start?: string;
+  end?: string;
+  /** The week is still going, so the team can change. */
+  live: boolean;
+  /** Saved for good once the week and its rating rounds were over. */
+  final: boolean;
+  /** The viewer hid their own ratings, so the order is hidden from them as well. */
+  hidden?: boolean;
+  players: PublicPlayer[];
+  /** Saved earlier weeks, newest first. */
+  weeks: string[];
+}
+
 /** The organizer's view: how many people have seen it. */
 export interface OrganizerAnnouncement extends AnnouncementContent {
   _id: string;
