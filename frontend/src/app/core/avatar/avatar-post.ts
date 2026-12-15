@@ -76,7 +76,9 @@ export const makePictureComposer = (r: T.WebGLRenderer): PictureComposer => {
       scenePass.mainCamera = camera;
       look.mainCamera = camera;
       smooth.mainCamera = camera;
-      if (size !== `${w}x${h}`) { size = `${w}x${h}`; composer.setSize(w, h, false); }
+      // The renderer may have been resized for a plain drawing in between, so check the canvas too.
+      const canvas = r.domElement;
+      if (size !== `${w}x${h}` || canvas.width !== w || canvas.height !== h) { size = `${w}x${h}`; composer.setSize(w, h, false); }
       composer.render();
     },
     dispose() { composer.dispose(); }

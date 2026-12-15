@@ -56,6 +56,15 @@ describe('Avatar pictures with effects', () => {
     for (let c = 0; c < 3; c++) expect(Math.abs(withFx[c] - plain[c])).withContext(`channel ${c}`).toBeLessThan(8);
   }, SLOW);
 
+  it('draws every picture at twice its size, not only the first', async () => {
+    const render = fresh();
+    const canvas = () => (render as unknown as { renderer: { domElement: HTMLCanvasElement } }).renderer.domElement;
+    const first = await pixelsOf((await render.picture(DEFAULT_FIGURE, DEFAULT_KIT, 'bust', 95))!);
+    expect(canvas().width).withContext('first picture').toBe(first.width * 2);
+    const second = await pixelsOf((await render.picture({ ...DEFAULT_FIGURE, hair: 'buzz' }, DEFAULT_KIT, 'bust', 95))!);
+    expect(canvas().width).withContext('second picture, same size').toBe(second.width * 2);
+  }, SLOW);
+
   it('draws again after the phone takes the 3D memory back', async () => {
     const render = fresh();
     expect(await render.picture(DEFAULT_FIGURE, DEFAULT_KIT, 'bust', 94)).toBeTruthy();
