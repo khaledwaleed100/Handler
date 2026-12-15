@@ -1,17 +1,24 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type * as T from 'three';
+import type CameraControls from 'camera-controls';
 import { DEFAULT_KIT, Figure, Kit } from '../../core/avatar/figure-options';
 import { stillPlease } from '../../core/motion';
 
 type Builder = typeof import('../../core/avatar/figure-builder');
 type Rig = import('../../core/avatar/figure-builder').Rig;
 
+/** How far the figure sways on its own while nobody is touching it (radians). */
+const SWAY = 0.25;
+/** Where the camera looks: the middle of a standing figure. */
+const AIM = { x: 0, y: 0.98, z: 0 };
+
 /**
- * One live 3D avatar: it breathes and blinks, turns slowly, and turns with a finger or mouse drag.
+ * One live 3D avatar: it breathes and blinks, sways slowly, and turns with a finger or mouse drag
+ * (with a little momentum), with a small pinch or wheel zoom towards the head.
  * Meant for the few places where the avatar is the star (the editor). Everywhere else avatars are
  * pictures (see AvatarRender). It draws only while it is on screen and the app is in front, stays
- * still for people who turned animations off (drag still turns it), and frees its 3D memory when it
- * goes away. While 3D loads, or if it can't run, whatever is placed inside shows instead.
+ * still for people who turned animations off (dragging still turns it), and frees its 3D memory
+ * when it goes away. While 3D loads, or if it can't run, whatever is placed inside shows instead.
  *   <app-figure-live [figure]="f"> <app-avatar …/> </app-figure-live>
  */
 @Component({
@@ -19,8 +26,7 @@ type Rig = import('../../core/avatar/figure-builder').Rig;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'figure-live-box' },
   template: `
-    <canvas #cv class="figure-live" [class.ready]="ready()" role="img" [attr.aria-label]="label()"
-            (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="up($event)"></canvas>
+    <canvas #cv class="figure-live" [class.ready]="ready()" role="img" [attr.aria-label]="label()"></canvas>
     @if (!ready()) { <div class="figure-live-fallback"><ng-content /></div> }`
 })
 export class FigureLiveComponent {
@@ -34,19 +40,23 @@ export class FigureLiveComponent {
 
   private three: typeof T | null = null;
   private builder: Builder | null = null;
+  private Controls: typeof CameraControls | null = null;
   private renderer: T.WebGLRenderer | null = null;
   /** The room light, made once for this renderer. */
   private env: T.Texture | null = null;
   private scene: T.Scene | null = null;
   private camera: T.PerspectiveCamera | null = null;
+  private lights: T.Group | null = null;
+  private controls: CameraControls | null = null;
   private root: T.Group | null = null;
   private rig: Rig | null = null;
 
   private frame = 0;
   private started = 0;
-  private yaw = -0.35;
-  private dragging = false;
-  private lastX = 0;
+  private last = 0;
+  /** The sway's current size: it fades out while someone holds the avatar and back after. */
+  private sway = SWAY;
+  private held = false;
   private onScreen = true;
   private destroyed = false;
   private still = stillPlease();
@@ -77,14 +87,18 @@ export class FigureLiveComponent {
   private async show(figure: Figure, kit: Kit) {
     try {
       if (!this.three) {
-        const [THREE, builder] = await Promise.all([import('three'), import('../../core/avatar/figure-builder')]);
+        const [THREE, builder, controls] = await Promise.all([
+          import('three'), import('../../core/avatar/figure-builder'), import('camera-controls')
+        ]);
         if (this.destroyed) return;
+        controls.default.install({ THREE });
         this.three = THREE;
         this.builder = builder;
+        this.Controls = controls.default;
       }
       const THREE = this.three!, builder = this.builder!;
+      const canvas = this.canvas().nativeElement;
       if (!this.renderer) {
-        const canvas = this.canvas().nativeElement;
         this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
         builder.tuneRenderer(THREE, this.renderer);
         this.renderer.setClearColor(0x000000, 0);
@@ -100,11 +114,12 @@ export class FigureLiveComponent {
       }
       this.env ??= builder.roomEnvironment(THREE, this.renderer);
       if (!this.scene || !this.camera) {
-        const { scene, camera } = builder.stage(THREE, 0.8, this.env);
-        camera.position.set(0, 1.04, 5.9);
-        camera.lookAt(0, 0.98, 0);
+        const { scene, camera, lights } = builder.stage(THREE, 0.8, this.env);
         this.scene = scene;
         this.camera = camera;
+        this.lights = lights;
+        this.controls?.dispose();
+        this.controls = this.makeControls(THREE, camera, canvas);
       }
       if (this.root) { this.root.removeFromParent(); builder.disposeFigure(this.root); }
       this.root = builder.buildFigure(THREE, figure, kit);
@@ -120,6 +135,40 @@ export class FigureLiveComponent {
     }
   }
 
+  private makeControls(THREE: typeof T, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement) {
+    const C = this.Controls!;
+    const c = new C(camera, canvas);
+    c.setLookAt(0, 1.04, 5.9, AIM.x, AIM.y, AIM.z, false);
+    // Start turned a little, as the figure always stood, so it doesn't face the camera flat.
+    c.rotateAzimuthTo(0.35, false);
+    // From a little above to just below eye level: nobody gets to look under the feet.
+    c.minPolarAngle = Math.PI / 2 - 0.45;
+    c.maxPolarAngle = Math.PI / 2 + 0.12;
+    // A small zoom, towards wherever the pinch or pointer is (the head, say), never inside the body.
+    c.minDistance = 3.4;
+    c.maxDistance = 6.4;
+    c.dollyToCursor = true;
+    c.setBoundary(new THREE.Box3(new THREE.Vector3(-0.5, 0.4, -0.5), new THREE.Vector3(0.5, 1.6, 0.5)));
+    // Turning and zooming only: no sliding the figure out of frame.
+    c.mouseButtons.right = C.ACTION.NONE;
+    c.mouseButtons.middle = C.ACTION.NONE;
+    c.touches.two = C.ACTION.TOUCH_DOLLY;
+    c.touches.three = C.ACTION.NONE;
+    // A little momentum after letting go; none at all for people who turned animations off.
+    c.smoothTime = this.still ? 0 : 0.25;
+    c.draggingSmoothTime = this.still ? 0 : 0.12;
+    // The library blocks all touch scrolling on its element. Let vertical swipes scroll the page,
+    // so the avatar never traps someone scrolling past it; only sideways drags turn it.
+    canvas.style.touchAction = 'pan-y';
+    c.addEventListener('controlstart', () => { this.held = true; });
+    c.addEventListener('controlend', () => { this.held = false; });
+    // With animations off there is no loop: each drag or wheel step is applied and drawn at once.
+    const step = () => { if (this.still && this.controls) { this.controls.update(1); this.draw(0); } };
+    c.addEventListener('control', step);
+    canvas.addEventListener('wheel', step, { passive: true });
+    return c;
+  }
+
   private resize() {
     if (!this.renderer || !this.camera) return;
     const box = this.host.nativeElement.getBoundingClientRect();
@@ -128,14 +177,16 @@ export class FigureLiveComponent {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.draw((performance.now() - this.started) / 1000);
+    this.draw(this.still ? 0 : (performance.now() - this.started) / 1000);
   }
 
   /** Draws the figure at time `t` seconds. */
   private draw(t: number) {
     if (!this.renderer || !this.scene || !this.camera || !this.root || !this.builder || !this.rig) return;
-    this.builder.animate(this.rig, 'idle', this.still ? 0 : t);
-    this.root.rotation.y = this.yaw + (this.still || this.dragging ? 0 : 0.25 * Math.sin(t * 0.5));
+    this.builder.animate(this.rig, 'idle', t);
+    this.root.rotation.y = this.still ? 0 : this.sway * Math.sin(t * 0.5);
+    // The lights turn with the camera, so the face stays lit from the viewer's side.
+    if (this.lights && this.controls) this.lights.rotation.y = this.controls.azimuthAngle;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -143,30 +194,22 @@ export class FigureLiveComponent {
   private wake() {
     cancelAnimationFrame(this.frame);
     if (this.destroyed || !this.ready() || this.still || !this.onScreen || document.hidden) return;
+    this.last = performance.now();
     const tick = () => {
-      this.draw((performance.now() - this.started) / 1000);
+      const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      // Fade the sway out while held, back in after, so the figure never jumps.
+      this.sway += ((this.held ? 0 : SWAY) - this.sway) * Math.min(1, dt * 4);
+      this.controls?.update(dt);
+      this.draw((now - this.started) / 1000);
       this.frame = requestAnimationFrame(tick);
     };
     this.frame = requestAnimationFrame(tick);
   }
 
-  down(e: PointerEvent) {
-    this.dragging = true;
-    this.lastX = e.clientX;
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  }
-  move(e: PointerEvent) {
-    if (!this.dragging) return;
-    this.yaw += (e.clientX - this.lastX) * 0.012;
-    this.lastX = e.clientX;
-    if (this.still) this.draw(0);
-  }
-  up(e: PointerEvent) {
-    this.dragging = false;
-    (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
-  }
-
   private dispose() {
+    this.controls?.dispose();
+    this.controls = null;
     if (this.root && this.builder) this.builder.disposeFigure(this.root);
     this.scene?.traverse(o => { (o as T.Mesh).material && ((o as T.Mesh).material as T.MeshBasicMaterial).map?.dispose(); });
     this.env?.dispose();
