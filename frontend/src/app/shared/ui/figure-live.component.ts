@@ -35,6 +35,8 @@ export class FigureLiveComponent {
   private three: typeof T | null = null;
   private builder: Builder | null = null;
   private renderer: T.WebGLRenderer | null = null;
+  /** The room light, made once for this renderer. */
+  private env: T.Texture | null = null;
   private scene: T.Scene | null = null;
   private camera: T.PerspectiveCamera | null = null;
   private root: T.Group | null = null;
@@ -86,17 +88,25 @@ export class FigureLiveComponent {
         this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
         builder.tuneRenderer(THREE, this.renderer);
         this.renderer.setClearColor(0x000000, 0);
-        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ready.set(false); cancelAnimationFrame(this.frame); });
+        canvas.addEventListener('webglcontextlost', e => {
+          e.preventDefault();
+          this.ready.set(false);
+          cancelAnimationFrame(this.frame);
+          // The room light lived in the lost memory: build it again when the context comes back.
+          this.env = null;
+          this.scene = null;
+        });
         canvas.addEventListener('webglcontextrestored', () => { void this.show(this.figure(), this.kit()); });
       }
+      this.env ??= builder.roomEnvironment(THREE, this.renderer);
       if (!this.scene || !this.camera) {
-        const { scene, camera } = builder.stage(THREE, 0.8);
+        const { scene, camera } = builder.stage(THREE, 0.8, this.env);
         camera.position.set(0, 1.04, 5.9);
         camera.lookAt(0, 0.98, 0);
         this.scene = scene;
         this.camera = camera;
       }
-      if (this.root) { this.scene.remove(this.root); builder.disposeFigure(this.root); }
+      if (this.root) { this.root.removeFromParent(); builder.disposeFigure(this.root); }
       this.root = builder.buildFigure(THREE, figure, kit);
       this.rig = this.root.userData['rig'];
       this.scene.add(this.root);
@@ -159,6 +169,8 @@ export class FigureLiveComponent {
   private dispose() {
     if (this.root && this.builder) this.builder.disposeFigure(this.root);
     this.scene?.traverse(o => { (o as T.Mesh).material && ((o as T.Mesh).material as T.MeshBasicMaterial).map?.dispose(); });
+    this.env?.dispose();
+    this.env = null;
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
     this.renderer = null;

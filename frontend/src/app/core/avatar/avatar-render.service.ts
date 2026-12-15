@@ -17,6 +17,8 @@ export type PictureMode = 'bust' | 'full';
 export class AvatarRender {
   private modules: Promise<{ THREE: typeof T; builder: typeof import('./figure-builder') } | null> | null = null;
   private renderer: T.WebGLRenderer | null = null;
+  /** The room light for this renderer, made once and reused for every picture. */
+  private env: T.Texture | null = null;
   private memory = new Map<string, string>();
   private pending = new Map<string, Promise<string | null>>();
   /** One picture at a time keeps the phone responsive and the 3D memory small. */
@@ -59,8 +61,16 @@ export class AvatarRender {
     builder.tuneRenderer(THREE, r);
     r.setClearColor(0x000000, 0);
     // If the phone takes the 3D memory back, draw a fresh renderer for the next picture.
-    r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.renderer = null; });
+    r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.drop(); });
     return r;
+  }
+
+  /** Frees the renderer and everything made for it; the next picture starts fresh. */
+  private drop() {
+    this.env?.dispose();
+    this.env = null;
+    this.renderer?.dispose();
+    this.renderer = null;
   }
 
   private async draw(figure: Figure, kit: Kit, mode: PictureMode, px: number): Promise<string | null> {
@@ -69,11 +79,12 @@ export class AvatarRender {
     const { THREE, builder } = m;
     try {
       this.renderer ??= this.makeRenderer(THREE, builder);
+      this.env ??= builder.roomEnvironment(THREE, this.renderer);
       const size = Math.min(640, Math.round(px * Math.min(2, window.devicePixelRatio || 2)));
       const w = mode === 'bust' ? size : Math.round(size * 0.8);
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(w, size, false);
-      const { scene, camera } = builder.stage(THREE, w / size);
+      const { scene, camera } = builder.stage(THREE, w / size, this.env);
       const fig = builder.buildFigure(THREE, mode === 'bust' ? { ...figure, pose: 'stand' } : figure, kit);
       fig.rotation.y = -0.2;
       scene.add(fig);
@@ -91,8 +102,7 @@ export class AvatarRender {
       builder.disposeFigure(fig);
       return url && url.length > 200 ? url : null;
     } catch {
-      this.renderer?.dispose();
-      this.renderer = null;
+      this.drop();
       return null;
     }
   }

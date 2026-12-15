@@ -52,4 +52,4 @@ export const figureKey = (f: Figure, kit: Kit = DEFAULT_KIT, size = 0) => {
 };
 
 /** Raise when the drawing code changes, so phones draw every avatar again instead of keeping old pictures. */
-export const RENDER_VERSION = 1;
+export const RENDER_VERSION = 2;

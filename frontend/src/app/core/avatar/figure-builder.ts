@@ -1,4 +1,6 @@
 import type * as T from 'three';
+// Loaded only with this file, which is itself loaded only when an avatar is first needed.
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BOOTS, DEFAULT_KIT, Figure, HAIR, Kit, SKIN } from './figure-options';
 
 type Three = typeof T;
@@ -693,24 +695,48 @@ export const disposeFigure = (root: T.Object3D) => {
   });
 };
 
-/** The scene's lights, a soft shadow under the feet, and the camera that frames a standing figure. */
-export const stage = (THREE: Three, aspect: number) => {
+/**
+ * The scene's lights, a soft shadow under the feet, and the camera that frames a standing figure.
+ * `env` is the room light from `roomEnvironment`: it gives the sheen on the kit and the shine on the
+ * boots something to reflect. It lights the figure only; the background stays clear. All the lights
+ * sit in one group, so a live view can turn them with its camera and keep the face lit.
+ */
+export const stage = (THREE: Three, aspect: number, env: T.Texture | null = null) => {
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight('#ffffff', '#41524a', 1.7));
-  const key = new THREE.DirectionalLight('#fff4e6', 2.1);
+  scene.environment = env;
+  // The room adds a soft light from every side, so the direct lights are turned down to match:
+  // without that, the lightest skins went chalky and the kits turned pastel.
+  scene.environmentIntensity = 0.35;
+  const lights = new THREE.Group();
+  lights.add(new THREE.HemisphereLight('#ffffff', '#41524a', 1.2));
+  const key = new THREE.DirectionalLight('#fff4e6', 1.45);
   key.position.set(1.4, 2.6, 3.2);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight('#e3eeff', 0.75);
+  lights.add(key);
+  const fill = new THREE.DirectionalLight('#e3eeff', 0.5);
   fill.position.set(-2.6, 1.2, 2);
-  scene.add(fill);
-  const rim = new THREE.DirectionalLight('#d8f3e6', 1.6);
+  lights.add(fill);
+  const rim = new THREE.DirectionalLight('#d8f3e6', 1.1);
   rim.position.set(-1.2, 2.4, -2.8);
-  scene.add(rim);
+  lights.add(rim);
+  scene.add(lights);
   scene.add(contactShadow(THREE));
   const camera = new THREE.PerspectiveCamera(26, aspect, 0.1, 30);
   camera.position.set(0, 1.08, 4.6);
   camera.lookAt(0, 0.98, 0);
-  return { scene, camera };
+  return { scene, camera, lights };
+};
+
+/**
+ * A soft studio room, blurred for lighting, made once per renderer and shared by every figure it
+ * draws. The caller owns it: dispose it with the renderer, or when the phone takes the 3D memory back.
+ */
+export const roomEnvironment = (THREE: Three, r: T.WebGLRenderer): T.Texture => {
+  const pmrem = new THREE.PMREMGenerator(r);
+  const room = new RoomEnvironment();
+  const texture = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+  return texture;
 };
 
 /** A soft dark blur on the ground under the figure, so it stands somewhere instead of floating. */
@@ -734,9 +760,14 @@ const contactShadow = (THREE: Three) => {
   return plane;
 };
 
-/** Renderer settings that keep colours soft and true, shared by pictures and live views. */
+/**
+ * Renderer settings that keep colours soft and true, shared by pictures and live views.
+ * ACES was kept over AgX: side by side on all six skins, AgX greyed the skin and made the team
+ * kits pastel, while ACES kept both close to their swatches.
+ */
+export const TONE_EXPOSURE = 0.85;
 export const tuneRenderer = (THREE: Three, r: T.WebGLRenderer) => {
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.05;
+  r.toneMappingExposure = TONE_EXPOSURE;
 };
