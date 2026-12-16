@@ -637,6 +637,8 @@
 details::details-content { block-size: 0; overflow: clip; transition: block-size .3s var(--ease-out), content-visibility .3s allow-discrete; }
 details[open]::details-content { block-size: auto; }
 @media (prefers-reduced-motion: reduce) { details::details-content { transition: none; } }
+/* Theme switch: everything changes colour in the same frame (see ThemeService). */
+html.theme-switching, html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
 :root { --vt-shift: 24%; }
 :root[dir='rtl'] { --vt-shift: -24%; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease-out); }
