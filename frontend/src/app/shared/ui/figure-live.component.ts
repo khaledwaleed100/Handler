@@ -1,11 +1,20 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type * as T from 'three';
 import type CameraControls from 'camera-controls';
-import { DEFAULT_KIT, Figure, Kit } from '../../core/avatar/figure-options';
+import { FIGURE_FIELDS, Figure, Kit, figureKit } from '../../core/avatar/figure-options';
 import { stillPlease } from '../../core/motion';
 
 type Builder = typeof import('../../core/avatar/figure-builder');
 type Rig = import('../../core/avatar/figure-builder').Rig;
+type PoseSnapshot = import('../../core/avatar/figure-builder').PoseSnapshot;
+
+/** How long the figure takes to move into a newly picked pose (ms). */
+const BLEND_MS = 350;
+/** How long after the last touch the view settles back to the whole figure (ms). */
+const SETTLE_MS = 3000;
+/** Same choices apart from the pose, and the same kit: only the pose needs to change. */
+const onlyPose = (a: Figure, b: Figure, ka: Kit, kb: Kit) =>
+  FIGURE_FIELDS.every(k => k === 'pose' || a[k] === b[k]) && ka.shirt === kb.shirt && ka.shorts === kb.shorts && ka.socks === kb.socks;
 
 /** How far the figure sways on its own while nobody is touching it (radians). */
 const SWAY = 0.25;
@@ -31,7 +40,8 @@ const AIM = { x: 0, y: 0.98, z: 0 };
 })
 export class FigureLiveComponent {
   figure = input.required<Figure>();
-  kit = input<Kit>(DEFAULT_KIT);
+  /** The kit to wear; by default the player's own shirt. */
+  kit = input<Kit | null>(null);
   label = input('');
   ready = signal(false);
 
@@ -50,6 +60,13 @@ export class FigureLiveComponent {
   private controls: CameraControls | null = null;
   private root: T.Group | null = null;
   private rig: Rig | null = null;
+  /** What is on screen now, to tell a new pose from a new figure. */
+  private shown: { figure: Figure; kit: Kit } | null = null;
+  /** A pose change in progress: where the figure was when it started. */
+  private blend: { from: PoseSnapshot; start: number } | null = null;
+  /** Where the view settles back to after a pinch or a turn up or down. */
+  private home = { distance: 0, polar: 0 };
+  private settle = 0;
 
   private frame = 0;
   private started = 0;
@@ -65,7 +82,7 @@ export class FigureLiveComponent {
     const destroy = inject(DestroyRef);
     // Load 3D once, then (re)build the figure whenever the choices or kit change.
     effect(() => {
-      const f = this.figure(), k = this.kit();
+      const f = this.figure(), k = this.kit() ?? figureKit(f);
       untracked(() => void this.show(f, k));
     });
     const seen = new IntersectionObserver(entries => { this.onScreen = entries[0]?.isIntersecting ?? true; this.wake(); });
@@ -80,6 +97,7 @@ export class FigureLiveComponent {
       size.disconnect();
       document.removeEventListener('visibilitychange', visibility);
       cancelAnimationFrame(this.frame);
+      clearTimeout(this.settle);
       this.dispose();
     });
   }
@@ -110,7 +128,7 @@ export class FigureLiveComponent {
           this.env = null;
           this.scene = null;
         });
-        canvas.addEventListener('webglcontextrestored', () => { void this.show(this.figure(), this.kit()); });
+        canvas.addEventListener('webglcontextrestored', () => { void this.show(this.figure(), this.kit() ?? figureKit(this.figure())); });
       }
       this.env ??= builder.roomEnvironment(THREE, this.renderer);
       if (!this.scene || !this.camera) {
@@ -121,7 +139,18 @@ export class FigureLiveComponent {
         this.controls?.dispose();
         this.controls = this.makeControls(THREE, camera, canvas);
       }
+      // Only the pose changed: keep the figure and move it into the new pose.
+      const was = this.shown;
+      if (this.root && this.rig && was && onlyPose(was.figure, figure, was.kit, kit) && builder.blendable(was.figure.pose, figure.pose)) {
+        this.shown = { figure, kit };
+        if (!this.still) this.blend = { from: builder.snapshotPose(this.rig), start: performance.now() };
+        this.rig.pose = figure.pose;
+        this.draw(this.still ? 0 : (performance.now() - this.started) / 1000);
+        return;
+      }
+      this.blend = null;
       if (this.root) { this.root.removeFromParent(); builder.disposeFigure(this.root); }
+      this.shown = { figure, kit };
       this.root = builder.buildFigure(THREE, figure, kit);
       this.rig = this.root.userData['rig'];
       this.scene.add(this.root);
@@ -144,11 +173,10 @@ export class FigureLiveComponent {
     // From a little above to just below eye level: nobody gets to look under the feet.
     c.minPolarAngle = Math.PI / 2 - 0.45;
     c.maxPolarAngle = Math.PI / 2 + 0.12;
-    // A small zoom, towards wherever the pinch or pointer is (the head, say), never inside the body.
+    // A small zoom, always towards the middle of the figure, so a pinch can't push it out of frame.
     c.minDistance = 3.4;
     c.maxDistance = 6.4;
-    c.dollyToCursor = true;
-    c.setBoundary(new THREE.Box3(new THREE.Vector3(-0.5, 0.4, -0.5), new THREE.Vector3(0.5, 1.6, 0.5)));
+    this.home = { distance: c.distance, polar: c.polarAngle };
     // Turning and zooming only: no sliding the figure out of frame.
     c.mouseButtons.right = C.ACTION.NONE;
     c.mouseButtons.middle = C.ACTION.NONE;
@@ -160,13 +188,28 @@ export class FigureLiveComponent {
     // The library blocks all touch scrolling on its element. Let vertical swipes scroll the page,
     // so the avatar never traps someone scrolling past it; only sideways drags turn it.
     canvas.style.touchAction = 'pan-y';
-    c.addEventListener('controlstart', () => { this.held = true; });
-    c.addEventListener('controlend', () => { this.held = false; });
+    c.addEventListener('controlstart', () => { this.held = true; clearTimeout(this.settle); });
+    c.addEventListener('controlend', () => { this.held = false; this.settleLater(); });
+    canvas.addEventListener('wheel', () => this.settleLater(), { passive: true });
     // With animations off there is no loop: each drag or wheel step is applied and drawn at once.
     const step = () => { if (this.still && this.controls) { this.controls.update(1); this.draw(0); } };
     c.addEventListener('control', step);
     canvas.addEventListener('wheel', step, { passive: true });
     return c;
+  }
+
+  /** A while after the last touch, ease back to the whole figure (keeping the way it was turned). */
+  private settleLater() {
+    clearTimeout(this.settle);
+    this.settle = window.setTimeout(() => {
+      const c = this.controls;
+      if (!c || this.held) return;
+      const glide = !this.still;
+      void c.setTarget(AIM.x, AIM.y, AIM.z, glide);
+      void c.dollyTo(this.home.distance, glide);
+      void c.rotatePolarTo(this.home.polar, glide);
+      if (!glide) { c.update(1); this.draw(0); }
+    }, SETTLE_MS);
   }
 
   private resize() {
@@ -184,6 +227,11 @@ export class FigureLiveComponent {
   private draw(t: number) {
     if (!this.renderer || !this.scene || !this.camera || !this.root || !this.builder || !this.rig) return;
     this.builder.animate(this.rig, 'idle', t);
+    if (this.blend) {
+      const k = Math.min(1, (performance.now() - this.blend.start) / BLEND_MS);
+      if (k >= 1) this.blend = null;
+      else this.builder.blendPose(this.rig, this.blend.from, this.builder.snapshotPose(this.rig), k * k * (3 - 2 * k));
+    }
     this.root.rotation.y = this.still ? 0 : this.sway * Math.sin(t * 0.5);
     // The lights turn with the camera, so the face stays lit from the viewer's side.
     if (this.lights && this.controls) this.lights.rotation.y = this.controls.azimuthAngle;

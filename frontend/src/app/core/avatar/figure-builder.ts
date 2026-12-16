@@ -37,6 +37,7 @@ export const buildFigure = (THREE: Three, f: Figure, kit: Kit = DEFAULT_KIT): T.
   const cloth = (color: string, extra: Partial<T.MeshPhysicalMaterialParameters> = {}) =>
     new THREE.MeshPhysicalMaterial({ color, roughness: 0.8, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(color).offsetHSL(0, -0.1, 0.18), ...extra });
   const skin = new THREE.MeshPhysicalMaterial({ color: SKIN[f.skin], roughness: 0.52, sheen: 0.25, sheenColor: new THREE.Color('#ff9a7a'), sheenRoughness: 0.6 });
+  const earInside = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(SKIN[f.skin]).offsetHSL(0, 0.04, -0.08), roughness: 0.6 });
   const hair = new THREE.MeshPhysicalMaterial({ color: HAIR[f.hairColour], roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color(HAIR[f.hairColour]).offsetHSL(0, 0, 0.25), sheenRoughness: 0.4 });
   const shirt = cloth(kit.shirt);
   const shorts = cloth(kit.shorts);
@@ -130,20 +131,24 @@ export const buildFigure = (THREE: Three, f: Figure, kit: Kit = DEFAULT_KIT): T.
     shoulder.add(capsule(0.058, 0.06, skin, -0.17));
     const elbow = pivot(0, -0.215, 0);
     elbow.add(ball(0.056, skin));                    // elbow joint
-    elbow.add(capsule(0.052, 0.15, skin, -0.1));
-    const hand = pivot(0, -0.27, 0);
-    const palm = ball(0.066, skin);
-    palm.scale.set(0.95, 1.08, 0.85);
+    const forearm = mesh(new THREE.CylinderGeometry(0.042, 0.054, 0.21, 24), skin, 0, -0.12, 0); // narrows to the wrist
+    elbow.add(forearm);
+    elbow.add(ball(0.042, skin, 0, -0.225, 0));       // wrist
+    const hand = pivot(0, -0.25, 0);
+    // A cartoon mitten: a flattened palm, one rounded block for the curled fingers overlapping it
+    // so the outline stays smooth, and the thumb alongside.
+    const palm = ball(0.052, skin, 0, -0.035, 0);
+    palm.scale.set(1, 1.2, 0.75);
     hand.add(palm);
-    // Four curled fingers across the front of the fist, and the thumb alongside.
-    for (let i = 0; i < 4; i++) {
-      const finger = ball(0.021, skin, -0.036 + i * 0.024, -0.03, 0.04);
-      finger.scale.set(1, 1.15, 1);
-      hand.add(finger);
-    }
-    const thumb = mesh(new THREE.CapsuleGeometry(0.03, 0.07, 8, 14), skin, side * -0.052, 0.005, 0.03);
-    thumb.rotation.z = side * 0.5;
+    const fingers = mesh(new THREE.CapsuleGeometry(0.031, 0.045, 8, 18), skin, 0, -0.078, 0.014);
+    fingers.rotation.z = Math.PI / 2;
+    fingers.scale.set(1, 1, 0.9);
+    fingers.name = 'fingers';
+    hand.add(fingers);
+    const thumb = mesh(new THREE.CapsuleGeometry(0.024, 0.05, 8, 14), skin, side * -0.045, -0.03, 0.026);
+    thumb.rotation.set(-0.25, 0, side * 0.45);
     thumb.name = 'thumb';
+    thumb.userData['rest'] = { p: thumb.position.clone(), q: thumb.quaternion.clone() };
     hand.add(thumb);
     elbow.add(hand);
     shoulder.add(elbow);
@@ -170,8 +175,19 @@ export const buildFigure = (THREE: Three, f: Figure, kit: Kit = DEFAULT_KIT): T.
   const slopeAt = (x: number, y: number) => Math.atan2(surfaceZ(x, y + 0.01) - surfaceZ(x, y - 0.01), 0.02);
   const eyes: T.Group[] = [];
   for (const side of [-1, 1]) {
-    const ear = ball(0.058, skin, side * 0.283, -0.01, -0.01);
-    ear.scale.set(0.5, 1, 0.8);
+    // A cartoon ear: an oval shell leaning back a little, a darker bowl on its outer face and a
+    // soft lobe, set into the side of the head so there is no gap.
+    const ear = pivot(side * 0.29, -0.012, -0.018);
+    ear.rotation.set(0, side * 0.25, side * -0.08);
+    const shell = ball(0.06, skin);
+    shell.scale.set(0.42, 1, 0.74);
+    ear.add(shell);
+    const bowl = ball(0.042, earInside, side * 0.017, 0.004, 0.005);
+    bowl.scale.set(0.3, 0.8, 0.56);
+    ear.add(bowl);
+    const lobe = ball(0.026, skin, side * 0.002, -0.046, 0.006);
+    lobe.scale.set(0.62, 1, 0.9);
+    ear.add(lobe);
     head.add(ear);
     // The eye is a shallow dome set into the face: only its front 1.5 cm stands out of the skin.
     const ex = side * 0.102, ey = 0.02;
@@ -201,7 +217,7 @@ export const buildFigure = (THREE: Three, f: Figure, kit: Kit = DEFAULT_KIT): T.
   nose.scale.set(0.95, 0.9, 0.85);
   head.add(nose);
   addHair(THREE, head, f, hair, skullGeo, skull.scale);
-  addBeard(THREE, head, f, hair, skullGeo, skull.scale);
+  addBeard(THREE, head, f, hair, skullGeo, skull.scale, SKIN[f.skin]);
   addMouth(THREE, head, skull, lips, white, SKIN[f.skin]);
   body.add(head);
 
@@ -342,11 +358,13 @@ const shapeHead = (THREE: Three) => {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const low = Math.max(0, -y / 0.3);                  // 0 at the middle of the face, 1 at the bottom
     const front = Math.max(0, z / 0.3);                 // 1 at the very front
-    x *= 1 - 0.2 * low ** 1.6;                          // jawline narrows towards the chin
-    x *= 1 + 0.035 * Math.exp(-(((y + 0.035) / 0.07) ** 2)); // cheeks
-    z += 0.03 * low ** 2 * front ** 2;                  // chin forward
-    y -= 0.025 * low ** 2 * front ** 3;                 // and a touch down
-    z *= 1 - 0.05 * low * (1 - front);                  // flatter under the jaw at the sides
+    // The jaw keeps the face's width down to the jaw corner, then narrows to the chin, so the
+    // head reads as a face with a jaw rather than a ball.
+    x *= 1 - 0.27 * smooth(0.3, 0.95, low);
+    x *= 1 + 0.03 * Math.exp(-(((y + 0.02) / 0.05) ** 2)) * (1 - 0.5 * front); // cheekbones
+    z += 0.038 * low ** 2 * front ** 2;                 // a firmer chin, forward
+    y -= 0.03 * smooth(0.4, 1, low) * front ** 2;       // and a little longer
+    z *= 1 - 0.1 * smooth(0.25, 0.8, low) * (1 - front); // flatter under the jaw at the sides
     pos.setXYZ(i, x, y, z);
   }
   geo.computeVertexNormals();
@@ -414,49 +432,85 @@ const smooth = (e0: number, e1: number, v: number) => {
 /**
  * The beard grows out of the face itself: a copy of the head's surface, pushed outwards where hair
  * grows, so it follows the jaw and chin exactly. How much hair each point has (0 to 1) changes
- * smoothly, so the edges along the cheeks, round the mouth and at the moustache fade softly instead
- * of being cut. Stubble is a thin shadow; short and full are thicker, and full grows longer at the chin.
+ * smoothly, and the material cuts it at one half (alphaTest), so the edge is a clean, crisp line at
+ * any size instead of a blurry fade. The hair thins to nothing at that line, so the beard meets the
+ * skin without a step. Stubble is the same shape, almost flat, in a colour between hair and skin.
  */
-const addBeard = (THREE: Three, head: T.Group, f: Figure, hairMat: T.MeshPhysicalMaterial, skullGeo: T.BufferGeometry, scale: T.Vector3) => {
+const addBeard = (THREE: Three, head: T.Group, f: Figure, hairMat: T.MeshPhysicalMaterial, skullGeo: T.BufferGeometry, scale: T.Vector3, skinColour: string) => {
   if (f.beard === 'none') return;
   // Head coordinates before scaling: the mouth is around y -0.105, x ±0.07.
   const amount = (x: number, y: number, z: number) => {
     const front = Math.max(0, z / 0.3);
-    const facing = smooth(-0.07, 0.02, z);                                   // nothing at the back of the head
-    const mouthHole = 1 - smooth(0.85, 1.35, (x / 0.082) ** 2 + ((y + 0.106) / 0.036) ** 2);
-    const moustache = smooth(0.16, 0.22, z) * (1 - smooth(0.075, 0.1, Math.abs(x))) * smooth(-0.082, -0.074, y) * (1 - smooth(-0.058, -0.048, y));
+    // The back edge: just in front of the ears, then further back below them, along the jaw.
+    const back = 0.012 - 0.08 * smooth(-0.06, -0.13, y);
+    const facing = smooth(back, back + 0.025, z);
+    const mouthHole = 1 - smooth(0.95, 1.6, (x / 0.085) ** 2 + ((y + 0.106) / 0.034) ** 2);
+    // The moustache follows the upper lip: a band that droops a little towards the mouth corners.
+    const lip = -0.07 - 0.02 * (x / 0.085) ** 2;
+    const moustache = smooth(0.15, 0.2, z) * (1 - smooth(0.078, 0.095, Math.abs(x))) * (1 - smooth(0.013, 0.02, Math.abs(y - lip)));
     let a: number;
     if (f.beard === 'goatee') {
-      a = smooth(0.13, 0.19, z) * (1 - smooth(0.06, 0.085, Math.abs(x))) * (1 - smooth(-0.15, -0.128, y));
+      // A rounded chin beard below the lower lip.
+      a = smooth(0.14, 0.19, z) * (1 - smooth(0.85, 1.1, (x / 0.062) ** 2 + ((y + 0.165) / 0.05) ** 2));
     } else {
-      const edge = -0.035 - 0.055 * front;                                     // the beard line: lower at the front
-      a = facing * (1 - smooth(edge - 0.03, edge + 0.01, y));
+      // The cheek line: from the sideburns by the ears, curving down to the corners of the mouth,
+      // so the cheeks stay clear. A full beard sits a little higher than a short one.
+      const top = f.beard === 'full' ? 0.0 : -0.025;
+      const low = f.beard === 'full' ? -0.07 : -0.082;
+      const edge = low + (top - low) * smooth(0.09, 0.27, Math.abs(x));
+      a = 1 - smooth(edge - 0.008, edge + 0.008, y);
+      // The sideburn, in front of the ear: up to the middle of the ear on a bald head, and with hair
+      // all the way up to where the hair starts (tucked a little under it), so beard and hair are one.
+      const below = (1 - smooth(0.08, 0.17, z)) * (1 - smooth(-0.013, 0.003, y));
+      // Above that, a narrow strip along the front of the ear, as high as the hair comes down.
+      const strip = (1 - smooth(0.11, 0.15, z)) * smooth(0.2, 0.5, hairAt(f.hair, x, y + 0.18, z).a);
+      const sideburn = Math.max(below, strip);
+      a = facing * Math.max(a, sideburn);
     }
-    return Math.max(a * (1 - mouthHole), moustache * (1 - mouthHole * 0.6));
+    return Math.max(a * (1 - mouthHole), moustache * (1 - mouthHole * 0.7));
   };
-  const thick = f.beard === 'stubble' ? 0.0035 : f.beard === 'short' ? 0.013 : f.beard === 'goatee' ? 0.018 : 0.024;
+  const thick = f.beard === 'stubble' ? 0.0012 : f.beard === 'short' ? 0.012 : f.beard === 'goatee' ? 0.016 : 0.022;
   const src = skullGeo.toNonIndexed();
   const p = src.attributes['position'] as T.BufferAttribute;
   const n = src.attributes['normal'] as T.BufferAttribute;
+  // The head's triangles are about a centimetre wide, too coarse for a clean edge round the mouth:
+  // the triangles near the beard are split into 16 smaller ones before the edge is cut.
+  type V = [number, number, number, number, number, number];
+  const mid = (a: V, b: V): V => a.map((v, i) => (v + b[i]) / 2) as V;
+  let tris: V[][] = [];
+  for (let t = 0; t < p.count; t += 3) {
+    const tri = [0, 1, 2].map(k => [p.getX(t + k), p.getY(t + k), p.getZ(t + k), n.getX(t + k), n.getY(t + k), n.getZ(t + k)] as V);
+    // Test the corners, the edge midpoints and the centre: the edge band is narrower than a triangle.
+    const probes = [...tri, mid(tri[0], tri[1]), mid(tri[1], tri[2]), mid(tri[2], tri[0]), mid(mid(tri[0], tri[1]), tri[2])];
+    if (probes.some(v => amount(v[0], v[1], v[2]) > 0.02)) tris.push(tri);
+  }
+  src.dispose();
+  for (let level = 0; level < 2; level++) {
+    tris = tris.flatMap(([a, b, c]) => {
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      return [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]];
+    });
+  }
   const pts: number[] = [];
   const nrm: number[] = [];
   const rgba: number[] = [];
-  for (let t = 0; t < p.count; t += 3) {
-    const a3 = [0, 1, 2].map(k => amount(p.getX(t + k), p.getY(t + k), p.getZ(t + k)));
-    if (a3.every(v => v < 0.02)) continue;
-    for (let k = 0; k < 3; k++) {
-      const i = t + k;
+  for (const tri of tris) {
+    const a3 = tri.map(v => amount(v[0], v[1], v[2]));
+    if (a3.every(v => v < 0.5)) continue;
+    tri.forEach((v, k) => {
       const a = a3[k];
-      const y = p.getY(i);
-      const long = f.beard === 'full' ? 0.03 * smooth(-0.12, -0.3, y) : 0;
-      // Thin hair sinks just under the skin at the edges, so the fade never leaves a step.
-      const d = (thick + long) * a - 0.002 * (1 - a);
-      pts.push(p.getX(i) + n.getX(i) * d, y + n.getY(i) * d, p.getZ(i) + n.getZ(i) * d);
-      nrm.push(n.getX(i), n.getY(i), n.getZ(i));
-      rgba.push(1, 1, 1, f.beard === 'stubble' ? 0.45 * a : smooth(0, 0.5, a));
-    }
+      const long = f.beard === 'full' ? 0.026 * smooth(-0.12, -0.3, v[1]) : 0;
+      // Up the sideburn the beard thins to the hair's own thickness, so it slips under the hair.
+      const thin = 1 - 0.65 * smooth(-0.05, 0.0, v[1]);
+      // Full thickness inside, thinning to nothing at the cut line (a = 0.5).
+      const d = (thick + long) * thin * smooth(0.5, 0.85, a);
+      const len = Math.hypot(v[3], v[4], v[5]) || 1;
+      const [nx, ny, nz] = [v[3] / len, v[4] / len, v[5] / len];
+      pts.push(v[0] + nx * d, v[1] + ny * d, v[2] + nz * d);
+      nrm.push(nx, ny, nz);
+      rgba.push(1, 1, 1, a);
+    });
   }
-  src.dispose();
   if (!pts.length) return;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
@@ -464,11 +518,14 @@ const addBeard = (THREE: Three, head: T.Group, f: Figure, hairMat: T.MeshPhysica
   geo.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
   const m = hairMat.clone();
   m.vertexColors = true;
-  m.transparent = true;
-  m.depthWrite = f.beard !== 'stubble';
+  m.alphaTest = 0.5;
+  // Where the beard lies flat on the skin, it must still win over it.
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -1;
+  m.polygonOffsetUnits = -1;
+  if (f.beard === 'stubble') m.color.lerp(new THREE.Color(skinColour), 0.55);
   const beard = new THREE.Mesh(geo, m);
   beard.scale.copy(scale);
-  beard.renderOrder = 1;
   head.add(beard);
 };
 
@@ -484,6 +541,9 @@ export const resetRig = (rig: Rig) => {
     a.elbow.rotation.order = 'XYZ';
     a.elbow.rotation.set(0, 0, 0);
     a.hand.rotation.set(0, 0, 0);
+    const thumb = a.hand.getObjectByName('thumb');
+    const rest = thumb?.userData['rest'] as { p: T.Vector3; q: T.Quaternion } | undefined;
+    if (thumb && rest) { thumb.position.copy(rest.p); thumb.quaternion.copy(rest.q); }
   }
   for (const l of rig.legs) { l.hip.rotation.set(0, 0, 0); l.knee.rotation.set(0, 0, 0); }
 };
@@ -494,20 +554,8 @@ const each = (rig: Rig, fn: (a: Rig['arms'][number], side: number) => void) => r
 /** Sets the card pose (the still picture, and where animations start from). */
 export const applyPose = (rig: Rig, p: Figure['pose'] = rig.pose) => {
   resetRig(rig);
-  const [right] = rig.arms;
   switch (p) {
     case 'stand': return;
-    case 'arms':
-      // Arms folded across the chest.
-      for (const [arm, side, bend] of [[rig.arms[0], -1, -1.62], [rig.arms[1], 1, -1.42]] as const) {
-        arm.shoulder.rotation.set(-0.2, 0, side * 0.06);
-        arm.elbow.rotation.order = 'YXZ';
-        arm.elbow.rotation.set(bend, side * -1.05, 0);
-      }
-      return;
-    case 'thumbs':
-      thumbsUp(rig, right, 1);
-      return;
     case 'ball':
       // Right foot resting on top of the ball, hands relaxed.
       rig.legs[0].hip.rotation.x = -1.05;
@@ -518,19 +566,36 @@ export const applyPose = (rig: Rig, p: Figure['pose'] = rig.pose) => {
       each(rig, (a, side) => { a.shoulder.rotation.set(-0.1, 0, side * 2.55); a.elbow.rotation.set(0, 0, side * 0.35); });
       rig.head.rotation.x = -0.12;
       return;
-    case 'hips':
-      // Hands on hips, elbows out.
-      each(rig, (a, side) => {
-        a.shoulder.rotation.set(-0.15, 0, side * 0.7);
-        a.elbow.rotation.order = 'YXZ';
-        a.elbow.rotation.set(-0.35, 0, side * -1.95);
-      });
+    case 'airplane':
+      // The aeroplane: arms spread wide, banking into a turn, one leg trailing.
+      each(rig, (a, side) => { a.shoulder.rotation.set(0.15, 0, side * 1.52); a.elbow.rotation.set(0, 0, side * 0.08); });
+      rig.body.rotation.z = 0.2;
+      rig.legs[1].hip.rotation.x = 0.45;
+      rig.legs[1].knee.rotation.x = 0.55;
+      rig.head.rotation.z = 0.12;
       return;
-    case 'point':
-      // Pointing straight at you.
-      right.shoulder.rotation.set(-1.45, 0, 0.3);
-      right.elbow.rotation.set(-0.1, 0, 0);
-      rig.head.rotation.y = -0.08;
+    case 'kneeslide':
+      // The knee slide: on both knees, arms up and wide, head back.
+      for (const l of rig.legs) { l.hip.rotation.x = 0.05; l.knee.rotation.x = 1.5; }
+      rig.body.position.y = -0.31;
+      rig.body.rotation.x = -0.12;
+      each(rig, (a, side) => { a.shoulder.rotation.set(-0.25, 0, side * 2.25); a.elbow.rotation.set(0, 0, side * 0.3); });
+      rig.head.rotation.x = -0.28;
+      return;
+    case 'siu':
+      // The landing after the jump: feet apart, arms out and down, chest out, chin up.
+      rig.legs[0].hip.rotation.z = -0.22;
+      rig.legs[1].hip.rotation.z = 0.22;
+      for (const l of rig.legs) l.knee.rotation.x = 0.18;
+      rig.body.position.y = -0.03;
+      rig.body.rotation.x = -0.08;
+      each(rig, (a, side) => { a.shoulder.rotation.set(0.35, 0, side * 0.85); a.elbow.rotation.set(0, 0, side * 0.12); });
+      rig.head.rotation.x = -0.2;
+      return;
+    case 'flex':
+      // Double biceps: upper arms out level, forearms up, fists closed.
+      each(rig, (a, side) => { a.shoulder.rotation.set(0, 0, side * 1.5); a.elbow.rotation.set(0, 0, side * 1.55); });
+      rig.head.rotation.x = -0.06;
       return;
     case 'keeper':
       keeperStance(rig, 1);
@@ -538,27 +603,34 @@ export const applyPose = (rig: Rig, p: Figure['pose'] = rig.pose) => {
   }
 };
 
-/** The right arm from hanging down (0) to a full thumbs-up (1): a fist with the thumb pointing straight up. */
-const thumbsUp = (rig: Rig, arm: Rig['arms'][number], k: number) => {
-  arm.shoulder.rotation.set(-0.35 * k, 0, -0.1 - 0.3 * k);
-  arm.elbow.rotation.set(-2.15 * k, -0.35 * k, 0);
-  const thumb = arm.hand.getObjectByName('thumb');
-  if (!thumb) return;
-  // Turn the thumb to point at the world's up, and a little towards the viewer so it reads from the front.
-  const root = rig.body.parent ?? rig.body;
-  root.updateMatrixWorld(true);
-  const up = new (arm.hand.quaternion.constructor as typeof T.Quaternion)();
-  arm.hand.getWorldQuaternion(up);
-  const toLocal = up.clone().invert();
-  const dir = new (arm.hand.position.constructor as typeof T.Vector3)(0, 1, 0.35).normalize().applyQuaternion(toLocal);
-  const rest = new (arm.hand.position.constructor as typeof T.Vector3)(0, 1, 0);
-  const q = new (arm.hand.quaternion.constructor as typeof T.Quaternion)().setFromUnitVectors(rest, dir);
-  const k1 = Math.min(1, k * 1.2);
-  thumb.quaternion.copy(new (arm.hand.quaternion.constructor as typeof T.Quaternion)().slerp(q, k1));
-  thumb.position.copy(dir.clone().multiplyScalar(0.075 * k1)).add(new (arm.hand.position.constructor as typeof T.Vector3)(0.0, 0.02, 0.03).multiplyScalar(k1));
+/** Every part a pose moves, in a fixed order, so two snapshots line up part by part. */
+const posedParts = (rig: Rig): T.Object3D[] => [
+  rig.body, rig.head,
+  ...rig.arms.flatMap(a => [a.shoulder, a.elbow, a.hand, a.hand.getObjectByName('thumb')!]),
+  ...rig.legs.flatMap(l => [l.hip, l.knee])
+];
+
+/** Where every posed part is now (turns as quaternions, so poses with different rotation orders mix). */
+export interface PoseSnapshot { q: T.Quaternion[]; p: T.Vector3[] }
+export const snapshotPose = (rig: Rig): PoseSnapshot => {
+  const parts = posedParts(rig);
+  return {
+    q: parts.map(o => o.quaternion.clone()),
+    p: parts.map(o => o.position.clone())
+  };
 };
 
-/** Knees bent, weight forward, gloves out in front. `k` from 0 (standing) to 1 (ready). */
+/** The figure between two snapshots: k = 0 is `from`, 1 is `to`. */
+export const blendPose = (rig: Rig, from: PoseSnapshot, to: PoseSnapshot, k: number) => {
+  posedParts(rig).forEach((o, i) => {
+    o.quaternion.slerpQuaternions(from.q[i], to.q[i], k);
+    o.position.lerpVectors(from.p[i], to.p[i], k);
+  });
+};
+
+/** Poses whose figure has its own props (the ball, the gloves) are rebuilt rather than blended into. */
+export const blendable = (a: Figure['pose'], b: Figure['pose']) => ![a, b].some(p => p === 'ball' || p === 'keeper');
+
 const keeperStance = (rig: Rig, k: number) => {
   for (const l of rig.legs) { l.hip.rotation.x = -0.55 * k; l.knee.rotation.x = 0.95 * k; }
   rig.legs[0].hip.rotation.z = -0.12 * k;
@@ -571,10 +643,10 @@ const keeperStance = (rig: Rig, k: number) => {
 
 // ── Animations ──────────────────────────────────────────────────────────────
 
-export const CLIPS = ['idle', 'wave', 'celebrate', 'kick', 'thumbs', 'save'] as const;
+export const CLIPS = ['idle', 'wave', 'celebrate', 'kick', 'save'] as const;
 export type Clip = (typeof CLIPS)[number];
 /** How long each clip lasts in seconds; idle and wave loop. */
-export const CLIP_LENGTH: Record<Clip, number> = { idle: 4, wave: 2, celebrate: 1.8, kick: 1.6, thumbs: 1.6, save: 1.6 };
+export const CLIP_LENGTH: Record<Clip, number> = { idle: 4, wave: 2, celebrate: 1.8, kick: 1.6, save: 1.6 };
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -645,15 +717,6 @@ export const animate = (rig: Rig, clip: Clip, t: number) => {
         rig.ball.visible = fly < 0.98 || t > 1.5;
         if (t > 1.5) rig.ball.position.set(-0.11, 0.12, 0.33);
       }
-      return;
-    }
-    case 'thumbs': {
-      applyPose(rig, 'stand');
-      breathe(rig, t);
-      const k = span(t, 0.1, 0.5) * (1 - span(t, 1.3, 1.6));
-      thumbsUp(rig, right, k);
-      rig.head.rotation.x = 0.12 * Math.sin(clamp01((t - 0.5) / 0.6) * Math.PI * 2) * k; // a nod
-      for (const e of rig.eyes) e.scale.y = 1 - 0.75 * (t > 0.6 && t < 0.75 ? 1 : 0); // a wink-ish blink
       return;
     }
     case 'save': {

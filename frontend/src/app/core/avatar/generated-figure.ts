@@ -36,7 +36,7 @@ export const figureFromId = (id: string): Figure => {
     if (field === 'beard') figure[field] = pick('beard', [12, 4, 3, 2, 1]);
     // Weights follow FIGURE_OPTIONS.hair: none, buzz, crew, fade, quiff, sidepart, slick, curly, afro, mohawk.
     else if (field === 'hair') figure[field] = pick('hair', [1, 2, 3, 3, 2, 3, 2, 2, 1, 1]);
-    else if (field === 'pose') figure[field] = pick('pose', [3, 3, 2, 1, 0, 2, 0, 0]);   // stand, arms, ball, thumbs, hips: never keeper, point or celebrate
+    else if (field === 'pose') figure[field] = pick('pose', [4, 2, 0, 0, 0, 0, 0, 0]);   // standing or on the ball: no celebrations for made-up avatars
     else figure[field] = pick(field);
   }
   return figure as unknown as Figure;

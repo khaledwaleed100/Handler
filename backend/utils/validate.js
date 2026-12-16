@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { httpError } from './httpError.js';
 import { ATTRIBUTES, POSITIONS } from '../models/Player.js';
-import { FIGURE_FIELDS, FIGURE_OPTIONS, FIGURE_VERSION } from '../models/figure.js';
+import { FIGURE_DEFAULTS, FIGURE_FIELDS, FIGURE_OPTIONS, FIGURE_RETIRED, FIGURE_VERSION } from '../models/figure.js';
 
 /**
  * Small, explicit validators. Every controller copies only the fields it
@@ -112,8 +112,10 @@ export const figure = (f) => {
     if (extra.length) throw httpError(400, 'Invalid avatar');
     const out = { v: FIGURE_VERSION };
     for (const k of FIGURE_FIELDS) {
-        if (!FIGURE_OPTIONS[k].includes(f[k])) throw httpError(400, `Invalid avatar ${k}`);
-        out[k] = f[k];
+        // An older app may not send a newer choice (it takes its default) or may send a retired one.
+        const value = FIGURE_RETIRED[k]?.[f[k]] ?? f[k] ?? FIGURE_DEFAULTS[k];
+        if (!FIGURE_OPTIONS[k].includes(value)) throw httpError(400, `Invalid avatar ${k}`);
+        out[k] = value;
     }
     return out;
 };

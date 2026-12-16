@@ -9,7 +9,7 @@ export const en = {
   live: 'Right now',
   tacc: { profile: 'Profile' },
   avatar: {
-    tile: 'My avatar', title: 'Your 3D avatar', drag: 'Drag to turn', skin: 'Skin', hair: 'Hair', hairColour: 'Hair colour', beard: 'Beard', brows: 'Eyebrows', boots: 'Boots', pose: 'Pose',
+    tile: 'My avatar', title: 'Your 3D avatar', drag: 'Drag to turn', skin: 'Skin', hair: 'Hair', hairColour: 'Hair colour', beard: 'Beard', brows: 'Eyebrows', boots: 'Boots', pose: 'Pose', shirt: 'Shirt',
     random: 'Surprise me', showAs: 'Show me as', asAvatar: 'Avatar', asPhoto: 'Photo', showHint: 'This is what your card shows. Your photo stays in your profile and in the corner of your card.', saveFirst: 'Save your avatar first, then you can show it on your card.',
     remove: 'Remove avatar', removeTitle: 'Remove your avatar?', removeBody: 'Your card goes back to your photo. Line-ups still show a made-up avatar for you.',
     opt: {
@@ -19,7 +19,8 @@ export const en = {
       beard: { none: 'Clean', stubble: 'Stubble', short: 'Short', full: 'Full', goatee: 'Goatee' },
       brows: { thin: 'Thin', normal: 'Normal', thick: 'Thick' },
       boots: { black: 'Black', white: 'White', red: 'Red', blue: 'Blue', gold: 'Gold', neon: 'Neon' },
-      pose: { stand: 'Standing', arms: 'Arms crossed', ball: 'On the ball', thumbs: 'Thumbs up', celebrate: 'Celebrating', hips: 'Hands on hips', point: 'Pointing', keeper: 'Keeper' }
+      pose: { stand: 'Standing', ball: 'On the ball', celebrate: 'Celebrating', keeper: 'Keeper', airplane: 'Aeroplane', kneeslide: 'Knee slide', siu: 'Siuuu', flex: 'Flex' },
+      shirt: { green: 'Green', red: 'Red', blue: 'Blue', sky: 'Sky blue', white: 'White', black: 'Black', yellow: 'Yellow', orange: 'Orange', purple: 'Purple', maroon: 'Maroon' }
     }
   },
   inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },

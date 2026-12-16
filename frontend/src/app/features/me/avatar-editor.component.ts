@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { DEFAULT_KIT, FIGURE_FIELDS, FIGURE_OPTIONS, Figure, FigureField, SWATCH_FIELDS, swatchColour } from '../../core/avatar/figure-options';
+import { FIGURE_FIELDS, FIGURE_OPTIONS, Figure, FigureField, SWATCH_FIELDS, swatchColour } from '../../core/avatar/figure-options';
 import { figureFromId } from '../../core/avatar/generated-figure';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { Ui } from '../../core/ui.service';
@@ -28,7 +28,7 @@ export const sameFigure = (a: Figure | null | undefined, b: Figure | null | unde
   template: `
     @if (me(); as p) {
       <div class="card avatar-stage">
-        <app-figure-live [figure]="draft()" [kit]="kit" [label]="'avatar.title' | t">
+        <app-figure-live [figure]="draft()" [label]="'avatar.title' | t">
           <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="8" />
         </app-figure-live>
         <p class="avatar-drag">{{ 'avatar.drag' | t }}</p>
@@ -77,7 +77,6 @@ export class AvatarEditorComponent {
   private i18n = inject(I18n);
 
   readonly groups = EDITOR_GROUPS;
-  readonly kit = DEFAULT_KIT;
   me = computed(() => this.auth.player());
   busy = signal(false);
 
