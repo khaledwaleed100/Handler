@@ -26,7 +26,13 @@ A vote far from the others is softened, never thrown away. Fewer voters move a r
 
 **Kudos and badges.** After a match each player can give up to two positive stickers (Great spirit, Best pass, Hardest worker, Made us laugh); nobody sees who gave them. Badges are football crests earned by doing things (goals, wins, clean sheets, turning up, paying, each sticker and more), in six tiers from bronze to legend.
 
-**Match day.** A line-up walk-out introduces both sides the first time a match with teams is opened. The organizer checks players in as on time or late and ticks who has paid. Players see their own punctuality and can tap "This is wrong" within 48 hours.
+**Match day.** A line-up walk-out introduces both sides, with each player's avatar in their team's colours, the first time a match with teams is opened. The organizer checks players in as on time or late and ticks who has paid. Players see their own punctuality and can tap "This is wrong" within 48 hours.
+
+**3D avatars.** Each player can make a cartoon footballer (Me → My avatar): skin, hair and its colour, beard, eyebrows, boots, a shirt colour (10 to pick from) and a pose (standing, on the ball, celebrating, keeper, aeroplane, knee slide, siuuu, flex). The preview turns with a finger and moves into each new pose. "Show me as: Avatar / Photo" is a switch on the same screen. The avatar appears on the player's card and on the line-up walk-out; someone who hasn't made one gets a generated avatar on the line-ups, so every line-up looks complete. Avatars are built in code from a few stored choices (no model files), drawn once and kept on the phone; only the editor shows a live 3D view.
+
+**Team of the Week.** A live accordion on the Me screen with the five players whose ratings are highest after their matches that week (goals break ties). Past weeks keep the team they had, and it can be shared as a picture.
+
+**Safety nets.** A deleted match stays in Organizer → Group → Recently deleted for 2 days and can be restored with its teams and result. A nightly encrypted copy of the whole database is kept by GitHub for 2 days; setup and restore steps are in [DEPLOY.md](DEPLOY.md).
 
 **Behaviour, privately.** After each match: "Happy to play with them again? 👍/👎". Only a pattern raises a quiet flag for the organizer.
 
@@ -38,7 +44,14 @@ A vote far from the others is softened, never thrown away. Fewer voters move a r
 
 **News and reaching people.** The organizer can post announcements and notify the group from any match, by phone notification and email. Everything the app tells a person is kept in their updates inbox (the bell) for six months. Reminders go out automatically the day before and about 2 hours before kick-off.
 
-**Everything else.** In / Out replies with an automatic waitlist, a calendar, "Add to calendar", weather at kick-off, a progress page with a match-rating chart, an awards table, English and Arabic (right-to-left), dark and light themes, small animations (which stop for "reduce motion"), and installation as a phone app.
+**Everything else.** In / Out replies with an automatic waitlist, a calendar, "Add to calendar", weather at kick-off, a progress page with a match-rating chart, an awards table, English and Arabic (right-to-left), and installation as a phone app. It's built to feel smooth: dark (default) and light (warm ivory) themes that switch in one frame, a floating glass tab bar, soft emerald lights drifting behind the screens, fields that show what's wrong once you leave them, bottom sheets you can drag down to close, and a "Try again" card when a screen can't load. All motion stops for "reduce motion".
+
+## Built with
+
+- **App:** Angular 22 and TypeScript 6 (standalone components, signals), Tailwind CSS 3.
+- **Avatars:** three.js, loaded only when an avatar is first needed, so the first download stays small.
+- **Server:** Node 22, Express 5, MongoDB with Mongoose 9.
+- **Hosting and services:** Render, MongoDB Atlas, Cloudinary (photos), Brevo (email), web-push (phone notifications), Google sign-in.
 
 ## Privacy rules (enforced on the server, in `backend/services/views.js`)
 
@@ -47,7 +60,15 @@ A vote far from the others is softened, never thrown away. Fewer voters move a r
 - **The organizer also sees:** every rating and level, rating reports, contact details (phone only if the player agreed), punctuality, payments and the concern flag.
 - **Nobody ever sees:** who rated whom, who sent a sticker, or play-with / prefer-not picks.
 
+## Security
+
+- **Sign-in:** a short-lived access token, plus a refresh cookie that is `httpOnly`, `secure`, `sameSite` and only sent to `/api/auth`. Those two cookie routes also check the request really comes from the app's own site (`backend/middlewares/sameSiteOnly.js`).
+- **Abuse limits and clean input:** rate limits (`rateLimiter.js`) and input cleaning (`sanitize.js`). Every route's access rule is in `backend/routes/index.js`.
+- **On GitHub:** CodeQL scans every pull request, and Dependabot proposes minor and patch updates each week (major versions are done by hand). The setup is in [DEPLOY.md](DEPLOY.md), "Security switches on GitHub".
+
 ## Running it locally
+
+You need Node 22. Avatars need a browser with WebGL (every current phone and browser has it; without it the photo shows instead).
 
 ```bash
 cd backend && npm install
@@ -64,7 +85,7 @@ cd backend && npm test
 cd ../frontend && npm run test:ci
 ```
 
-The backend tests include a full match-week run through the API. The app tests need Chrome. GitHub runs both on pull requests.
+The backend tests include a full match-week run through the API. The app tests need Chrome. GitHub runs both, plus the CodeQL scan, on pull requests, and runs the encrypted database backup twice a day.
 
 ## Deploying
 
@@ -88,18 +109,24 @@ Old poll records stay in the database, unused.
 ```
 backend/
   models/        User, Player, Match, PeerRating, RatingHistory, Preference, Settings, Poll,
-                 Announcement, Notification, Venue, Feedback
+                 Announcement, Notification, Venue, Feedback, Trash (recycle bin), figure (avatar choices)
   services/      ratingService (rating maths), standingsService (recomputes everyone from match
                  history, erases counted votes), matchRatings (Player of the Match), badgeService,
                  balancingService (team-maker), matchService, schedulerService (reminders),
-                 reportService, summaryService, views (privacy), push, email
+                 reportService, summaryService, teamOfWeekService, trashService (recycle bin),
+                 leadersService (awards table), activityService, photoService, eventsService
+                 (live updates), views (privacy), push, email
   controllers/   auth (incl. Google), me, matches, extras (kudos, payments, pitches), organizer,
-                 announcements, benchmark
+                 announcements, benchmark, team (Team of the Week)
+  middlewares/   authMiddleware, sameSiteOnly, rateLimiter, sanitize
   routes/index.js   every route and who may call it, in one file
-  scripts/       demo, eraseVotes, resetData
+  scripts/       demo, eraseVotes, resetData, backup, restoreFromBackup
   tests/         unit tests + end-to-end API tests
 frontend/src/app/
   core/          API client, login session, translations (en/ar), theme, models
-  shared/ui/     pitch, player card, reply card, badges, line-up walk-out, kudos, icons, pop-ups
+  core/avatar/   the 3D figure (builder, choices, kits) and the picture cache
+  shared/ui/     pitch, player card, reply card, badges, line-up walk-out, kudos, icons, pop-ups,
+                 live avatar and picture, glass tab bar, team accordion, skeletons
   features/      home, news, matches, match, rate, squad, me, organizer, auth
+.github/workflows/   backend tests, frontend tests, CodeQL, nightly backup
 ```
