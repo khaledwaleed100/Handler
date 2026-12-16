@@ -89,7 +89,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         }
 
       } @else {
-        <app-skeleton kind="profile" />
+        <app-skeleton kind="profile" [failed]="failed()" (retry)="load()" />
       }
     </div>`
 })
@@ -105,10 +105,15 @@ export class ProgressPage implements OnInit {
   /** The three medals nearest their next tier. */
   closest = (p: Progress) => p.medals.filter(m => m.next).sort((a, b) => b.n / b.next! - a.n / a.next!).slice(0, 3);
 
-  async ngOnInit() {
+  failed = signal(false);
+
+  ngOnInit() { this.load(); }
+
+  async load() {
     // The saved copy shows at once; the fresh one replaces it (or stays when offline).
     const saved = this.api.cached.progress();
     if (this.api.showNow(saved)) this.data.set(saved.data);
-    try { this.data.set(await this.api.progress()); } catch (err) { if (saved) this.data.set(saved.data); else this.ui.error(err); }
+    this.failed.set(false);
+    try { this.data.set(await this.api.progress()); } catch (err) { if (saved) this.data.set(saved.data); else { this.ui.error(err); this.failed.set(true); } }
   }
 }

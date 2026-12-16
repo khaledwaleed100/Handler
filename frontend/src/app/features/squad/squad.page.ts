@@ -50,7 +50,9 @@ const readGrid = () => { try { return localStorage.getItem('squad:grid') === '1'
         </button>
       </div>
 
-      @if (loading() && !players().length) {
+      @if (failed() && !players().length) {
+        <app-skeleton [failed]="true" (retry)="load()" />
+      } @else if (loading() && !players().length) {
         <app-skeleton kind="rows" [count]="6" />
       } @else if (grid()) {
         <div class="stagger grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
@@ -92,6 +94,7 @@ export class SquadPage implements OnInit {
   players = signal<PublicPlayer[]>([]);
   loading = signal(true);
   savedAt = signal<number | null>(null);
+  failed = signal(false);
   query = signal('');
   pos = signal<Position | null>(null);
   sort = signal<'overall' | 'goals' | 'name' | null>(null);
@@ -130,10 +133,11 @@ export class SquadPage implements OnInit {
   async load() {
     const saved = this.api.cached.players();
     if (this.api.showNow(saved)) this.players.set(saved.data);
+    this.failed.set(false);
     try {
       this.players.set(await this.api.players());
     } catch (err) {
-      if (saved) { this.players.set(saved.data); this.savedAt.set(saved.at); } else this.ui.error(err);
+      if (saved) { this.players.set(saved.data); this.savedAt.set(saved.at); } else { this.ui.error(err); this.failed.set(true); }
     } finally {
       this.loading.set(false);
     }

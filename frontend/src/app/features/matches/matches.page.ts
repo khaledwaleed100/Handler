@@ -42,7 +42,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
       </div>
 
       <app-saved-note [at]="savedAt()" />
-      @if (loading() && !list()) {
+      @if (failed() && !list()) {
+        <app-skeleton [failed]="true" (retry)="load()" />
+      } @else if (loading() && !list()) {
         <app-skeleton kind="cards" [count]="3" />
       } @else if (list(); as l) {
         @if (!l.matches.length) {
@@ -101,14 +103,13 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
     @if (creating()) {
       <div class="sheet-backdrop" appSheet (dismiss)="creating.set(false)" (click)="creating.set(false)">
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="create()">
-          <div class="sheet-handle"></div>
           <h2 class="mb-4 text-lg font-black">{{ 'match.newMatch' | t }}</h2>
-          <label class="field"><span>{{ 'match.place' | t }}</span>
+          <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.place' | t }}</span>
             <input class="input" name="place" [ngModel]="form.place" (ngModelChange)="setPlace($event)" required maxlength="80" list="saved-places" />
             <datalist id="saved-places">@for (p of placeNames(); track p) { <option [value]="p"></option> }</datalist>
           </label>
           <div class="grid grid-cols-2 gap-3">
-            <label class="field"><span>{{ 'match.date' | t }}</span>
+            <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.date' | t }}</span>
               <input class="input" type="date" name="date" [(ngModel)]="form.date" [min]="today" required /></label>
             <label class="field order-last col-span-2"><span>{{ 'match.time' | t }}</span>
               <app-time-picker [value]="form.time" (valueChange)="form.time = $event" /></label>
@@ -153,6 +154,7 @@ export class MatchesPage implements OnInit {
   loading = signal(true);
   private page = 1;
   savedAt = signal<number | null>(null);
+  failed = signal(false);
   creating = signal(false);
   busy = signal(false);
   recentPlaces = signal<string[]>([]);
@@ -220,6 +222,7 @@ export class MatchesPage implements OnInit {
     const saved = page === 1 ? this.api.cached.matches(scope) : null;
     if (this.api.showNow(saved)) this.list.set(saved.data);
     this.loading.set(true);
+    this.failed.set(false);
     try {
       const fresh = await this.api.matches(scope, page);
       if (current()) {
@@ -228,7 +231,7 @@ export class MatchesPage implements OnInit {
         this.savedAt.set(null);
       }
     } catch (err) {
-      if (saved && current()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) this.ui.error(err);
+      if (saved && current()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) { this.ui.error(err); this.failed.set(true); }
     } finally {
       this.loading.set(false);
     }

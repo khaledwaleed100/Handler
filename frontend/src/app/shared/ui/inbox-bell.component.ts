@@ -20,7 +20,6 @@ import { IconComponent } from './icon.component';
     @if (open()) {
       <div class="sheet-backdrop" appSheet (dismiss)="open.set(false)" (click)="open.set(false)">
         <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="'inbox.title' | t" (click)="$event.stopPropagation()">
-          <div class="sheet-handle"></div>
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-lg font-black">{{ 'inbox.title' | t }}</h2>
             <button type="button" class="icon-btn" [attr.aria-label]="'app.close' | t" (click)="open.set(false)"><app-icon name="x" /></button>

@@ -25,7 +25,13 @@ export class ThemeService {
     });
     effect(() => {
       const t = this.theme();
-      document.documentElement.classList.toggle('dark', t === 'dark');
+      const root = document.documentElement;
+      if (root.classList.contains('dark') !== (t === 'dark')) {
+        // Switch in one frame: without this, every colour transition would fade at its own speed.
+        root.classList.add('theme-switching');
+        root.classList.toggle('dark', t === 'dark');
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+      }
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b1110' : '#f2f5f3');
     });
   }

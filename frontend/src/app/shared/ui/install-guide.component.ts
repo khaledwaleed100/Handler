@@ -16,7 +16,6 @@ const isSafari = () => /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiO
   template: `
     <div class="sheet-backdrop" appSheet (dismiss)="closed.emit()" (click)="closed.emit()">
       <div class="sheet !mb-12" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-        <div class="sheet-handle"></div>
         <h2 class="text-lg font-black">{{ 'me.iosTitle' | t }}</h2>
         @if (!safari) { <p class="chip chip-warn mt-3 !whitespace-normal !rounded-xl !py-2">{{ 'me.iosOpenSafari' | t }}</p> }
         <ol class="mt-4 flex flex-col gap-3">

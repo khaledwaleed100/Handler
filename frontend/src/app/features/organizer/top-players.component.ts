@@ -46,7 +46,6 @@ import { SkillBarComponent } from '../../shared/ui/skill-bar.component';
     @if (picking(); as a) {
       <div class="sheet-backdrop" appSheet (dismiss)="picking.set(null)" (click)="picking.set(null)">
         <div class="sheet" (click)="$event.stopPropagation()">
-          <div class="sheet-handle"></div>
           <h2 class="mb-3 text-lg font-black">{{ 'top.pick' | t: { skill: (('attr.' + a) | t) } }}</h2>
           <div class="stagger flex max-h-[55dvh] flex-col gap-1 overflow-y-auto">
             @for (p of squad(); track p._id) {

@@ -22,11 +22,11 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
       }
       <app-google-button (credential)="onGoogle($event)" />
       <form (ngSubmit)="submit()" class="rise">
-        <label class="field">
+        <label class="field" [attr.data-error]="'field.email' | t">
           <span>{{ 'auth.email' | t }}</span>
           <input class="input" type="email" name="email" [(ngModel)]="email" required autocomplete="email" inputmode="email" />
         </label>
-        <label class="field">
+        <label class="field" [attr.data-error]="'field.required' | t">
           <span>{{ 'auth.password' | t }}</span>
           <span class="relative block">
             <input class="input !pe-20" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" required autocomplete="current-password" />

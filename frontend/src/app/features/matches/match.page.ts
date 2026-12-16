@@ -57,6 +57,7 @@ export class MatchPage implements OnInit {
 
   match = signal<MatchWithPlayers | null>(null);
   loading = signal(true);
+  failed = signal(false);
   busy = signal(false);
   tab = signal<Tab>('players');
   /** The edit form is open. */
@@ -232,6 +233,7 @@ export class MatchPage implements OnInit {
 
   async load() {
     this.loading.set(true);
+    this.failed.set(false);
     const saved = this.api.cached.match(this.id());
     if (this.api.showNow(saved)) this.setMatch(saved.data);
     try {
@@ -245,7 +247,7 @@ export class MatchPage implements OnInit {
         this.api.favorites().then(ids => this.favorites.set(new Set(ids))).catch(() => {});
       }
     } catch (err) {
-      if (saved) { if (!this.match()) this.setMatch(saved.data); } else this.ui.error(err);
+      if (saved) { if (!this.match()) this.setMatch(saved.data); } else { this.ui.error(err); this.failed.set(true); }
     } finally {
       this.loading.set(false);
     }

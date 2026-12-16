@@ -29,7 +29,6 @@ export class ChoiceService {
     @if (choices.shown(); as r) {
       <div class="sheet-backdrop choice-backdrop" appSheet (dismiss)="choices.close()" (click)="choices.close()">
         <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="r.title" (click)="$event.stopPropagation()">
-          <div class="sheet-handle"></div>
           @if (r.faces; as f) {
             <header class="faces-head">
               <button type="button" class="icon-btn faces-close" [attr.aria-label]="'app.close' | t" (click)="choices.close()"><app-icon name="x" /></button>

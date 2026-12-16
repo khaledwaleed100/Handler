@@ -236,11 +236,13 @@ export class OrganizerPage implements OnInit, OnDestroy {
 
   // Disputes
   async decide(matchId: string, playerId: string, decision: 'accept' | 'reject') {
+    if (this.busy()) return; // a second tap would answer a dispute that is already settled
+    this.busy.set(true);
     try {
       await this.api.resolveDispute(matchId, playerId, decision);
       this.data.update(d => ({ ...d, disputes: (d.disputes ?? []).filter(x => !(x.matchId === matchId && x.playerId === playerId)), counts: { disputes: Math.max(0, (d.counts?.disputes ?? 1) - 1) } }));
       this.ui.haptic();
-    } catch (err) { this.ui.error(err); }
+    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
 
   // Members

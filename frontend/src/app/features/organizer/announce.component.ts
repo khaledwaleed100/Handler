@@ -87,12 +87,11 @@ const REMIND_GAP = 6 * 3600 * 1000;
     @if (composing()) {
       <div class="sheet-backdrop" appSheet (dismiss)="composing.set(false)" (click)="composing.set(false)">
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="send()">
-          <div class="sheet-handle"></div>
           <h2 class="mb-3 text-lg font-black">{{ 'news.composeTitle' | t }}</h2>
-          <label class="field"><span>{{ 'news.titleLabel' | t }}</span>
+          <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'news.titleLabel' | t }}</span>
             <input class="input" name="title" [ngModel]="title()" (ngModelChange)="title.set($event)" maxlength="80" required [placeholder]="'news.titleHint' | t" />
           </label>
-          <label class="field"><span>{{ 'news.bodyLabel' | t }}</span>
+          <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'news.bodyLabel' | t }}</span>
             <textarea class="input" name="body" rows="5" [ngModel]="body()" (ngModelChange)="body.set($event)" maxlength="1500" required [placeholder]="'news.bodyHint' | t"></textarea>
           </label>
           <button type="button" class="btn btn-sm btn-ghost mb-2" (click)="showAr.set(!showAr())">{{ showAr() ? '−' : '+' }} {{ 'news.arToggle' | t }}</button>

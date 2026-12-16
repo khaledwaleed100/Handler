@@ -4,6 +4,7 @@ import { PhotoViewerComponent } from './shared/ui/photo-viewer.component';
 import { PullToRefreshDirective } from './shared/ui/pull-to-refresh.directive';
 import { LevelUpComponent } from './shared/ui/level-up.component';
 import { BackdropComponent } from './shared/ui/backdrop.component';
+import { GlassTabsDirective } from './shared/ui/glass-tabs.directive';
 import { startScrollReveal } from './core/reveal';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -30,11 +31,13 @@ export const hidesNav = (url: string) => /^\/(?:login|join|forgot)(?:[/?#]|$)/.t
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChoiceSheetComponent, RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent],
+  imports: [ChoiceSheetComponent, RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent, GlassTabsDirective],
   template: `
     @if (showNav()) {
-      <nav class="tabbar md:!bottom-auto md:top-0 md:border-b md:border-t-0" aria-label="Main">
-        <div class="mx-auto flex max-w-2xl items-stretch">
+      <div class="tabbar-fade" aria-hidden="true"></div>
+      <nav class="tabbar" aria-label="Main">
+        <div class="tabbar-track" appGlassTabs>
+          <span class="tab-lens" aria-hidden="true"></span>
           @for (tab of tabs(); track tab.path) {
             <a class="tab" [routerLink]="tab.path" routerLinkActive="on" [attr.aria-label]="tab.label | t">
               <app-icon [name]="tab.icon" [size]="24" />
@@ -47,7 +50,7 @@ export const hidesNav = (url: string) => /^\/(?:login|join|forgot)(?:[/?#]|$)/.t
     <!-- Faint footballs and crests drifting behind every signed-in screen. It lives here, not in each
          page, so it keeps floating smoothly from one screen to the next instead of starting over. -->
     @if (showNav()) { <app-backdrop /> }
-    <main class="md:pt-[var(--tabbar-h)]" [pullToRefresh]="reopen">
+    <main class="md:pt-[var(--tabbar-top-space)]" [pullToRefresh]="reopen">
       <!-- Pulling down on a screen without its own refresh opens it again, which loads it fresh. -->
       @if (outlet()) { <router-outlet /> }
     </main>

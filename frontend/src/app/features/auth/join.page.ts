@@ -50,21 +50,21 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
               } @else {
                 <app-google-button (credential)="onGoogle($event)" />
               }
-              <label class="field"><span>{{ 'auth.name' | t }}</span>
+              <label class="field" [attr.data-error]="'field.name' | t"><span>{{ 'auth.name' | t }}</span>
                 <input class="input" name="name" [(ngModel)]="name" required minlength="2" maxlength="40" autocomplete="name" /></label>
               @if (!googleEmail()) {
-                <label class="field"><span>{{ 'auth.email' | t }}</span>
+                <label class="field" [attr.data-error]="'field.email' | t"><span>{{ 'auth.email' | t }}</span>
                   <input class="input" type="email" name="email" [(ngModel)]="email" required autocomplete="email" inputmode="email" /></label>
               }
-              <label class="field"><span>{{ 'auth.phone' | t }}</span>
+              <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'auth.phone' | t }}</span>
                 <input class="input" type="tel" name="phone" [(ngModel)]="phone" required autocomplete="tel" inputmode="tel" dir="ltr" placeholder="+20 1xx xxx xxxx" /></label>
               @if (!googleEmail() && inviteState() === 'organizer') {
-                <label class="field"><span>{{ 'auth.setupCode' | t }}</span>
+                <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'auth.setupCode' | t }}</span>
                   <input class="input" name="setupCode" [(ngModel)]="setupCode" required autocomplete="off" dir="ltr" />
                   <p class="hint">{{ 'auth.setupCodeHint' | t }}</p></label>
               }
               @if (!googleEmail()) {
-                <label class="field"><span>{{ 'auth.newPassword' | t }}</span>
+                <label class="field" [attr.data-error]="'field.password' | t"><span>{{ 'auth.newPassword' | t }}</span>
                   <span class="relative block">
                     <input class="input !pe-20" [type]="shown() ? 'text' : 'password'" name="password" [(ngModel)]="password" required minlength="8" autocomplete="new-password" />
                     <button type="button" class="pw-show" [attr.aria-pressed]="shown()" (click)="shown.set(!shown())">{{ (shown() ? 'auth.hide' : 'auth.show') | t }}</button>

@@ -17,7 +17,7 @@ import { backThroughSteps } from '../../core/popup.service';
       @switch (step()) {
         @case ('email') {
           <form (ngSubmit)="send()" class="rise">
-            <label class="field"><span>{{ 'auth.email' | t }}</span>
+            <label class="field" [attr.data-error]="'field.email' | t"><span>{{ 'auth.email' | t }}</span>
               <input class="input" type="email" name="email" [(ngModel)]="email" required autocomplete="email" inputmode="email" /></label>
             @if (error()) { <p class="error-text mb-3">{{ error() }}</p> }
             <button class="btn btn-primary btn-block" [disabled]="busy() || !email()">{{ 'auth.sendCode' | t }}</button>
@@ -26,11 +26,11 @@ import { backThroughSteps } from '../../core/popup.service';
         @case ('code') {
           <form (ngSubmit)="reset()" class="rise">
             <p class="card card-pad mb-4 text-sm">{{ 'auth.codeSent' | t }}</p>
-            <label class="field"><span>{{ 'auth.code' | t }}</span>
+            <label class="field" [attr.data-error]="'field.code' | t"><span>{{ 'auth.code' | t }}</span>
               <input class="input text-center text-2xl font-black tracking-[0.5em] num" name="code" [(ngModel)]="code"
                      inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required dir="ltr" /></label>
-            <label class="field"><span>{{ 'auth.newPassword' | t }}</span>
-              <input class="input" type="password" name="pw" [(ngModel)]="password" autocomplete="new-password" required />
+            <label class="field" [attr.data-error]="'field.password' | t"><span>{{ 'auth.newPassword' | t }}</span>
+              <input class="input" type="password" name="pw" [(ngModel)]="password" autocomplete="new-password" required minlength="8" />
               <p class="hint">{{ 'auth.passwordHint' | t }}</p></label>
             @if (error()) { <p class="error-text mb-3">{{ error() }}</p> }
             <button class="btn btn-primary btn-block" [disabled]="busy() || code().length !== 6 || password().length < 8">{{ 'auth.setPassword' | t }}</button>

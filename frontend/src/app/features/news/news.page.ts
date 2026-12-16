@@ -32,7 +32,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         </div>
         <p class="hint">{{ 'news.readNote' | t }}</p>
       } @else {
-        <app-skeleton kind="rows" [count]="2" />
+        <app-skeleton kind="rows" [count]="2" [failed]="failed()" (retry)="load()" />
       }
     </div>`
 })
@@ -40,13 +40,15 @@ export class NewsPage implements OnInit {
   private api = inject(Api);
   private ui = inject(Ui);
   items = signal<Announcement[] | null>(null);
+  failed = signal(false);
   readonly reload = () => this.load();
 
   constructor() { inject(LiveService).on(['announcements'], () => this.load()); }
   ngOnInit() { this.load(); }
 
   async load() {
-    try { this.items.set(await this.api.announcements()); } catch (err) { if (!this.items()) this.ui.error(err); }
+    this.failed.set(false);
+    try { this.items.set(await this.api.announcements()); } catch (err) { if (!this.items()) { this.ui.error(err); this.failed.set(true); } }
   }
 
   markSeen(a: Announcement) {

@@ -22,6 +22,13 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # postprocessing 6.39 (the avatar pictures' effects), and angular-three if it is ever added,
+      # only work with three below 0.188. Remove these two lines once a postprocessing release
+      # accepts three 0.188, and then update three, @types/three and postprocessing together.
+      - dependency-name: 'three'
+        versions: ['>=0.188.0']
+      - dependency-name: '@types/three'
+        versions: ['>=0.188.0']
     groups:
       # Angular's packages must always move together, so they are one pull request.
       angular:
