@@ -193,6 +193,10 @@
     transition: transform .12s var(--ease-out), background-color .15s, opacity .15s;
   }
   .btn:active:not(:disabled) { transform: scale(0.97); }
+  /* The same press-in for everything else you tap, so every control answers the finger. */
+  :is(button.chip, a.chip, .seg > button, .icon-btn, a.card, button.card) { transition: transform .12s var(--ease-out); }
+  :is(button.chip, a.chip, .seg > button, .icon-btn, a.card, button.card):active:not(:disabled) { transform: scale(0.96); }
+  .tab:active { scale: 0.94; }
   .btn:disabled { opacity: .5; }
   .btn-sm { min-height: 2.5rem; @apply rounded-xl px-3 text-sm; }
   .btn-primary { background: var(--primary); color: var(--on-primary); }
@@ -446,6 +450,7 @@
   .tab {
     @apply relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold;
     z-index: 1;
+    transition: scale .12s var(--ease-out);
     height: calc(var(--tabbar-h) - 0.75rem);
     color: var(--text-muted);
   }
@@ -614,6 +619,12 @@
 /* Page transitions (View Transitions API, where supported).
    Going deeper (a match, a player) slides in from the side; going back slides the other way;
    switching tabs cross-fades. Mirrored for Arabic. The tab bar stays put. */
+/* Smooth height: sections that open and close (<details>) grow to their own height instead of
+   jumping. Browsers that can't animate to "auto" simply open at once, as before. */
+:root { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size .3s var(--ease-out), content-visibility .3s allow-discrete; }
+details[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) { details::details-content { transition: none; } }
 :root { --vt-shift: 24%; }
 :root[dir='rtl'] { --vt-shift: -24%; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; animation-timing-function: var(--ease-out); }

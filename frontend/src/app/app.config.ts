@@ -7,9 +7,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/http';
 import { AuthService } from './core/auth.service';
 import { ThemeService } from './core/theme.service';
-
-/** Bottom-bar tabs, left to right. */
-const TABS = ['home', 'matches', 'squad', 'vote', 'me', 'organizer'];
+import { slideDirection } from './core/slide';
 
 /** ['matches', ':id', 'rate'] style path of a route, for comparing how deep two screens are. */
 const routePath = (snap: ActivatedRouteSnapshot): string[] => {
@@ -28,13 +26,8 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ canceledNavigationResolution: 'computed' }),
       withViewTransitions({
         skipInitialTransition: true,
-        // Slide direction: deeper = forward, shallower = back, between tabs = cross-fade.
         onViewTransitionCreated: ({ transition, from, to }) => {
-          const a = routePath(from);
-          const b = routePath(to);
-          const nav = b.length > a.length ? 'forward' : b.length < a.length ? 'back'
-            : TABS.indexOf(b[0]) >= 0 && TABS.indexOf(a[0]) >= 0 && a[0] !== b[0] ? 'fade' : 'forward';
-          document.documentElement.dataset['nav'] = nav;
+          document.documentElement.dataset['nav'] = slideDirection(routePath(from), routePath(to));
           transition.finished.finally(() => delete document.documentElement.dataset['nav']);
         }
       }),
