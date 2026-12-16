@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 /**
  * Very faint football things drifting behind every signed-in screen (placed once, in the app shell):
  * a ball, a goal net, the referee's whistle and cards, a boot and a cone.
+ * Three soft lights drift behind them too (two in the CSS corners, one along the bottom): gold in
+ * light mode, emerald in dark mode, tinting the glass cards and the tab bar.
  * Only transforms move, so it costs the phone almost nothing; with "reduce motion" on, it stands still.
  */
 @Component({
@@ -10,6 +12,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'backdrop', 'aria-hidden': 'true' },
   template: `
+    <span class="bd-glow"></span>
     <svg class="bd-ball bd-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1"><circle cx="12" cy="12" r="9" /><path d="M12 7.500l3.200 2.300-1.200 3.700h-4l-1.200-3.700z" /></svg>
     <!-- Goal with its net -->
     <svg class="bd-item bd-b" viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 30V4h42v26" /><path stroke-width=".7" d="M3 11h42M3 18h42M3 25h42M10 4v26M17 4v26M24 4v26M31 4v26M38 4v26" /></svg>
