@@ -181,13 +181,16 @@
   .muted { color: var(--text-muted); }
 
   .card {
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
   }
-  /* Dark mode: a faint light catch along the top edge, like the tab bar's glass rim. */
-  .dark .card { box-shadow: inset 0 1px 0 rgba(242, 236, 220, 0.05), var(--shadow); }
+  /* Subtle glass, the same material as the tab bar but without its blur (blur behind every card
+     would cost smoothness while scrolling on cheaper phones): a see-through tint of the card
+     colour, lighter at the top, with a bright rim along the top edge. */
+  .card, .hub-tile, .team-card {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-elev) 72%, transparent), color-mix(in srgb, var(--bg-elev) 50%, transparent));
+    border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+    box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 color-mix(in srgb, var(--text) 4%, transparent), var(--shadow);
+  }
   .card-pad { padding: 1.125rem; }
   .sunk {
     background: var(--bg-sunk);
@@ -232,7 +235,8 @@
   /* Segmented control (tabs inside a screen). Scrolls sideways if it doesn't fit. */
   .seg {
     @apply flex gap-1 p-1 overflow-x-auto;
-    background: var(--bg-sunk);
+    background: color-mix(in srgb, var(--bg-sunk) 70%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 6%, transparent);
     border-radius: var(--r-md);
     scrollbar-width: none;
   }
@@ -244,9 +248,9 @@
     color: var(--text-muted);
   }
   .seg > button.on {
-    background: var(--bg-elev);
+    background: color-mix(in srgb, var(--bg-elev) 85%, transparent);
     color: var(--text);
-    box-shadow: var(--shadow);
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 
   .field { @apply block mb-4; }
@@ -332,7 +336,7 @@
 
   @media screen { .off-page { display: none; } }
 
-  .hub-tile { @apply flex min-h-[6rem] flex-col justify-between gap-2 p-3.5; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); transition: transform .12s var(--ease-out); }
+  .hub-tile { @apply flex min-h-[6rem] flex-col justify-between gap-2 p-3.5; border-radius: var(--radius); transition: transform .12s var(--ease-out); }
   .hub-tile:active { transform: scale(.97); }
 
   /* Small status pill: one line, text in the middle. */
@@ -342,7 +346,10 @@
   .card .status-chip.live { background: var(--primary-soft); color: var(--primary-strong); }
 
   /* Faint footballs and crests drifting behind every signed-in screen. */
-  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--text); }
+  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--text);
+    /* Soft colour behind the glass, so the cards have something to tint. */
+    background: radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%),
+      radial-gradient(60% 40% at 100% 55%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 70%); }
   .backdrop > * { position: absolute; opacity: .06; }
   .dark .backdrop > * { opacity: .07; }
   .bd-ball, .bd-item { width: 4.5rem; height: 4.5rem; }
@@ -475,6 +482,16 @@
   }
   @media (prefers-reduced-transparency: reduce) {
     .tabbar, .tabbar[data-compact] { background-image: none; background-color: var(--bg-elev); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
+  /* The page fades out just before it reaches the floating bar, so nothing busy shows around the
+     pill (phones: at the bottom; from tablets up: under the top bar). */
+  .tabbar-fade {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 39; pointer-events: none;
+    height: calc(var(--tabbar-space) + 1.75rem);
+    background: linear-gradient(to bottom, transparent, var(--bg) 62%);
+  }
+  @media (min-width: 768px) {
+    .tabbar-fade { top: 0; bottom: auto; height: calc(var(--tabbar-top-space) + 0.5rem); background: linear-gradient(to top, transparent, var(--bg) 62%); }
   }
   /* Animations off: the lens and the bar change at once, with no slide or stretch. */
   @media (prefers-reduced-motion: reduce) {
@@ -815,9 +832,12 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 .me-tile:active .me-icon { transform: scale(.9); }
 /* The pulsing "live" dot on the Team of the Week tile. */
 .me-icon { position: relative; }
+/* The Me tiles' icons as glossy glass: a light sheen across the top and a bright rim. */
+.me-icon { background-image: linear-gradient(160deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06) 48%, rgba(0, 0, 0, .14));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 1px rgba(255, 255, 255, .18), 0 10px 20px -8px rgba(0, 0, 0, .5); }
 .me-live { position: absolute; top: .35rem; inset-inline-end: .35rem; border: 2px solid rgba(255,255,255,.85); width: .7rem; height: .7rem; }
 /* Team of the Week: the card that is shared as a picture. */
-.team-card { padding: 1rem; border-radius: 1.25rem; background: var(--bg-elev); border: 1px solid var(--border); }
+.team-card { padding: 1rem; border-radius: 1.25rem; }
 .me-label { font-size: .74rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 /* ── The full player card: a matchday card on a mown pitch ───────────────── */
 .fcard { overflow: hidden; border-radius: 1.5rem; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -1031,7 +1051,7 @@ html.standalone body { overflow-x: clip; overscroll-behavior: none; }
 /* "Save as PDF": just the report, in black on white */
 @media print {
   :root, .dark { --bg: #fff; --bg-elev: #fff; --bg-sunk: #f1f5f9; --text: #0f172a; --text-muted: #475569; --border: #cbd5e1; --shadow: none; }
-  .tabbar, .no-print, app-overlays { display: none !important; }
+  .tabbar, .tabbar-fade, .no-print, app-overlays { display: none !important; }
   body { background: #fff !important; }
   .report { max-width: none; padding: 0 !important; }
   .report article { break-inside: avoid; }

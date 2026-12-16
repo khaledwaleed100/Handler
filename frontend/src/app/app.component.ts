@@ -34,6 +34,7 @@ export const hidesNav = (url: string) => /^\/(?:login|join|forgot)(?:[/?#]|$)/.t
   imports: [ChoiceSheetComponent, RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, OverlaysComponent, InfoSheetComponent, LevelUpComponent, HintSheetComponent, PhotoViewerComponent, PullToRefreshDirective, BackdropComponent, GlassTabsDirective],
   template: `
     @if (showNav()) {
+      <div class="tabbar-fade" aria-hidden="true"></div>
       <nav class="tabbar" aria-label="Main">
         <div class="tabbar-track" appGlassTabs>
           <span class="tab-lens" aria-hidden="true"></span>
