@@ -19,30 +19,37 @@ import { TPipe } from '../../core/i18n/i18n.service';
 
     @if (ui.confirmRequest(); as req) {
       <div class="sheet-backdrop" appSheet (dismiss)="cancel()" (click)="cancel()">
-        <div class="sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <form class="sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (ngSubmit)="submit()">
           <div class="sheet-handle"></div>
           <h2 class="text-lg font-black">{{ req.title }}</h2>
           @if (req.body) { <p class="mt-2 text-sm muted">{{ req.body }}</p> }
           @if (req.input) {
             <label class="field mt-4">
               <span>{{ req.input.label }}</span>
-              <input class="input" [type]="req.input.type" [(ngModel)]="value" autofocus
+              <input class="input" name="value" [type]="req.input.type" [(ngModel)]="value" autofocus
                      [attr.autocomplete]="req.input.type === 'password' ? 'current-password' : 'off'" />
             </label>
           }
           <div class="mt-5 grid grid-cols-2 gap-2">
-            <button class="btn btn-ghost" (click)="cancel()">{{ 'app.cancel' | t }}</button>
+            <button type="button" class="btn btn-ghost" (click)="cancel()">{{ 'app.cancel' | t }}</button>
             <button class="btn" [class.btn-danger]="req.danger" [class.btn-primary]="!req.danger"
-                    [disabled]="!!req.input && !value()"
-                    (click)="ui.answer(req.input ? value() : true); value.set('')">{{ req.confirm }}</button>
+                    [disabled]="!!req.input && !value()">{{ req.confirm }}</button>
           </div>
-        </div>
+        </form>
       </div>
     }`
 })
 export class OverlaysComponent {
   ui = inject(Ui);
   value = signal('');
+
+  /** The confirm button, or Enter in the typed field. */
+  submit() {
+    const req = this.ui.confirmRequest();
+    if (!req || (req.input && !this.value())) return;
+    this.ui.answer(req.input ? this.value() : true);
+    this.value.set('');
+  }
 
   cancel() {
     const req = this.ui.confirmRequest();

@@ -251,7 +251,15 @@
   input[type=date].input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; line-height: 2.5rem; }
   input[type=date].input::-webkit-date-and-time-value { text-align: start; margin: 0; }
   .hint { @apply text-xs mt-1.5; color: var(--text-muted); }
-  .error-text { @apply text-sm font-semibold; color: var(--danger); }
+  .error-text { @apply text-sm font-semibold; color: var(--danger); animation: shake .35s var(--ease-out); }
+  /* Validate on blur: the browser marks a field :user-invalid only once someone has left it or
+     submitted, so an untouched form never starts out red. The label carries the message. */
+  .input:user-invalid { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+  .field[data-error]:has(.input:user-invalid)::after {
+    content: attr(data-error);
+    @apply mt-1.5 block text-xs font-semibold;
+    color: var(--danger);
+  }
 
   .row-link {
     @apply flex items-center gap-3 px-4 py-3;
@@ -468,7 +476,8 @@
     color: #fff;
     animation: toast-in .25s var(--ease-out) both;
   }
-  .toast.error { background: #7f1d1d; }
+  .toast.error { background: #7f1d1d; animation: toast-in .25s var(--ease-out) both, shake .35s .25s var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) { .error-text, .toast.error { animation: none; } }
 
   /* 1-5 rating taps */
   .taps { @apply grid grid-cols-5 gap-1.5; }
@@ -592,6 +601,7 @@
    ============================================================ */
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }

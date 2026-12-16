@@ -33,6 +33,7 @@ export class Ui {
   }
 
   error(err: unknown) {
+    try { navigator.vibrate?.(20); } catch { /* no vibration */ }
     this.toast(errorMessage(err, this.i18n.t('app.error')), 'error', 4500);
   }
 

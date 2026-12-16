@@ -22,11 +22,11 @@ const two = (n: number) => String(n).padStart(2, '0');
       <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="save()">
         <div class="sheet-handle"></div>
         <h2 class="mb-4 text-lg font-black">{{ 'match.editTitle' | t }}</h2>
-        <label class="field"><span>{{ 'match.place' | t }}</span>
+        <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.place' | t }}</span>
           <input class="input" name="place" [ngModel]="place()" (ngModelChange)="setPlace($event)" required maxlength="80" list="edit-places" />
           <datalist id="edit-places">@for (v of venues(); track v._id) { <option [value]="v.name"></option> }</datalist>
         </label>
-        <label class="field"><span>{{ 'match.date' | t }}</span>
+        <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.date' | t }}</span>
           <input class="input" type="date" name="date" [ngModel]="date()" (ngModelChange)="date.set($event)" required /></label>
         <div class="field"><span>{{ 'match.time' | t }}</span>
           <app-time-picker [value]="time()" (valueChange)="time.set($event)" /></div>

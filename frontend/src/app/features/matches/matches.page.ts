@@ -103,12 +103,12 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="create()">
           <div class="sheet-handle"></div>
           <h2 class="mb-4 text-lg font-black">{{ 'match.newMatch' | t }}</h2>
-          <label class="field"><span>{{ 'match.place' | t }}</span>
+          <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.place' | t }}</span>
             <input class="input" name="place" [ngModel]="form.place" (ngModelChange)="setPlace($event)" required maxlength="80" list="saved-places" />
             <datalist id="saved-places">@for (p of placeNames(); track p) { <option [value]="p"></option> }</datalist>
           </label>
           <div class="grid grid-cols-2 gap-3">
-            <label class="field"><span>{{ 'match.date' | t }}</span>
+            <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.date' | t }}</span>
               <input class="input" type="date" name="date" [(ngModel)]="form.date" [min]="today" required /></label>
             <label class="field order-last col-span-2"><span>{{ 'match.time' | t }}</span>
               <app-time-picker [value]="form.time" (valueChange)="form.time = $event" /></label>

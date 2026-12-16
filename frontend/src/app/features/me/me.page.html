@@ -99,7 +99,7 @@
         <app-avatar-editor />
       }
       @case ('profile') {
-    <div class="card card-pad">
+    <form class="card card-pad" (ngSubmit)="saveProfile()">
       <div class="mb-4 flex items-center gap-4">
         <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="4" [zoom]="true" />
         <label class="btn btn-sm btn-ghost cursor-pointer">
@@ -107,18 +107,18 @@
           <input type="file" accept="image/*" class="sr-only" (change)="onPhoto($event)" [disabled]="uploading()" />
         </label>
       </div>
-      <label class="field"><span>{{ 'auth.name' | t }}</span><input class="input" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="40" /></label>
-      <label class="field"><span>{{ 'auth.phone' | t }}</span><input class="input" type="tel" dir="ltr" [ngModel]="phone()" (ngModelChange)="phone.set($event)" /></label>
+      <label class="field"><span>{{ 'auth.name' | t }}</span><input class="input" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="40" /></label>
+      <label class="field"><span>{{ 'auth.phone' | t }}</span><input class="input" name="phone" type="tel" dir="ltr" [ngModel]="phone()" (ngModelChange)="phone.set($event)" /></label>
       <div class="field">
         <span>{{ 'auth.position' | t }}</span>
         <div class="seg">
           @for (pos of positions; track pos) {
-            <button [class.on]="position() === pos" (click)="position.set(pos)">{{ ('pos.short_' + pos) | t }}</button>
+            <button type="button" [class.on]="position() === pos" (click)="position.set(pos)">{{ ('pos.short_' + pos) | t }}</button>
           }
         </div>
       </div>
-      <button class="btn btn-primary btn-block" [disabled]="busy()" (click)="saveProfile()">{{ 'app.save' | t }}</button>
-    </div>
+      <button class="btn btn-primary btn-block" [disabled]="busy()">{{ 'app.save' | t }}</button>
+    </form>
       }
       @case ('settings') {
     <div class="card">

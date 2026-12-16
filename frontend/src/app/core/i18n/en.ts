@@ -25,6 +25,7 @@ export const en = {
   inbox: { title: 'Updates', empty: 'Nothing yet. Match reminders, medals and news will be kept here.' },
   venue: { pick: 'Choose on the map', dragHint: 'Drag the map until the pin is on the pitch. Zoom with + and −.', mine: 'Use where I am', use: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out' },
   form: { title: 'Match ratings' },
+  field: { email: 'Enter a valid email address', required: 'This is needed', name: 'At least 2 characters', password: 'At least 8 characters', code: 'Enter the 6-digit code' },
   kudos: { limit: 'Two stickers only. Tap one of yours to take it back.', title: 'Kudos', hint: 'Give up to two stickers. Nobody sees who sent them.', who: 'Who?', sticker: 'Sticker', send: 'Send kudos', spirit: 'Great spirit', pass: 'Best pass', worker: 'Hardest worker', joker: 'Made us laugh' },
   pay: { paid: 'Paid', unpaid: 'Not paid', youPaid: 'Your share is marked as paid.' },
   lineup: { title: 'Line-ups', watch: 'Watch the line-ups', skip: 'Skip', tap: 'Tap for the next one', tapClose: 'Tap to close', everyone: 'Who\'s playing' },

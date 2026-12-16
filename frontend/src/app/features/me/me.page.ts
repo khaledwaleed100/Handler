@@ -200,16 +200,19 @@ export class MePage implements OnInit {
       });
       if (!ok) return;
     }
-    try { this.auth.applyMe(await this.api.setRatingVisibility(!rv.show)); } catch (err) { this.ui.error(err); }
+    await this.run(async () => this.auth.applyMe(await this.api.setRatingVisibility(!rv.show)));
   }
 
   async toggleEmails() {
     const on = this.auth.user()?.preferences?.emailNotifications !== false;
-    try {
-      this.auth.applyMe(await this.api.updateMe({ emailNotifications: !on }));
-    } catch (err) {
-      this.ui.error(err);
-    }
+    await this.run(async () => this.auth.applyMe(await this.api.updateMe({ emailNotifications: !on })));
+  }
+
+  /** One change at a time: a second tap while the first is still sending does nothing. */
+  private async run(work: () => Promise<unknown>) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try { await work(); } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
 
   async toggleNotifications() {
@@ -251,13 +254,11 @@ export class MePage implements OnInit {
 
   async sendFeedback() {
     if (this.feedbackText.trim().length < this.minText) return;
-    try {
+    await this.run(async () => {
       await this.api.feedback(this.feedbackText.trim());
       this.feedbackText = '';
       this.ui.toast(this.i18n.t('me.feedbackSent'));
-    } catch (err) {
-      this.ui.error(err);
-    }
+    });
   }
 
   async deleteAccount() {
