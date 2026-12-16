@@ -39,11 +39,11 @@
     #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
               background: radial-gradient(90% 55% at 50% 42%, #173126 0%, #0b1110 70%); color: #9fb1a8; font: 600 14px system-ui, sans-serif;
               text-align: center; padding: 24px; transition: opacity .28s ease; }
-    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #ffffff 0%, #f2f5f3 70%); color: #47584f; }
+    html:not(.dark) #splash { background: radial-gradient(90% 55% at 50% 42%, #ffffff 0%, #faf6ec 70%); color: #5b513e; }
     #splash.gone { opacity: 0; pointer-events: none; }
     html.quick #splash { display: none; }
     html.dark body { background: #0b1110; }
-    html:not(.dark) body { background: #f2f5f3; }
+    html:not(.dark) body { background: #faf6ec; }
     #splash-logo { width: 156px; height: 156px; overflow: visible; filter: drop-shadow(0 14px 34px rgba(47,158,106,.28)); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     #splash.welcome #splash-logo { transform: scale(1.12); }
     #splash .empty { fill: none; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; opacity: .4; }
@@ -51,7 +51,7 @@
     html:not(.dark) #splash-pct { color: #a8802a; }
     #splash.welcome #splash-pct { visibility: hidden; }
     #splash-title { font: 700 24px 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #f2ecdc; }
-    html:not(.dark) #splash-title { color: #13291f; }
+    html:not(.dark) #splash-title { color: #2a2418; }
     #splash.welcome #splash-title { font-size: 28px; letter-spacing: .02em; text-transform: none; animation: rise-in .35s ease both; }
     #splash-text { min-height: 20px; max-width: 280px; }
     #splash-skip { margin-top: 18px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; border-radius: 14px; padding: 12px 18px; }
