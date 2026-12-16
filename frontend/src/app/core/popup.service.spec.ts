@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PopupService, backThroughSteps } from './popup.service';
+import { PopupService, backThroughSteps, releaseSheet } from './popup.service';
 
 describe('PopupService and backThroughSteps', () => {
   let popups: PopupService;
@@ -79,5 +79,18 @@ describe('PopupService and backThroughSteps', () => {
     TestBed.tick();
     expect(popups.dismissTop()).toBeTrue();
     expect(step()).toBe(0);
+  });
+});
+
+describe('Dragging a sheet down', () => {
+  it('closes on a quick flick, even a short one', () => {
+    expect(releaseSheet(40, 0.9, 500)).toBe('close');
+  });
+  it('closes when dragged past about a third of its height', () => {
+    expect(releaseSheet(200, 0.1, 500)).toBe('close');
+  });
+  it('springs back after a slow, short drag or a drag upwards', () => {
+    expect(releaseSheet(100, 0.2, 500)).toBe('stay');
+    expect(releaseSheet(-30, -1, 500)).toBe('stay');
   });
 });

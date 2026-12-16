@@ -386,9 +386,11 @@
   @media (min-width: 640px) {
     .sheet { border-radius: 1.5rem; }
   }
-  .sheet-handle {
-    @apply mx-auto mb-4 h-1.5 w-10 rounded-full sm:hidden;
-    background: var(--border);
+  /* The handle: drawn on every sheet on phones, where the top edge can be dragged down to close. */
+  .sheet::before {
+    content: '';
+    @apply mx-auto mb-4 block h-1.5 w-10 rounded-full sm:hidden;
+    background: var(--border-strong);
   }
 
   /* The tab bar: a floating pill of liquid glass at the bottom on phones (thumb reach), a centred

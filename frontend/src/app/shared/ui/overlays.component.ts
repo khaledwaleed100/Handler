@@ -20,7 +20,6 @@ import { TPipe } from '../../core/i18n/i18n.service';
     @if (ui.confirmRequest(); as req) {
       <div class="sheet-backdrop" appSheet (dismiss)="cancel()" (click)="cancel()">
         <form class="sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (ngSubmit)="submit()">
-          <div class="sheet-handle"></div>
           <h2 class="text-lg font-black">{{ req.title }}</h2>
           @if (req.body) { <p class="mt-2 text-sm muted">{{ req.body }}</p> }
           @if (req.input) {

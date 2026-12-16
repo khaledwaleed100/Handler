@@ -207,7 +207,6 @@
 @if (pickerFor(); as list) {
   <div class="sheet-backdrop" appSheet (dismiss)="pickerFor.set(null)" (click)="pickerFor.set(null)">
     <div class="sheet" (click)="$event.stopPropagation()">
-      <div class="sheet-handle"></div>
       <h2 class="mb-1 text-lg font-black">{{ (list === 'with' ? 'me.playWith' : 'me.avoid') | t: { n: list === 'with' ? prefs()!.maxWith : prefs()!.maxAvoid } }}</h2>
       <p class="mb-3 flex items-center gap-1.5 text-xs muted"><app-icon name="lock" [size]="14" /> {{ 'me.prefsPrivate' | t }}</p>
       @for (o of othersPages.items(); track o._id) {

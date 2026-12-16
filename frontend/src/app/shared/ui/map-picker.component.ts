@@ -25,7 +25,6 @@ const toLat = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 *
   template: `
     <div class="sheet-backdrop" appSheet (dismiss)="closed.emit()" (click)="closed.emit()">
       <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="'venue.pick' | t" (click)="$event.stopPropagation()">
-        <div class="sheet-handle"></div>
         <h2 class="mb-1 text-lg font-black">{{ 'venue.pick' | t }}</h2>
         <p class="hint mb-2">{{ 'venue.dragHint' | t }}</p>
         <div #box class="map-box" dir="ltr" tabindex="0" (keydown)="key($event)"

@@ -1,4 +1,5 @@
-import { DestroyRef, Directive, Injectable, OnDestroy, WritableSignal, effect, inject, output, untracked } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, Injectable, OnDestroy, WritableSignal, effect, inject, output, untracked } from '@angular/core';
+import { stillPlease } from './motion';
 import { CanDeactivateFn, Router } from '@angular/router';
 
 /** Angular numbers history entries from here. */
@@ -83,7 +84,18 @@ export class PopupService {
   }
 }
 
-/** Put on every pop-up's backdrop: `<div class="sheet-backdrop" appSheet (dismiss)="close()">`. */
+/** After a drag down: a quick flick (px/ms) or a drag past a third of the sheet closes it. */
+export const releaseSheet = (dy: number, velocity: number, height: number): 'close' | 'stay' =>
+  dy > 0 && (velocity > 0.6 || dy > height * 0.35) ? 'close' : 'stay';
+
+/** The handle zone at the top of a sheet where a drag starts (px). */
+const GRAB = 48;
+
+/**
+ * Put on every pop-up's backdrop: `<div class="sheet-backdrop" appSheet (dismiss)="close()">`.
+ * On phones the sheet can also be dragged down by its top edge: a flick or a long drag closes it,
+ * anything else springs back.
+ */
 @Directive({ selector: '[appSheet]' })
 export class SheetDirective implements OnDestroy {
   private popups = inject(PopupService);
@@ -92,6 +104,51 @@ export class SheetDirective implements OnDestroy {
 
   constructor() {
     this.popups.open(this.close);
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let sheet: HTMLElement | null = null, startY = 0, dy = 0;
+    let samples: { t: number; y: number }[] = [];
+    // Touch events, not pointer events: a sheet scrolls, and the browser cancels pointer events as
+    // soon as it starts a scroll, while a touchmove can still say "this is a drag, not a scroll".
+    host.addEventListener('touchstart', e => {
+      const target = (e.target as Element).closest<HTMLElement>('.sheet');
+      if (!target || e.touches.length !== 1 || window.innerWidth >= 640 || target.scrollTop > 0) return;
+      if (e.touches[0].clientY - target.getBoundingClientRect().top > GRAB) return;
+      sheet = target;
+      startY = e.touches[0].clientY;
+      dy = 0;
+      samples = [{ t: e.timeStamp, y: startY }];
+      sheet.style.transition = 'none';
+    }, { passive: true });
+    host.addEventListener('touchmove', e => {
+      if (!sheet) return;
+      const y = e.touches[0].clientY;
+      dy = y - startY;
+      if (dy > 0) e.preventDefault(); // dragging down moves the sheet, not the page
+      sheet.style.translate = `0 ${dy > 0 ? dy : dy * 0.2}px`;
+      samples.push({ t: e.timeStamp, y });
+      if (samples.length > 6) samples.shift();
+    }, { passive: false });
+    const end = () => {
+      if (!sheet) return;
+      const s = sheet;
+      sheet = null;
+      // Speed over the last moments of the drag, not the whole of it.
+      const first = samples[0], last = samples[samples.length - 1];
+      const velocity = last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+      const still = stillPlease();
+      if (releaseSheet(dy, velocity, s.offsetHeight) === 'close') {
+        if (still) { this.close(); return; }
+        s.style.transition = 'translate .18s var(--ease-out)';
+        s.style.translate = `0 ${s.offsetHeight}px`;
+        setTimeout(this.close, 180);
+      } else {
+        // A faster release springs back quicker, like a real spring.
+        s.style.transition = still ? 'none' : `translate ${Math.max(0.2, 0.45 - Math.abs(velocity) * 0.2)}s var(--ease-spring)`;
+        s.style.translate = '';
+      }
+    };
+    host.addEventListener('touchend', end);
+    host.addEventListener('touchcancel', end);
   }
 
   ngOnDestroy() {

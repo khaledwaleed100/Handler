@@ -101,7 +101,6 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
     @if (creating()) {
       <div class="sheet-backdrop" appSheet (dismiss)="creating.set(false)" (click)="creating.set(false)">
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="create()">
-          <div class="sheet-handle"></div>
           <h2 class="mb-4 text-lg font-black">{{ 'match.newMatch' | t }}</h2>
           <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.place' | t }}</span>
             <input class="input" name="place" [ngModel]="form.place" (ngModelChange)="setPlace($event)" required maxlength="80" list="saved-places" />

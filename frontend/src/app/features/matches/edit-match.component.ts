@@ -20,7 +20,6 @@ const two = (n: number) => String(n).padStart(2, '0');
   template: `
     <div class="sheet-backdrop" appSheet (dismiss)="closed.emit()" (click)="closed.emit()">
       <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="save()">
-        <div class="sheet-handle"></div>
         <h2 class="mb-4 text-lg font-black">{{ 'match.editTitle' | t }}</h2>
         <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'match.place' | t }}</span>
           <input class="input" name="place" [ngModel]="place()" (ngModelChange)="setPlace($event)" required maxlength="80" list="edit-places" />

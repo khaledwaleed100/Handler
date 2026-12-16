@@ -87,7 +87,6 @@ const REMIND_GAP = 6 * 3600 * 1000;
     @if (composing()) {
       <div class="sheet-backdrop" appSheet (dismiss)="composing.set(false)" (click)="composing.set(false)">
         <form class="sheet" (click)="$event.stopPropagation()" (ngSubmit)="send()">
-          <div class="sheet-handle"></div>
           <h2 class="mb-3 text-lg font-black">{{ 'news.composeTitle' | t }}</h2>
           <label class="field" [attr.data-error]="'field.required' | t"><span>{{ 'news.titleLabel' | t }}</span>
             <input class="input" name="title" [ngModel]="title()" (ngModelChange)="title.set($event)" maxlength="80" required [placeholder]="'news.titleHint' | t" />

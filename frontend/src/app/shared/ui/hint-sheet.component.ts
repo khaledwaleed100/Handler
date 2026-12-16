@@ -35,7 +35,6 @@ export class HintService {
     @if (hints.shown(); as h) {
       <div class="sheet-backdrop" appSheet (dismiss)="hints.close()" (click)="hints.close()">
         <div class="sheet text-center" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-          <div class="sheet-handle"></div>
           @if (h.crest) {
             <app-medal-crest [key]="h.crest" [tier]="h.medal === 'live' ? 0 : h.medal" [size]="7.5" [arrive]="true" />
           } @else {

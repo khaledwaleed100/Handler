@@ -15,7 +15,6 @@ const WITH_CRESTS: InfoTopic[] = ['squad', 'player', 'me'];
     @if (info.topic(); as topic) {
       <div class="sheet-backdrop" appSheet (dismiss)="close()" (click)="close()">
         <div class="sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-          <div class="sheet-handle"></div>
           <h2 class="text-lg font-black">{{ ('info.' + topic + '.title') | t }}</h2>
           <ul class="mt-3 flex flex-col gap-2 text-sm">
             @for (line of lines(); track $index) {
