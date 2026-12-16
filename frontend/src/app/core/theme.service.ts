@@ -32,7 +32,7 @@ export class ThemeService {
         root.classList.toggle('dark', t === 'dark');
         requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
       }
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b1110' : '#f2f5f3');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b1110' : '#faf6ec');
     });
   }
 
