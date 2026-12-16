@@ -42,7 +42,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
       </div>
 
       <app-saved-note [at]="savedAt()" />
-      @if (loading() && !list()) {
+      @if (failed() && !list()) {
+        <app-skeleton [failed]="true" (retry)="load()" />
+      } @else if (loading() && !list()) {
         <app-skeleton kind="cards" [count]="3" />
       } @else if (list(); as l) {
         @if (!l.matches.length) {
@@ -152,6 +154,7 @@ export class MatchesPage implements OnInit {
   loading = signal(true);
   private page = 1;
   savedAt = signal<number | null>(null);
+  failed = signal(false);
   creating = signal(false);
   busy = signal(false);
   recentPlaces = signal<string[]>([]);
@@ -219,6 +222,7 @@ export class MatchesPage implements OnInit {
     const saved = page === 1 ? this.api.cached.matches(scope) : null;
     if (this.api.showNow(saved)) this.list.set(saved.data);
     this.loading.set(true);
+    this.failed.set(false);
     try {
       const fresh = await this.api.matches(scope, page);
       if (current()) {
@@ -227,7 +231,7 @@ export class MatchesPage implements OnInit {
         this.savedAt.set(null);
       }
     } catch (err) {
-      if (saved && current()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) this.ui.error(err);
+      if (saved && current()) { this.list.set(saved.data); this.savedAt.set(saved.at); } else if (!saved) { this.ui.error(err); this.failed.set(true); }
     } finally {
       this.loading.set(false);
     }

@@ -61,7 +61,7 @@ import { AccordionPlayer, TeamAccordionComponent } from '../../shared/ui/team-ac
         <button class="btn btn-soft btn-block mt-3" (click)="share()"><app-icon name="share" [size]="18" /> {{ 'poll.shareCard' | t }}</button>
       }
     } @else {
-      <app-skeleton kind="rows" [count]="3" />
+      <app-skeleton kind="rows" [count]="3" [failed]="failed()" (retry)="load()" />
     }`
 })
 export class TeamWeekComponent implements OnInit {
@@ -89,12 +89,15 @@ export class TeamWeekComponent implements OnInit {
 
   ngOnInit() { this.load(); }
 
+  failed = signal(false);
+
   async load() {
+    this.failed.set(false);
     try {
       this.current.set(await this.api.teamOfWeek());
       const week = this.picked();
       if (week) this.past.set(await this.api.teamOfWeek(week));
-    } catch (err) { this.ui.error(err); }
+    } catch (err) { this.ui.error(err); this.failed.set(!this.current()); }
   }
 
   show(tab: 'now' | 'history') {

@@ -44,7 +44,9 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
 
       <app-saved-note [at]="savedAt()" />
       <app-news-card />
-      @if (loading() && !home()) {
+      @if (failed() && !home()) {
+        <app-skeleton [failed]="true" (retry)="load()" />
+      } @else if (loading() && !home()) {
         <div class="skeleton mb-2 h-3 w-24"></div>
         <app-skeleton kind="match" />
         <div class="skeleton mb-2 mt-6 h-3 w-16"></div>
@@ -151,6 +153,7 @@ export class HomePage implements OnInit {
   loading = signal(true);
   /** Set when the server couldn't be reached and the saved copy is showing. */
   savedAt = signal<number | null>(null);
+  failed = signal(false);
 
   firstName = computed(() => (this.auth.user()?.name || '').split(' ')[0]);
   /** Match day: today's match after kick-off, or the next one when it kicks off today. */
@@ -193,11 +196,12 @@ export class HomePage implements OnInit {
     const saved = this.api.cached.home();
     if (this.api.showNow(saved)) this.home.set(saved.data);
     this.loading.set(true);
+    this.failed.set(false);
     try {
       this.home.set(await this.api.home());
       this.savedAt.set(null);
     } catch (err) {
-      if (saved) { this.home.set(saved.data); this.savedAt.set(saved.at); } else this.ui.error(err);
+      if (saved) { this.home.set(saved.data); this.savedAt.set(saved.at); } else { this.ui.error(err); this.failed.set(true); }
     } finally {
       this.loading.set(false);
     }

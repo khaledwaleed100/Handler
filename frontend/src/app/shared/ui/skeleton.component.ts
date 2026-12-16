@@ -1,15 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n.service';
 
 /**
  * Loading placeholders shaped like what's coming (a match card, a list of players…),
- * so the screen doesn't jump when the real content arrives.
+ * so the screen doesn't jump when the real content arrives. When loading failed and there is no
+ * saved copy to show, `failed` swaps them for a short message and a Try again button, so the
+ * screen never shimmers forever.
  */
 @Component({
   selector: 'app-skeleton',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'status', class: 'block', '[attr.aria-label]': 'label()' },
   template: `
+    @if (failed()) {
+      <div class="card card-pad text-center rise">
+        <p class="font-bold">{{ i18n.t(offline() ? 'app.offline' : 'app.error') }}</p>
+        <button type="button" class="btn btn-soft mt-3" (click)="retry.emit()">{{ i18n.t('app.retry') }}</button>
+      </div>
+    } @else {
     @switch (kind()) {
       <!-- The next-match card: coloured header, progress bar, three reply buttons -->
       @case ('match') {
@@ -56,12 +64,16 @@ import { I18n } from '../../core/i18n/i18n.service';
           </div>
         </div>
       }
+    }
     }`
 })
 export class SkeletonComponent {
   kind = input<'match' | 'cards' | 'rows' | 'profile'>('rows');
   count = input(4);
+  failed = input(false);
+  retry = output<void>();
   rows = computed(() => Array.from({ length: this.count() }, (_, i) => i));
-  private i18n = inject(I18n);
+  protected i18n = inject(I18n);
+  protected offline = () => !navigator.onLine;
   label = computed(() => this.i18n.t('app.loading'));
 }
