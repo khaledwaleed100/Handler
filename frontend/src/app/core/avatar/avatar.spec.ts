@@ -37,7 +37,7 @@ describe('Generated avatars', () => {
     for (let i = 0; i < 300; i++) {
       const f = figureFromId(`player-${i}`);
       expect(isFigure(f)).withContext(`player-${i}`).toBeTrue();
-      expect(['stand', 'arms', 'ball', 'thumbs', 'hips']).toContain(f.pose);
+      expect(['stand', 'ball']).toContain(f.pose);
     }
   });
 

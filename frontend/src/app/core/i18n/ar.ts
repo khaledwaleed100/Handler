@@ -11,7 +11,7 @@ export const ar: Dict = {
   live: 'الآن',
   tacc: { profile: 'الملف' },
   avatar: {
-    tile: 'شخصيتي', title: 'شخصيتك ثلاثية الأبعاد', drag: 'اسحب لتدويرها', skin: 'لون البشرة', hair: 'الشعر', hairColour: 'لون الشعر', beard: 'اللحية', brows: 'الحواجب', boots: 'الحذاء', pose: 'الوقفة',
+    tile: 'شخصيتي', title: 'شخصيتك ثلاثية الأبعاد', drag: 'اسحب لتدويرها', skin: 'لون البشرة', hair: 'الشعر', hairColour: 'لون الشعر', beard: 'اللحية', brows: 'الحواجب', boots: 'الحذاء', pose: 'الوقفة', shirt: 'القميص',
     random: 'فاجئني', showAs: 'اعرضني كـ', asAvatar: 'شخصية', asPhoto: 'صورة', showHint: 'هذا ما تعرضه بطاقتك. صورتك تبقى في ملفك وفي زاوية بطاقتك.', saveFirst: 'احفظ شخصيتك أولاً ثم يمكنك عرضها على بطاقتك.',
     remove: 'حذف الشخصية', removeTitle: 'حذف شخصيتك؟', removeBody: 'تعود بطاقتك إلى صورتك. وستظهر لك شخصية مُنشأة تلقائياً في التشكيلات.',
     opt: {
@@ -21,7 +21,8 @@ export const ar: Dict = {
       beard: { none: 'حليق', stubble: 'خفيفة', short: 'قصيرة', full: 'كاملة', goatee: 'سكسوكة' },
       brows: { thin: 'رفيعة', normal: 'عادية', thick: 'عريضة' },
       boots: { black: 'أسود', white: 'أبيض', red: 'أحمر', blue: 'أزرق', gold: 'ذهبي', neon: 'نيون' },
-      pose: { stand: 'واقف', arms: 'ذراعان متقاطعان', ball: 'على الكرة', thumbs: 'إبهام للأعلى', celebrate: 'احتفال', hips: 'اليدان على الخصر', point: 'يشير', keeper: 'حارس' }
+      pose: { stand: 'واقف', ball: 'على الكرة', celebrate: 'احتفال', keeper: 'حارس', airplane: 'الطيارة', kneeslide: 'زحلقة على الركب', siu: 'سيييي', flex: 'استعراض العضلات' },
+      shirt: { green: 'أخضر', red: 'أحمر', blue: 'أزرق', sky: 'سماوي', white: 'أبيض', black: 'أسود', yellow: 'أصفر', orange: 'برتقالي', purple: 'بنفسجي', maroon: 'نبيتي' }
     }
   },
   inbox: { title: 'التحديثات', empty: 'لا شيء بعد. ستُحفظ هنا تذكيرات الماتشات والميداليات والأخبار.' },

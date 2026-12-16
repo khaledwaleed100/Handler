@@ -5,7 +5,7 @@ import request from 'supertest';
 import { figure as checkFigure } from '../utils/validate.js';
 import { FIGURE_OPTIONS, cleanFigure } from '../models/figure.js';
 
-const FIGURE = { skin: 's3', hair: 'curly', hairColour: 'black', beard: 'stubble', brows: 'normal', boots: 'gold', pose: 'ball' };
+const FIGURE = { skin: 's3', hair: 'curly', hairColour: 'black', beard: 'stubble', brows: 'normal', boots: 'gold', pose: 'kneeslide', shirt: 'maroon' };
 
 describe('Avatar choices', () => {
     it('accepts a full set of allowed choices and stamps the version', () => {
@@ -20,6 +20,21 @@ describe('Avatar choices', () => {
         expect(() => checkFigure({ ...FIGURE, url: 'https://evil.example' })).toThrow();
         expect(() => checkFigure('s3')).toThrow();
         expect(() => checkFigure([FIGURE])).toThrow();
+    });
+
+    it('gives avatars saved before shirt colours the green shirt, and refuses unknown colours', () => {
+        const { shirt, ...old } = FIGURE; // eslint-disable-line no-unused-vars
+        expect(checkFigure(old)).toEqual({ v: 1, ...old, shirt: 'green' });
+        expect(cleanFigure({ v: 1, ...old })).toEqual({ v: 1, ...old, shirt: 'green' });
+        expect(() => checkFigure({ ...FIGURE, shirt: 'pink' })).toThrow(/shirt/);
+    });
+
+    it('shows avatars saved with a removed pose in the nearest one', () => {
+        expect(cleanFigure({ v: 1, ...FIGURE, pose: 'thumbs' }).pose).toBe('celebrate');
+        expect(cleanFigure({ v: 1, ...FIGURE, pose: 'point' }).pose).toBe('stand');
+        expect(cleanFigure({ v: 1, ...FIGURE, pose: 'arms' }).pose).toBe('stand');
+        expect(checkFigure({ ...FIGURE, pose: 'hips' }).pose).toBe('stand');
+        expect(checkFigure({ ...FIGURE, pose: 'thumbs' }).pose).toBe('celebrate');
     });
 
     it('lets the avatar be removed', () => {

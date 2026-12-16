@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { AvatarRender, PictureMode } from '../../core/avatar/avatar-render.service';
-import { DEFAULT_KIT, Figure, Kit } from '../../core/avatar/figure-options';
+import { Figure, Kit, figureKit } from '../../core/avatar/figure-options';
 
 /**
  * A player's 3D avatar as a picture. Until the picture is ready (or if 3D isn't available) it shows
@@ -16,7 +16,8 @@ import { DEFAULT_KIT, Figure, Kit } from '../../core/avatar/figure-options';
 export class FigurePictureComponent {
   private render = inject(AvatarRender);
   figure = input.required<Figure>();
-  kit = input<Kit>(DEFAULT_KIT);
+  /** The kit to wear; by default the player's own shirt. */
+  kit = input<Kit | null>(null);
   mode = input<PictureMode>('bust');
   /** The size it is shown at, in CSS pixels (the picture is drawn for sharp screens). */
   px = input(96);
@@ -25,7 +26,7 @@ export class FigurePictureComponent {
 
   constructor() {
     effect(onCleanup => {
-      const f = this.figure(), k = this.kit(), m = this.mode(), px = this.px();
+      const f = this.figure(), k = this.kit() ?? figureKit(f), m = this.mode(), px = this.px();
       let live = true;
       onCleanup(() => { live = false; });
       untracked(() => { void this.render.picture(f, k, m, px).then(url => { if (live && url) this.src.set(url); }); });

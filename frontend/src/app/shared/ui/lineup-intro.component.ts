@@ -147,7 +147,8 @@ export class LineupIntroComponent implements OnInit {
     return made;
   };
   /** The kit for a side of the walk-out (with no second team, everyone wears the group's colours). */
-  kitFor = (side: Side): Kit => (this.teams() ? sideKit(side === 'a' ? 'A' : 'B') : sideKit('bench'));
+  /** Team colours once teams are picked, so the sides are easy to tell apart; before that, each player's own shirt. */
+  kitFor = (side: Side): Kit | null => (this.teams() ? sideKit(side === 'a' ? 'A' : 'B') : null);
   name = (side: Side) => this.i18n.t(!this.teams() ? 'lineup.everyone' : side === 'a' ? 'match.teamA' : 'match.teamB');
   firstName = (id: string) => (this.players()[id]?.name ?? '?').split(' ')[0];
 

@@ -23,8 +23,8 @@ describe('Avatar editor', () => {
     }
   });
 
-  it('shows colour dots only for skin, hair colour and boots', () => {
-    expect(EDITOR_GROUPS.filter(g => g.swatch).map(g => g.field)).toEqual(['skin', 'hairColour', 'boots']);
+  it('shows colour dots only for skin, hair colour, boots and shirt', () => {
+    expect(EDITOR_GROUPS.filter(g => g.swatch).map(g => g.field)).toEqual(['skin', 'hairColour', 'boots', 'shirt']);
   });
 
   it('tells an unchanged avatar from a changed one', () => {
