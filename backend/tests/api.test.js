@@ -400,8 +400,8 @@ describe('Rating round', () => {
         expect(typeof me.player.overall).toBe('number');
         expect(me.player.medals).toHaveLength(23);
         const row = (await request(app).get('/api/organizer/overview').set(auth('boss'))).body.members.find(m => m._id === people.p1.playerId);
-        expect(row.peer.raterCount).toBe(4);
-        // Four "above" answers move pace a fifth of the way, times 4/6, from 65 (a self-rating of 70) towards 77.
+        expect(row.peer.raterCount).toBe(5);
+        // Five "above" answers move pace a fifth of the way, times 5/7, from 65 (a self-rating of 70) towards 77.
         expect(row.peer.attrs.pace).toBe(67);
         expect(row.provisional).toBe(false);
     });
