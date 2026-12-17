@@ -105,7 +105,7 @@ export const ar: Dict = {
     hello: 'أهلاً {name}', nextMatch: 'الماتش القادم', noMatch: 'لا يوجد ماتش محدد بعد', noMatchHint: 'سينشر المنظم الماتش القادم قريباً.',
     createMatch: 'إنشاء ماتش', in: 'أنا جاي', out: 'مش هقدر', youreIn: 'أنت مشارك ✅', youreOut: 'أنت معتذر',
     waitlist: 'أنت في قائمة الانتظار (#{n})', spots: '{n}/{cap} مؤكد', spotsLeft: 'باقي {n} أماكن', full: 'العدد مكتمل', waiting: '{n} في الانتظار', joinWaitlist: 'قائمة الانتظار', onWaitlist: 'أنت في الانتظار',
-    seeTeams: 'شاهد الفرق', todo: 'مطلوب منك', rateTitle: 'قيّم {n} لاعبين من ماتش {place}', rateHint: 'حوالي 30 ثانية · لا يراها اللاعبون الآخرون',
+    seeTeams: 'شاهد الفرق', todo: 'مطلوب منك', rateTitle: 'قيّم {n} لاعبين من ماتش {place}', rateHint: 'حوالي دقيقة · لا يراها اللاعبون الآخرون',
     pay: 'عليك {amount} لماتش {place}', disputes: '{n} طلبات مراجعة مواعيد', needResult: 'أدخل نتيجة ماتش {place}',
     pollOpen: 'تصويت لاعب الأسبوع مفتوح', kickoffIn: 'البداية بعد {t}', startedAgo: 'بدأ منذ {t}', allDone: 'لا يوجد شيء مطلوب'
   },

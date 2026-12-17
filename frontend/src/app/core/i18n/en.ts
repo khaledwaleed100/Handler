@@ -103,7 +103,7 @@ export const en = {
     hello: 'Hi {name}', nextMatch: 'Next match', noMatch: 'No match scheduled yet', noMatchHint: 'The organizer will post the next one soon.',
     createMatch: 'Create a match', in: 'I\'m in', out: 'Can\'t make it', youreIn: 'You\'re in ✅', youreOut: 'You\'re out',
     waitlist: 'You\'re on the waitlist (#{n})', spots: '{n}/{cap} in', spotsLeft: '{n} spots left', full: 'Full', waiting: '{n} waiting', joinWaitlist: 'Join waitlist', onWaitlist: 'On the waitlist',
-    seeTeams: 'See the teams', todo: 'To do', rateTitle: 'Rate {n} players from {place}', rateHint: 'About 30 seconds · other players never see it',
+    seeTeams: 'See the teams', todo: 'To do', rateTitle: 'Rate {n} players from {place}', rateHint: 'About a minute · other players never see it',
     pay: 'You owe {amount} for {place}', disputes: '{n} punctuality requests to review', needResult: 'Enter the result for {place}',
     pollOpen: 'Player of the Week vote is open', kickoffIn: 'Kick-off in {t}', startedAgo: 'Kicked off {t} ago', allDone: 'All caught up'
   },

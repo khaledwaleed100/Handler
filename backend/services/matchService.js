@@ -12,8 +12,11 @@ import { keepInInbox, notifyPlayers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
-/** How a match's votes are summarised (see summarizeVotes): 3 = moves not levels, middle vote, 3+ votes to count. */
-const VOTE_RULES = 3;
+/** How a match's votes are summarised (see summarizeVotes): 3 = moves not levels, middle vote, 3+ votes to count;
+ *  4 = match rating from the share of room moved (4.5 to 9.5) and an award only when someone stood out. */
+const VOTE_RULES = 4;
+/** Each player is rated by this many teammates: with 5, most players still get 3 votes when a few don't vote. */
+const VOTERS_PER_PLAYER = 5;
 
 /** Someone marked as a no-show after the result: they leave the rating round, as a rater and as someone to rate. */
 const dropFromRatingRound = async (match, playerId) => {
@@ -119,7 +122,7 @@ export const completeMatch = async (match, { score, stats }) => {
         const played = [...match.teamA, ...match.teamB].map(String);
         const noShows = absentFrom(match);
         const raters = played.filter(p => !noShows.has(p));
-        match.ratingAssignments = assignRatings(raters, 4).map(a => ({ ...a, done: false }));
+        match.ratingAssignments = assignRatings(raters, VOTERS_PER_PLAYER).map(a => ({ ...a, done: false }));
         match.ratingsClosesAt = new Date(Date.now() + settings.ratingWindowHours * 3600 * 1000);
         match.ratingsFinalized = raters.length < 2;
     }
@@ -130,15 +133,19 @@ export const completeMatch = async (match, { score, stats }) => {
     if (firstTime && match.ratingAssignments.length) {
         notifyPlayers(match.ratingAssignments.map(a => String(a.rater)), {
             title: 'Rate your teammates',
-            body: 'Takes about 30 seconds. Your answers stay anonymous.',
+            body: 'Takes about a minute. Your answers stay anonymous.',
             url: `/matches/${match._id}/rate`
         }).catch(() => {});
     }
     return match;
 };
 
-/** Puts each changed rating in that player's own inbox (no phone notification: it's not urgent). */
-const noteRatings = async (changes) => {
+/**
+ * Puts each risen rating in that player's own inbox (no phone notification: it's not urgent).
+ * Drops are left quiet: the player still sees their rating on their own page, without a message about it.
+ */
+const noteRatings = async (allChanges) => {
+    const changes = allChanges.filter(c => c.from === null || c.to > c.from);
     if (!changes.length) return;
     const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) } }).select('user').lean();
     const userOf = new Map(players.map(p => [String(p._id), p.user]));

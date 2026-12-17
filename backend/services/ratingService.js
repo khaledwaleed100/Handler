@@ -189,6 +189,9 @@ export const MAX_SKILL_STEP = 5;
  * one more share to the weight's divisor, down to the floor.
  */
 export const SOFT_GAP = 20;
+/** Rules 4: how far above and below 6.5 a match rating can go. */
+export const SCORE_UP = 30;
+export const SCORE_DOWN = 20;
 export const SOFT_SCALE = 10;
 export const SOFT_FLOOR = 0.2;
 
@@ -209,7 +212,8 @@ const mean = (values) => values.reduce((s, v) => s + v, 0) / values.length;
  * voters move a skill less: rate × n / (n + 2). `legacy` keeps the old maths, for matches rated
  * before these rules. `score` is the match rating: the average of the votes.
  */
-export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = () => 0, legacy = false, v3 = false } = {}) => {
+export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = () => 0, legacy = false, v3 = false, v4 = false } = {}) => {
+    v3 = v3 || v4;
     const bars = answers.filter(r => r.levels).length * 2 > answers.length;
     const base = bars ? BAR_LEARNING_RATE : LEARNING_RATE;
     const summary = { said: {}, rate: {}, cap: legacy ? null : MAX_SKILL_STEP, score: null, votes: answers.length, softened: 0, gkSum: 0, gkN: 0, noPlayAgain: 0 };
@@ -254,9 +258,13 @@ export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = (
             const v = answerValue(r, a);
             if (v === null) return null;
             if (!v3) return v;
-            return Number.isFinite(r.from?.[a]) && r.levels ? v - r.from[a] : v - ANSWER.average;
+            const from = Number.isFinite(r.from?.[a]) && r.levels ? r.from[a] : ANSWER.average;
+            if (!v4) return v - from;
+            // Rules 4: the share of the room the player had, so a 90 pushed to the top counts as much as a 60.
+            return v >= from ? (v - from) / Math.max(1, BAR_MAX - from) : (v - from) / Math.max(1, from - BAR_MIN);
         }).filter(v => v !== null);
-        if (values.length && !few) perVote.push({ v: mean(values), w: weightOf(r.rater) });
+        const moved = values.length ? mean(values) : 0;
+        if (values.length && !few) perVote.push({ v: v4 ? moved * (moved >= 0 ? SCORE_UP : SCORE_DOWN) : moved, w: weightOf(r.rater) });
         const gk = answerValue(r, 'goalkeeping');
         if (gk !== null) { summary.gkSum += gk; summary.gkN += 1; }
         if (r.playAgain === false) summary.noPlayAgain += 1;
@@ -267,7 +275,9 @@ export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = (
             return { v: x.v, w: x.w * (legacy || !others.length ? 1 : softness(Math.abs(x.v - median(others)))) };
         });
         const average = weighted.reduce((t, x) => t + x.v * x.w, 0) / weighted.reduce((t, x) => t + x.w, 0);
-        summary.score = v3 ? clamp(ANSWER.average + average, BAR_MIN, BAR_MAX) : average;
+        // Rules 4: 4.5 to 9.5 for everyone; a bad night reads 4.5, the skills still take the full vote.
+        summary.score = v4 ? clamp(ANSWER.average + average, ANSWER.average - SCORE_DOWN, ANSWER.average + SCORE_UP)
+            : v3 ? clamp(ANSWER.average + average, BAR_MIN, BAR_MAX) : average;
     }
     return summary;
 };

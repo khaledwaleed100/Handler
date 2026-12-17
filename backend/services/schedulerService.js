@@ -4,6 +4,7 @@
  *   - Reminders: the day before (everyone) and about 2 hours before (confirmed players).
  *   - Reply alerts: grouped "who answered" notifications for the organizer.
  *   - Weekly summary: last week in detail for the organizer, on Saturday morning.
+ *   - Vote reminders: once, 12 hours before voting closes, to players who haven't voted.
  *   - Result reminders: the organizer is asked for a missing result 2 hours after kick-off,
  *     and once more about a day later, so the history stays complete.
  *
@@ -113,6 +114,23 @@ export const sendDueReminders = async (now = new Date()) => {
     return sent;
 };
 
+/** Once per match, 12 hours before voting closes: a nudge to the players who haven't voted yet. */
+export const sendVoteReminders = async (now = new Date()) => {
+    if ((await getSettings()).autoReminders === false) return 0;
+    const matches = await Match.find({
+        status: 'completed', ratingsFinalized: { $ne: true },
+        ratingsClosesAt: { $gt: now, $lte: new Date(+now + 12 * HOUR) }
+    }).select('ratingAssignments notifications');
+    let sent = 0;
+    for (const match of matches) {
+        const waiting = (match.ratingAssignments || []).filter(a => !a.done).map(a => String(a.rater));
+        if (!waiting.length || !(await claimReminder(match, 'votes12', waiting.length))) continue;
+        await notifyPlayers(waiting, { title: 'Your teammates are waiting for your votes', body: 'Voting closes soon. Your answers stay anonymous.', url: `/matches/${match._id}/rate` });
+        sent++;
+    }
+    return sent;
+};
+
 /** Asks the organizer for results still missing after kick-off. Returns how many reminders went out. */
 export const sendResultReminders = async (now = new Date()) => {
     if ((await getSettings()).autoReminders === false) return 0;
@@ -152,6 +170,7 @@ export const runDueJobs = async ({ force = false } = {}) => {
             if (spawned) broadcast('matches');
             const reminders = await sendDueReminders();
             const results = await sendResultReminders();
+            await sendVoteReminders();
             const replies = await sendDueReplyAlerts();
             await sendWeeklySummary();
             if (await saveFinishedWeek()) broadcast('matches');

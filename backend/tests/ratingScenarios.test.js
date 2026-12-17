@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import * as R from '../services/ratingService.js';
-import { matchRatings, podium } from '../services/matchRatings.js';
+import { AWARD_MIN_SCORE, matchRatings, podium } from '../services/matchRatings.js';
 import { ATTRIBUTES } from '../models/Player.js';
 
 /**
@@ -134,5 +134,38 @@ describe('F10 every match sums to zero Elo', () => {
     it('is unchanged for equal teams of equal experience', () => {
         const d = R.eloDeltas({ teamA: ['a', 'b'], teamB: ['c', 'd'], scoreA: 2, scoreB: 0, eloOf: () => 1000, matchesOf: () => 30 });
         expect(d.get('a')).toBeCloseTo(20 * 1.5 * 0.5, 9);
+    });
+});
+
+describe('Rules 4: a match rating means the same at every level, and an award needs someone who stood out', () => {
+    const summarize4 = (skills, moves) => R.summarizeVotes(skills, moves.map((m, i) => vote(skills, m, 'r' + i)), { v4: true });
+
+    it('scores a strong and an average player pushed to the top the same', () => {
+        expect(summarize4(all(90), rep(4, 99)).score).toBe(R.ANSWER.average + R.SCORE_UP);
+        expect(summarize4(all(60), rep(4, 99)).score).toBe(R.ANSWER.average + R.SCORE_UP);
+    });
+
+    it('never reads below 4.5, and an untouched night is 6.5', () => {
+        expect(summarize4(all(45), rep(4, -99)).score).toBe(R.ANSWER.average - R.SCORE_DOWN);
+        expect(summarize4(all(90), rep(4, 0)).score).toBe(R.ANSWER.average);
+    });
+
+    it('still moves skills by the full vote', () => {
+        const skills = all(60);
+        expect(R.applySummary(skills, summarize4(skills, rep(4, 20))).pace)
+            .toBe(R.applySummary(skills, summarize(skills, rep(4, 20))).pace);
+    });
+
+    it('gives no award when nobody stood out', () => {
+        const ratings = matchRatings(['a', 'b', 'c'].map(player => ({ player, ...summarize4(all(60), rep(4, 0)) })));
+        expect(podium(ratings, [{ player: 'a', goals: 3 }], { min: AWARD_MIN_SCORE })).toEqual([]);
+        const standout = matchRatings([{ player: 'd', ...summarize4(all(60), rep(4, 10)) }, ...ratings]);
+        expect(podium(standout, [], { min: AWARD_MIN_SCORE })).toEqual(['d']);
+    });
+
+    it('counts most players when a few teammates skip voting: 5 voters each, 3 needed', () => {
+        const tasks = R.assignRatings(Array.from({ length: 10 }, (_, i) => 'p' + i), 5);
+        const votersOf = (id) => tasks.filter(t => t.ratees.includes(id)).length;
+        expect(tasks.every(t => t.ratees.length === 5 && votersOf(t.rater) === 5)).toBe(true);
     });
 });

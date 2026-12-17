@@ -351,10 +351,10 @@ describe('Match week', () => {
 describe('Rating round', () => {
     const fiveTaps = { pace: 4, attack: 4, passing: 4, defence: 4, physical: 4, goalkeeping: 4 };
 
-    it('gives each player 4 people to rate, and nobody sees who rates whom', async () => {
+    it('gives each player 5 people to rate, and nobody sees who rates whom', async () => {
         const task = await request(app).get(`/api/matches/${matchId}/rating-task`).set(auth('p1'));
         expect(task.status).toBe(200);
-        expect(task.body.ratees).toHaveLength(4);
+        expect(task.body.ratees).toHaveLength(5);
         expect(task.body.ratees).not.toContain(people.p1.playerId);
 
         const match = await request(app).get(`/api/matches/${matchId}`).set(auth('boss'));

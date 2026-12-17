@@ -13,7 +13,7 @@ A phone-first app for one friends' football group. Players join with an invite l
 | Source | How it's used |
 |---|---|
 | Self-rating | Starting point only. Pulled halfway to average, never more than 1.0 away from it; goalkeeping starts at 50 for everyone. Until a player has been rated, the team-maker counts them as average. |
-| Teammates (bar votes) | After each match, everyone rates 4 teammates. For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
+| Teammates (bar votes) | After each match, everyone rates 5 teammates (so most players still get 3 votes when a few people don't vote; anyone who hasn't voted gets one reminder 12 hours before voting closes). For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
 | Results (Elo) | Wins, losses and goal difference. Shared by the whole team, so it counts for 20% once a player has 5 matches. |
 
 **Each match counts only for itself.** A match moves the overall by its own effect (the result, that match's votes, attendance), and the rating report lists every part. If the limit holds part of it back, that part is dropped, not carried into the next match. One exception: a rating more than 0.3 away from what the skills say moves 0.1 closer each match, so it can't stay stuck far from its skills.
@@ -22,7 +22,9 @@ With 4 or more votes, the middle vote decides, so one harsh or one friendly vote
 
 **Votes are erased.** Once a match's rating round closes, the votes are turned into a summary that names nobody, and the votes themselves are deleted. The organizer doesn't see them: a rating report explains every change, match by match, including how many votes were softened.
 
-**Player of the Match** goes to the player the voters moved up the most in that match (a bar left alone means "no different", so being rated highly overall isn't enough), from at least 3 voters, with goals breaking ties.
+**Player of the Match** goes to the player the voters moved up the most in that match (a bar left alone means "no different", so being rated highly overall isn't enough), from at least 3 voters, with goals breaking ties. A move counts as a share of the room the player had, so a strong player pushed to the top scores the same as anyone else pushed to the top. Match ratings run from 4.5 to 9.5 (an unchanged night is 6.5), and if nobody stood out there is no award that match.
+
+**Kind by design.** A rise is put in the player's inbox; a drop isn't announced (it's still on their own page). Anyone can hide their numbers from other players.
 
 **Kudos and badges.** After a match each player can give up to two positive stickers (Great spirit, Best pass, Hardest worker, Made us laugh); nobody sees who gave them. Badges are football crests earned by doing things (goals, wins, clean sheets, turning up, paying, each sticker and more), in six tiers from bronze to legend.
 

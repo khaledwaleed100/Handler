@@ -10,10 +10,13 @@ export const matchRatings = (summaries) => summaries
     .filter(x => x.votes >= MIN_AWARD_VOTES && Number.isFinite(x.score))
     .map(x => ({ player: x.player, score: Math.round(x.score * 10) / 10 }));
 
-/** The top three player ids, best first: highest match rating, goals break ties. */
-export const podium = (ratings, stats = []) => {
+/** Rules 4: a match rating must beat this for an award, so nobody wins a night where no one stood out. */
+export const AWARD_MIN_SCORE = 66;
+
+/** The top three player ids, best first: highest match rating, goals break ties. `min`: the score to beat. */
+export const podium = (ratings, stats = [], { min = -Infinity } = {}) => {
     const goals = (id) => stats.find(x => String(x.player) === String(id))?.goals || 0;
-    return [...ratings]
+    return ratings.filter(x => x.score > min)
         .sort((a, b) => b.score - a.score || goals(b.player) - goals(a.player))
         .slice(0, 3)
         .map(x => x.player);

@@ -11,7 +11,7 @@ import PeerRating, { COUNTED } from '../models/PeerRating.js';
 import RatingHistory from '../models/RatingHistory.js';
 import Settings from '../models/Settings.js';
 import { refreshBadges } from './badgeService.js';
-import { matchRatings, podium } from './matchRatings.js';
+import { AWARD_MIN_SCORE, matchRatings, podium } from './matchRatings.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, attendanceScore, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
     applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, targetOverall, weekOf
@@ -168,13 +168,13 @@ const recompute = async ({ dryRun = false, persistLegacy = false } = {}) => {
                 .filter(([ratee]) => !absent.has(ratee))
                 .map(([ratee, answers]) => [ratee, answers.filter(r => !absent.has(String(r.rater)))]));
             const own = [...received.values()].flat();
-            const rules = m.voteRules >= 2 ? { weightOf: raterWeights(own), biasOf: raterBiases(own), v3: m.voteRules >= 3 } : oldRules;
+            const rules = m.voteRules >= 2 ? { weightOf: raterWeights(own), biasOf: raterBiases(own), v3: m.voteRules >= 3, v4: m.voteRules >= 4 } : oldRules;
             summaries = [...received].filter(([ratee, answers]) => skills.has(ratee) && answers.length)
                 .map(([ratee, answers]) => ({ player: ratee, ...summarizeVotes(skills.get(ratee), answers, rules) }));
             const ratings = matchRatings(summaries);
             // Under the current rules the ratings decide Player of the Match; old matches keep their winner.
             if (m.voteRules >= 2) {
-                m.mvpTop = podium(ratings, m.stats);
+                m.mvpTop = podium(ratings, m.stats, m.voteRules >= 4 ? { min: AWARD_MIN_SCORE } : {});
                 m.mvp = m.mvpTop[0] ?? null;
             } else {
                 m.mvpTop = m.mvpTop?.length ? m.mvpTop : legacyPodium(m);
