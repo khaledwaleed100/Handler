@@ -104,12 +104,12 @@ const REMIND_GAP = 6 * 3600 * 1000;
             </div>
           }
           <label class="mb-2 flex items-start gap-3">
-            <input type="checkbox" name="push" [ngModel]="push()" (ngModelChange)="push.set($event)" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
-            <span><span class="block text-sm font-semibold">🔔 {{ 'news.push' | t }}</span><span class="hint !mt-0.5 block">{{ 'news.pushHint' | t }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">🔔 {{ 'news.push' | t }}</span><span class="hint !mt-0.5 block">{{ 'news.pushHint' | t }}</span></span>
+            <input type="checkbox" role="switch" name="push" [ngModel]="push()" (ngModelChange)="push.set($event)" class="switch mt-1" />
           </label>
-          <label class="mb-3 flex items-start gap-3">
-            <input type="checkbox" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
-            <span class="text-sm font-semibold">✉️ {{ 'news.email' | t }}</span>
+          <label class="mb-3 flex items-center gap-3">
+            <span class="min-w-0 flex-1 text-sm font-semibold">✉️ {{ 'news.email' | t }}</span>
+            <input type="checkbox" role="switch" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" class="switch" />
           </label>
           <div class="eyebrow mb-1.5">{{ 'news.preview' | t }}</div>
           <app-announcement-card [item]="preview()" />

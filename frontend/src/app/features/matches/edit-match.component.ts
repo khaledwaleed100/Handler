@@ -37,8 +37,8 @@ const two = (n: number) => String(n).padStart(2, '0');
 
         @if (moved()) {
           <label class="mb-4 flex items-start gap-3">
-            <input type="checkbox" name="tell" [ngModel]="tell()" (ngModelChange)="tell.set($event)" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
-            <span><span class="block text-sm font-semibold">{{ 'match.tellPlayers' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.tellHint' | t }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ 'match.tellPlayers' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.tellHint' | t }}</span></span>
+            <input type="checkbox" role="switch" name="tell" [ngModel]="tell()" (ngModelChange)="tell.set($event)" class="switch mt-1" />
           </label>
         }
 

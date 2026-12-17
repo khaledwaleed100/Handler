@@ -120,8 +120,8 @@ import { PullToRefreshDirective } from '../../shared/ui/pull-to-refresh.directiv
             <input class="input" type="url" name="mapUrl" [(ngModel)]="form.mapUrl" placeholder="https://maps.google.com/…" dir="ltr" /></label>
           <button type="button" class="btn btn-soft btn-block mb-4" (click)="picking.set(true)"><app-icon name="pin" [size]="18" /> {{ 'venue.pick' | t }}</button>
           <label class="mb-4 flex items-start gap-3">
-            <input type="checkbox" name="repeatWeekly" [(ngModel)]="form.repeatWeekly" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500" />
-            <span><span class="block text-sm font-semibold">🔁 {{ 'match.repeatWeekly' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.repeatHint' | t }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">🔁 {{ 'match.repeatWeekly' | t }}</span><span class="hint !mt-0.5 block">{{ 'match.repeatHint' | t }}</span></span>
+            <input type="checkbox" role="switch" name="repeatWeekly" [(ngModel)]="form.repeatWeekly" class="switch mt-1" />
           </label>
           <div class="mt-2 grid grid-cols-2 gap-2">
             <button type="button" class="btn btn-ghost" (click)="creating.set(false)">{{ 'app.cancel' | t }}</button>
