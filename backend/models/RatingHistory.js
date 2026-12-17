@@ -20,6 +20,8 @@ const ratingHistorySchema = new mongoose.Schema({
     skillsEffect: { type: Number, default: 0 },
     attendanceEffect: { type: Number, default: 0 },
     adjustmentEffect: { type: Number, default: 0 },
+    // One point towards what the skills say, when the rating was more than 3 away from it.
+    catchUpEffect: { type: Number, default: 0 },
     limited: { type: Boolean, default: false },
     // Teammates' average per skill before and after this match, and how many people had rated.
     peer: { type: Mixed, default: null },

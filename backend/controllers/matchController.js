@@ -16,7 +16,7 @@ import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js'
 import { balanceTeams, MAX_PLAYERS } from '../services/balancingService.js';
 import { notifyEveryone, notifyPlayers } from '../services/pushService.js';
 import { ATTRIBUTES } from '../models/Player.js';
-import { BAR_MAX, BAR_MIN } from '../services/ratingService.js';
+import { BAR_MAX, BAR_MIN, NEUTRAL } from '../services/ratingService.js';
 import { barOf, benchmarksView } from '../services/benchmarkService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { listTrash, restoreMatch, trashMatch } from '../services/trashService.js';
@@ -300,7 +300,8 @@ export const suggestTeams = async (req, res) => {
         .map(p => ({ from: String(p.player), with: p.with.map(String), avoid: p.avoid.map(String) }));
 
     const options = balanceTeams(
-        players.map(p => ({ id: String(p._id), overall: p.overall, position: p.position })),
+        // Someone nobody has rated yet counts as average: their own self-rating shouldn't tilt the teams.
+        players.map(p => ({ id: String(p._id), overall: p.provisional ? NEUTRAL : p.overall, position: p.position })),
         { preferences, recentTeams: await recentTeams(3), count: 3 }
     );
     res.json({ options, players: Object.fromEntries(players.map(p => [String(p._id), publicPlayer(p, { viewer: { isOrganizer: true } })])) });

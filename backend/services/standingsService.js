@@ -14,8 +14,13 @@ import { refreshBadges } from './badgeService.js';
 import { matchRatings, podium } from './matchRatings.js';
 import {
     ATTENDANCE_WEEKS, ELO_START, attendanceScore, RULES_VERSION, computeRatings, eloDeltas, hasConcern, summarizeVotes,
-    applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, weekOf
+    applySummary, clamp, tierOf, matchEffect, replayOverall, raterBiases, raterWeights, startSkills, targetOverall, weekOf
 } from './ratingService.js';
+
+/** Players marked as no-show for a match (unless they disputed it and the organizer accepted): they weren't there, so the match isn't theirs. */
+export const absentFrom = (m) => new Set((m.attendance || [])
+    .filter(a => a.state === 'no_show' && a.dispute?.state !== 'accepted')
+    .map(a => String(a.player)));
 
 /** The top three of the old "pick the best player" vote, its winner first. */
 const legacyPodium = (m) => {
@@ -57,7 +62,7 @@ const roundSkills = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => 
  *   persistLegacy  also summarise and erase the votes of matches rated under the old rules.
  * Returns the list of players whose rating changed.
  */
-export const recomputeStandings = async ({ dryRun = false, persistLegacy = false } = {}) => {
+const recompute = async ({ dryRun = false, persistLegacy = false } = {}) => {
     const players = await Player.find();
     if (players.length === 0) return [];
     const changes = [];
@@ -68,8 +73,10 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     const matches = await Match.find({ status: 'completed' }).sort({ kickoff: 1 }).select('+peerSummary').lean();
 
     for (const m of matches) {
-        const teamA = m.teamA.map(String).filter(id => state.has(id));
-        const teamB = m.teamB.map(String).filter(id => state.has(id));
+        // Someone marked as a no-show wasn't there: no result, Elo, goals or attendance for them.
+        const absent = absentFrom(m);
+        const teamA = m.teamA.map(String).filter(id => state.has(id) && !absent.has(id));
+        const teamB = m.teamB.map(String).filter(id => state.has(id) && !absent.has(id));
         const scoreA = m.score?.a ?? 0;
         const scoreB = m.score?.b ?? 0;
 
@@ -101,7 +108,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
 
         for (const st of m.stats || []) {
             const s = get(st.player);
-            if (!s) continue;
+            if (!s || absent.has(String(st.player))) continue;
             s.stats.goals += st.goals || 0;
         }
 
@@ -145,7 +152,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         byMatch.set(String(r.match), m);
     }
     // Old matches were judged with voter habits measured across all of them together.
-    const oldIds = new Set(unsummarized.filter(m => m.voteRules !== 2).map(m => String(m._id)));
+    const oldIds = new Set(unsummarized.filter(m => !(m.voteRules >= 2)).map(m => String(m._id)));
     const oldVotes = votes.filter(r => oldIds.has(String(r.match)));
     const oldRules = { weightOf: raterWeights(oldVotes), biasOf: raterBiases(oldVotes), legacy: true };
 
@@ -155,25 +162,30 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     for (const m of finalized) {
         let summaries = m.peerSummary || [];
         if (!m.ratingsSummarized) {
-            const received = byMatch.get(String(m._id)) || new Map();
+            const absent = absentFrom(m);
+            // Votes by or about someone who wasn't there don't count.
+            const received = new Map([...(byMatch.get(String(m._id)) || new Map())]
+                .filter(([ratee]) => !absent.has(ratee))
+                .map(([ratee, answers]) => [ratee, answers.filter(r => !absent.has(String(r.rater)))]));
             const own = [...received.values()].flat();
-            const rules = m.voteRules === 2 ? { weightOf: raterWeights(own), biasOf: raterBiases(own) } : oldRules;
-            summaries = [...received].filter(([ratee]) => skills.has(ratee))
+            const rules = m.voteRules >= 2 ? { weightOf: raterWeights(own), biasOf: raterBiases(own), v3: m.voteRules >= 3 } : oldRules;
+            summaries = [...received].filter(([ratee, answers]) => skills.has(ratee) && answers.length)
                 .map(([ratee, answers]) => ({ player: ratee, ...summarizeVotes(skills.get(ratee), answers, rules) }));
             const ratings = matchRatings(summaries);
             // Under the current rules the ratings decide Player of the Match; old matches keep their winner.
-            if (m.voteRules === 2) {
+            if (m.voteRules >= 2) {
                 m.mvpTop = podium(ratings, m.stats);
                 m.mvp = m.mvpTop[0] ?? null;
             } else {
                 m.mvpTop = m.mvpTop?.length ? m.mvpTop : legacyPodium(m);
             }
-            if (m.voteRules === 2 || persistLegacy) toStore.push({ match: m._id, summaries, playerRatings: ratings, mvp: m.mvp, mvpTop: m.mvpTop });
+            if (m.voteRules >= 2 || persistLegacy) toStore.push({ match: m._id, summaries, playerRatings: ratings, mvp: m.mvp, mvpTop: m.mvpTop });
         }
         if (m.mvp && get(m.mvp)) get(m.mvp).stats.mvp += 1;
+        const absentNow = absentFrom(m);
         for (const summary of summaries) {
             const ratee = String(summary.player);
-            if (!skills.has(ratee)) continue;
+            if (!skills.has(ratee) || absentNow.has(ratee)) continue;
             const l = learned.get(ratee) || { votes: 0, gkSum: 0, gkN: 0, summaries: [] };
             const before = skills.get(ratee);
             const after = applySummary(before, summary);
@@ -239,19 +251,28 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
         // limit is carried into the next match.
         const selfSkills = p.selfRating?.toObject ? p.selfRating.toObject() : p.selfRating;
         const start = computeRatings({ skills: startSkills(selfSkills) }).overall;
-        const events = s.log.map((entry, i) => ({
+        let runElo = ELO_START, runSkills = startSkills(selfSkills);
+        const events = s.log.map((entry, i) => {
+            const attendanceAfter = attendanceAt(p, s, entry.at);
+            runElo += entry.resultDelta;
+            const step = s.skillSteps.get(entry.match);
+            if (step) runSkills = step.after;
+            return {
                 kind: 'match', at: entry.at, match: entry.match, week: weekOf(entry.at),
                 effects: matchEffect({
                     resultDelta: entry.resultDelta,
                     matchesAfter: entry.matchesAfter,
-                    skillsBefore: s.skillSteps.get(entry.match)?.before,
-                    skillsAfter: s.skillSteps.get(entry.match)?.after,
+                    skillsBefore: step?.before,
+                    skillsAfter: step?.after,
                     attendanceBefore: i ? attendanceAt(p, s, s.log[i - 1].at) : 0,
-                    attendanceAfter: attendanceAt(p, s, entry.at),
+                    attendanceAfter,
                     adjustment: p.adjustment
-                })
-            }));
-        const replay = replayOverall(start, events);
+                }),
+                // Where the skills, results and attendance point to after this match (see replayOverall's catch-up).
+                aim: targetOverall({ skills: runSkills, elo: runElo, matches: entry.matchesAfter, attendance: attendanceAfter, adjustment: p.adjustment })
+            };
+        });
+        const replay = replayOverall(start, events.map(e => ({ ...e, target: e.aim })));
         // Levels are automatic: nobody can hold a player at one, so the rating is always what the matches made it.
         const overall = clamp(Math.round(replay.overall), 1, 99);
         const latest = replay.lines[replay.lines.length - 1];
@@ -267,6 +288,7 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
                             from: Math.round(line.from), to: Math.round(line.to), limited: line.limited,
                             resultEffect: round2(line.effects.result), skillsEffect: round2(line.effects.skills),
                             attendanceEffect: round2(line.effects.attendance), adjustmentEffect: round2(line.effects.adjustment),
+                            catchUpEffect: round2(line.effects.catchUp || 0),
                             // Teammates' part is only recorded when this match's answers were counted.
                             peer: s.skillSteps.get(e.match)?.peer ?? null
                         },
@@ -313,12 +335,24 @@ export const recomputeStandings = async ({ dryRun = false, persistLegacy = false
     await RatingHistory.deleteMany({ kind: 'level' });
     // Save each summary first, then erase the votes it came from.
     for (const { match, summaries, playerRatings, mvp, mvpTop } of toStore) {
-        await Match.updateOne({ _id: match }, { $set: { peerSummary: summaries, ratingsSummarized: true, mvpVotes: [], playerRatings, mvp, mvpTop } });
-        await PeerRating.deleteMany({ match });
+        // Only the first to save counts, and only then are the votes erased.
+        const saved = await Match.updateOne({ _id: match, ratingsSummarized: { $ne: true } }, { $set: { peerSummary: summaries, ratingsSummarized: true, mvpVotes: [], playerRatings, mvp, mvpTop } });
+        if (saved.modifiedCount) await PeerRating.deleteMany({ match });
     }
     // New badges (and their notifications) follow from the new numbers.
     await refreshBadges().catch(err => console.error('Badges:', err.message));
     return changes;
+};
+
+/**
+ * One recalculation at a time: two at once (the last voters submitting together, or several people opening
+ * Home as a rating window closes) could read a match's votes after another had already erased them.
+ */
+let queue = Promise.resolve();
+export const recomputeStandings = (options = {}) => {
+    const run = queue.then(() => recompute(options));
+    queue = run.catch(() => undefined);
+    return run;
 };
 
 /** On start: if the rating rules changed since the numbers were stored, recalculate everyone once. */

@@ -4,13 +4,24 @@
  */
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
+import PeerRating from '../models/PeerRating.js';
 import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
-import { recomputeStandings } from './standingsService.js';
+import { absentFrom, recomputeStandings } from './standingsService.js';
 import { keepInInbox, notifyPlayers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** How a match's votes are summarised (see summarizeVotes): 3 = moves not levels, middle vote, 3+ votes to count. */
+const VOTE_RULES = 3;
+
+/** Someone marked as a no-show after the result: they leave the rating round, as a rater and as someone to rate. */
+const dropFromRatingRound = async (match, playerId) => {
+    match.ratingAssignments = match.ratingAssignments
+        .filter(a => String(a.rater) !== playerId)
+        .map(a => ({ rater: a.rater, ratees: a.ratees.filter(r => String(r) !== playerId), done: a.done }));
+    await PeerRating.deleteMany({ match: match._id, $or: [{ rater: playerId }, { ratee: playerId }] });
+};
 
 /** "Tue 17 Nov, 20:00" in the group's time zone, for notifications and emails. */
 export const formatKickoff = (d) => new Date(d).toLocaleString('en-GB', {
@@ -106,7 +117,7 @@ export const completeMatch = async (match, { score, stats }) => {
     if (firstTime) {
         match.completedAt = new Date();
         const played = [...match.teamA, ...match.teamB].map(String);
-        const noShows = new Set(match.attendance.filter(a => a.state === 'no_show').map(a => String(a.player)));
+        const noShows = absentFrom(match);
         const raters = played.filter(p => !noShows.has(p));
         match.ratingAssignments = assignRatings(raters, 4).map(a => ({ ...a, done: false }));
         match.ratingsClosesAt = new Date(Date.now() + settings.ratingWindowHours * 3600 * 1000);
@@ -152,7 +163,7 @@ const tellWinner = async (matchId, place) => {
 export const finalizeRatings = async (match) => {
     if (match.ratingsFinalized) return match;
     match.ratingsFinalized = true;
-    match.voteRules = 2;
+    match.voteRules = VOTE_RULES;
     await match.save();
     await noteRatings(await recomputeStandings());
     await tellWinner(match._id, match.place);
@@ -170,7 +181,7 @@ export const finalizeDueMatches = async () => {
         ratingsClosesAt: { $lte: new Date() }
     });
     if (!due.length) return 0;
-    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: 2 } });
+    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: VOTE_RULES } });
     await noteRatings(await recomputeStandings());
     for (const m of due) await tellWinner(m._id, m.place);
     broadcast('matches');
@@ -193,6 +204,7 @@ export const checkIn = async (match, playerId, state, arrivedAt = new Date()) =>
 
     if (state === 'no_show') {
         match.attendance.push({ player: id, state: 'no_show' });
+        if (match.status === 'completed' && !match.ratingsFinalized) await dropFromRatingRound(match, id);
     } else {
         const minutes = Math.round((arrivedAt - new Date(match.kickoff)) / 60000);
         const late = minutes > settings.lateGraceMinutes;

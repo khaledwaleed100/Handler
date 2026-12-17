@@ -46,7 +46,7 @@ export const playerReport = async (player) => {
         if (!m) continue;
         recorded.add(String(h.match));
         entries.push({ kind: 'match', at: m.kickoff, from: h.from, to: h.to, resultEffect: h.resultEffect,
-            effects: { result: h.resultEffect || 0, skills: h.skillsEffect || 0, attendance: h.attendanceEffect || 0, adjustment: h.adjustmentEffect || 0 },
+            effects: { result: h.resultEffect || 0, skills: h.skillsEffect || 0, attendance: h.attendanceEffect || 0, adjustment: h.adjustmentEffect || 0, catchUp: h.catchUpEffect || 0 },
             limited: !!h.limited, peer: peerChanges(h.peer), ...details(m) });
     }
     // Matches played before changes were recorded.
