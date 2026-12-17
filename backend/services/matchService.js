@@ -9,6 +9,7 @@ import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
 import { absentFrom, recomputeStandings } from './standingsService.js';
 import { keepInInbox, notifyPlayers } from './pushService.js';
+import { formatWhen } from './messages.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -27,9 +28,7 @@ const dropFromRatingRound = async (match, playerId) => {
 };
 
 /** "Tue 17 Nov, 20:00" in the group's time zone, for notifications and emails. */
-export const formatKickoff = (d) => new Date(d).toLocaleString('en-GB', {
-    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: process.env.TZ_DISPLAY || 'Africa/Cairo'
-});
+export const formatKickoff = (d) => formatWhen(d, 'en');
 
 /**
  * Who is confirmed, waiting or out. "In" replies beyond capacity go on the waitlist
@@ -54,11 +53,7 @@ const placeOf = (lists, id) => ['confirmed', 'waitlist', 'out'].find(k => lists[
 export const tellPromoted = (match, before, exceptId = null) => {
     const promoted = rsvpLists(match).confirmed.filter(p => before.waitlist.includes(p) && p !== exceptId);
     if (promoted.length && match.status === 'upcoming' && !hasKickedOff(match)) {
-        notifyPlayers(promoted, {
-            title: "You're in! ⚽",
-            body: `A spot opened up for ${match.place}, ${formatKickoff(match.kickoff)}. You're off the waitlist.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+        notifyPlayers(promoted, { key: 'youreIn', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, { email: true }).catch(() => {});
     }
     return promoted;
 };
@@ -131,11 +126,7 @@ export const completeMatch = async (match, { score, stats }) => {
     await recomputeStandings();
 
     if (firstTime && match.ratingAssignments.length) {
-        notifyPlayers(match.ratingAssignments.map(a => String(a.rater)), {
-            title: 'Rate your teammates',
-            body: 'Takes about a minute. Your answers stay anonymous.',
-            url: `/matches/${match._id}/rate`
-        }).catch(() => {});
+        notifyPlayers(match.ratingAssignments.map(a => String(a.rater)), { key: 'rateTeammates', url: `/matches/${match._id}/rate` }).catch(() => {});
     }
     return match;
 };
@@ -151,7 +142,7 @@ const noteRatings = async (allChanges) => {
     const userOf = new Map(players.map(p => [String(p._id), p.user]));
     for (const c of changes) {
         if (!userOf.has(c.playerId)) continue;
-        await keepInInbox([userOf.get(c.playerId)], { title: `Your rating is now ${(c.to / 10).toFixed(1)}`, body: c.from === null ? '' : `It was ${(c.from / 10).toFixed(1)}.`, url: '/me' });
+        await keepInInbox([userOf.get(c.playerId)], { key: 'ratingUp', vars: { from: c.from, to: c.to }, url: '/me' });
     }
 };
 
@@ -159,11 +150,7 @@ const noteRatings = async (allChanges) => {
 const tellWinner = async (matchId, place) => {
     const { mvp } = await Match.findById(matchId).select('mvp').lean() || {};
     if (!mvp) return;
-    notifyPlayers([String(mvp)], {
-        title: "You're Player of the Match 🏅",
-        body: `Your teammates rated you the best at ${place}. Tap to see your card.`,
-        url: `/matches/${matchId}`
-    }, { email: true }).catch(() => {});
+    notifyPlayers([String(mvp)], { key: 'potm', vars: { place }, url: `/matches/${matchId}` }, { email: true }).catch(() => {});
 };
 
 /** Closes the rating round: feeds the ratings into everyone's numbers, which also decides Player of the Match. */

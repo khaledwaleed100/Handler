@@ -13,7 +13,7 @@ A phone-first app for one friends' football group. Players join with an invite l
 | Source | How it's used |
 |---|---|
 | Self-rating | Starting point only. Pulled halfway to average, never more than 1.0 away from it; goalkeeping starts at 50 for everyone. Until a player has been rated, the team-maker counts them as average. |
-| Teammates (bar votes) | After each match, everyone rates 5 teammates (so most players still get 3 votes when a few people don't vote; anyone who hasn't voted gets one reminder 12 hours before voting closes). For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
+| Teammates (bar votes) | After each match, everyone rates 5 other players, from either team (so most players still get 3 votes when a few people don't vote; anyone who hasn't voted gets one reminder 12 hours before voting closes). For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
 | Results (Elo) | Wins, losses and goal difference. Shared by the whole team, so it counts for 20% once a player has 5 matches. |
 
 **Each match counts only for itself.** A match moves the overall by its own effect (the result, that match's votes, attendance), and the rating report lists every part. If the limit holds part of it back, that part is dropped, not carried into the next match. One exception: a rating more than 0.3 away from what the skills say moves 0.1 closer each match, so it can't stay stuck far from its skills.
@@ -38,7 +38,7 @@ With 4 or more votes, the middle vote decides, so one harsh or one friendly vote
 
 **Saved pitches.** Places are remembered with their map link, and a new one can be chosen by dropping a pin on an OpenStreetMap map.
 
-**News and reaching people.** The organizer can post announcements and notify the group from any match, by phone notification and email. Everything the app tells a person is kept in their updates inbox (the bell) for six months. Reminders go out automatically the day before and about 2 hours before kick-off.
+**News and reaching people.** The organizer can post announcements and notify the group from any match, by phone notification and email. Everything the app tells a person is kept in their updates inbox (the bell) for six months. Notifications, inbox messages and emails arrive in each person's chosen language (English or Arabic); what the organizer types is sent as written. Reminders go out automatically the day before and about 2 hours before kick-off.
 
 **Everything else.** In / Out replies with an automatic waitlist, a calendar, "Add to calendar", weather at kick-off, a progress page with a match-rating chart, an awards table, English and Arabic (right-to-left), dark and light themes, small animations (which stop for "reduce motion"), and installation as a phone app.
 

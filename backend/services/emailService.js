@@ -58,19 +58,26 @@ const send = async ({ to, name, subject, text, html }) => {
     throw new Error('Email is not configured');
 };
 
+import { EMAIL } from './messages.js';
+
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export const sendResetCode = async (to, name, code) => {
+/** Arabic emails read right to left. */
+const dirOf = (lang) => (lang === 'ar' ? 'rtl' : 'ltr');
+const wordsOf = (lang) => EMAIL[lang] || EMAIL.en;
+
+export const sendResetCode = async (to, name, code, lang = 'en') => {
+    const w = wordsOf(lang);
     await send({
         to, name,
-        subject: `Your password reset code: ${code}`,
-        text: `Hi ${name},\n\nYour code is ${code}. It expires in 15 minutes.\n\nIf you didn't ask for this, ignore this email.`,
+        subject: w.resetSubject(code),
+        text: `${w.hi(name)}\n\n${w.resetIntro} ${code}\n\n${w.resetNote}`,
         html: `
-            <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 24px;">
-                <p>Hi ${escapeHtml(name)},</p>
-                <p>Your password reset code is:</p>
-                <p style="font-size: 32px; font-weight: 800; letter-spacing: 8px; margin: 16px 0;">${code}</p>
-                <p style="color: #666;">It expires in 15 minutes. If you didn't ask for this, ignore this email.</p>
+            <div dir="${dirOf(lang)}" style="font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 24px;">
+                <p>${escapeHtml(w.hi(name))}</p>
+                <p>${w.resetIntro}</p>
+                <p dir="ltr" style="font-size: 32px; font-weight: 800; letter-spacing: 8px; margin: 16px 0;">${code}</p>
+                <p style="color: #666;">${w.resetNote}</p>
             </div>`
     });
 };
@@ -79,26 +86,27 @@ export const sendResetCode = async (to, name, code) => {
 const appLink = (path = '/') => `${(process.env.APP_URL || '').replace(/\/$/, '')}${path}`;
 
 /** A short notification email: title, one line, and an "Open the app" button. */
-export const sendNotificationEmail = async (to, name, { title, body, url = '/' }) => {
+export const sendNotificationEmail = async (to, name, { title, body, url = '/' }, lang = 'en') => {
     if (!emailConfigured()) return;
     const link = appLink(url);
+    const w = wordsOf(lang);
     await send({
         to, name,
         subject: title,
-        text: `Hi ${name},
+        text: `${w.hi(name)}
 
 ${body}
 
 ${link}
 
-(You can turn these emails off in the app: Me → App → Emails.)`,
+(${w.off})`,
         html: `
-            <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 24px;">
-                <p>Hi ${escapeHtml(name)},</p>
+            <div dir="${dirOf(lang)}" style="font-family: system-ui, sans-serif; max-width: 480px; margin: auto; padding: 24px;">
+                <p>${escapeHtml(w.hi(name))}</p>
                 <p style="font-size: 18px; font-weight: 700; margin: 16px 0 4px;">${escapeHtml(title)}</p>
                 <p style="margin: 0 0 20px; white-space: pre-line;">${escapeHtml(body)}</p>
-                <a href="${escapeHtml(link)}" style="display: inline-block; background: #16a34a; color: #fff; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;">Open the app</a>
-                <p style="color: #888; font-size: 12px; margin-top: 24px;">You can turn these emails off in the app: Me → App → Emails.</p>
+                <a href="${escapeHtml(link)}" style="display: inline-block; background: #16a34a; color: #fff; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;">${w.open}</a>
+                <p style="color: #888; font-size: 12px; margin-top: 24px;">${w.off}</p>
             </div>`
     });
 };

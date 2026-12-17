@@ -49,7 +49,7 @@ export const giveKudos = async (req, res) => {
     const fresh = picks.filter(p => !before.has(p.to)).map(p => p.to);
     if (fresh.length) {
         const players = await Player.find({ _id: { $in: fresh } }).select('user').lean();
-        await keepInInbox(players.map(p => p.user), { title: 'You got kudos 👏', body: `A team-mate sent you a sticker for ${match.place}.`, url: `/matches/${match._id}` });
+        await keepInInbox(players.map(p => p.user), { key: 'kudos', vars: { place: match.place }, url: `/matches/${match._id}` });
     }
     broadcast('matches');
     res.json(await matchView(await Match.findById(match._id), viewer(req)));

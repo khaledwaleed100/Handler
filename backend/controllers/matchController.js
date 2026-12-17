@@ -9,7 +9,7 @@ import * as v from '../utils/validate.js';
 import { isOrganizer } from '../middlewares/authMiddleware.js';
 import { matchListView, matchView, publicPlayer } from '../services/views.js';
 import {
-    checkIn, completeMatch, finalizeDueMatches, finalizeRatings, formatKickoff, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
+    checkIn, completeMatch, finalizeDueMatches, finalizeRatings, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
 } from '../services/matchService.js';
 import { runDueJobs } from '../services/schedulerService.js';
 import { sendChangeAlert, sendReplyAlert } from '../services/activityService.js';
@@ -100,32 +100,19 @@ const NOTIFY_KINDS = {
 };
 
 /** The "match details" message: everything a player needs, one fact per line. */
-const detailsText = async (match, lists, note) => {
-    const lines = [
-        `📍 ${match.place}`,
-        `🕒 ${formatKickoff(match.kickoff)}`,
-        `👥 ${lists.confirmed.length}/${match.capacity} confirmed`
-    ];
-    if (match.mapUrl) lines.push(`🗺 ${match.mapUrl}`);
+const detailsVars = async (match, lists) => {
+    const vars = { mapUrl: match.mapUrl || '', confirmed: lists.confirmed.length, capacity: match.capacity };
     if (match.teamsPublished && match.teamA.length && match.teamB.length) {
         const players = await playersByIds([...match.teamA, ...match.teamB].map(String));
         const nameOf = new Map(players.map(p => [String(p._id), p.name]));
         const names = (ids) => ids.map(id => nameOf.get(String(id)) || '?').join(', ');
-        lines.push('', `🔴 Team A: ${names(match.teamA)}`, `🔵 Team B: ${names(match.teamB)}`);
+        Object.assign(vars, { teamA: names(match.teamA), teamB: names(match.teamB) });
     }
-    if (note) lines.push('', note);
-    return { title: `⚽ Match details: ${match.place}`, body: lines.join('\n') };
+    return vars;
 };
 
-const notifyText = (kind, match, note) => {
-    const when = formatKickoff(match.kickoff);
-    const extra = note ? `
-${note}` : '';
-    if (kind === 'ask') return { title: `⚽ ${match.place} · ${when}`, body: `Are you in? Tap to answer.${extra}` };
-    if (kind === 'remind') return { title: `⚽ ${match.place} · ${when}`, body: `You haven't answered yet. Are you in?${extra}` };
-    if (kind === 'soon') return { title: `⏱ Kick-off soon: ${when}`, body: `${match.place}. Don't be late!${extra}` };
-    return { title: `📣 ${match.place} · ${when}`, body: note || 'Message from the organizer.' };
-};
+/** Which message each kind sends (see messages.js). */
+const NOTIFY_KEYS = { ask: 'ask', remind: 'remind', soon: 'kickoffSoon', message: 'organizerMessage', details: 'details' };
 
 // @route POST /api/matches/:id/notify  (organizer)  { kind: ask|remind|soon|message|details, note? }
 // Sends phone notifications + emails. Each kind can be sent at most once every 30 minutes.
@@ -147,12 +134,12 @@ export const notifyGroup = async (req, res) => {
     const targets = NOTIFY_KINDS[kind](match, lists, all).filter(id => id !== String(req.player?._id));
     if (!targets.length) throw httpError(400, 'Nobody to notify for this');
 
-    const text = kind === 'details' ? await detailsText(match, lists, note) : notifyText(kind, match, note);
+    const vars = { place: match.place, kickoff: match.kickoff, note, ...(kind === 'details' ? await detailsVars(match, lists) : {}) };
     // Kept on the match so everyone (the organizer included) can read it on the match page.
     match.notifications.push({ kind, at: new Date(), recipients: targets.length, note: note || '' });
     await match.save();
     // Sent in the background: the organizer doesn't wait for every phone and email.
-    notifyPlayers(targets, { ...text, url: `/matches/${match._id}` }, { email: true })
+    notifyPlayers(targets, { key: NOTIFY_KEYS[kind], vars, url: `/matches/${match._id}` }, { email: true })
         .catch(err => console.error('Notify failed:', err.message));
     res.json({ recipients: targets.length, match: await matchView(match, viewer(req)) });
 };
@@ -180,11 +167,7 @@ export const createMatch = async (req, res) => {
         createdBy: req.user._id
     });
     await Venue.remember(match.place, match.mapUrl);
-    notifyEveryone({
-        title: 'New match ⚽',
-        body: `${match.place} · ${formatKickoff(match.kickoff)}. Are you in?`,
-        url: `/matches/${match._id}`
-    }, req.user._id, { email: true }).catch(() => {}); // email too, for those without phone notifications
+    notifyEveryone({ key: 'newMatch', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, req.user._id, { email: true }).catch(() => {}); // email too, for those without phone notifications
     res.status(201).json(await matchView(match, viewer(req)));
 };
 
@@ -204,11 +187,7 @@ export const updateMatch = async (req, res) => {
     if (moved) match.notifications = match.notifications.filter(n => !String(n.kind).startsWith('auto'));
     if (req.body?.cancelled === true && match.status === 'upcoming') {
         match.status = 'cancelled';
-        notifyPlayers([...before.confirmed, ...before.waitlist], {
-            title: 'Match cancelled',
-            body: `${match.place} · ${formatKickoff(match.kickoff)} is off.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+        notifyPlayers([...before.confirmed, ...before.waitlist], { key: 'cancelled', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, { email: true }).catch(() => {});
     }
     await match.save();
     await Venue.remember(match.place, match.mapUrl);
@@ -216,11 +195,7 @@ export const updateMatch = async (req, res) => {
     if (req.body?.tell === true && (moved || relocated) && match.status === 'upcoming') {
         const out = new Set(rsvpLists(match).out);
         const ids = (await Player.find().select('_id').lean()).map(p => String(p._id)).filter(pid => !out.has(pid) && pid !== String(req.player?._id));
-        notifyPlayers(ids, {
-            title: 'Match changed',
-            body: `Now ${formatKickoff(match.kickoff)} at ${match.place}.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+        notifyPlayers(ids, { key: 'changed', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, { email: true }).catch(() => {});
     }
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
@@ -327,17 +302,13 @@ export const saveTeams = async (req, res) => {
     await match.save();
 
     if (publish && !wasPublished) {
-        notifyPlayers([...teamA, ...teamB], {
-            title: 'Teams are out 👕',
-            body: `See your team for ${match.place}.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+        notifyPlayers([...teamA, ...teamB], { key: 'teamsOut', vars: { place: match.place }, url: `/matches/${match._id}` }, { email: true }).catch(() => {});
     } else if (wasPublished && match.teamsPublished) {
         // Changed after they were out: tell only the players whose team changed.
         const side = (ids, id) => (ids.map(String).includes(id) ? 'A' : null);
         const moved = [...teamA, ...teamB].filter(id => (side(before.a, id) ?? (side(before.b, id) && 'B')) !== (teamA.includes(id) ? 'A' : 'B'));
         if (moved.length) {
-            notifyPlayers(moved, { title: 'Your team changed 👕', body: `Check the new teams for ${match.place}.`, url: `/matches/${match._id}` }).catch(() => {});
+            notifyPlayers(moved, { key: 'teamChanged', vars: { place: match.place }, url: `/matches/${match._id}` }).catch(() => {});
         }
     }
     res.json(await matchView(match, viewer(req)));

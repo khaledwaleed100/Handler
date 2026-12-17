@@ -191,7 +191,7 @@ export const getInvite = async (req, res) => {
 // @route POST /api/organizer/test-push  — sends the organizer's own phones a notification
 export const testPush = async (req, res) => {
     if (!publicKey()) throw httpError(400, 'Phone notifications are not set up on the server (VAPID keys are missing)');
-    const reached = await notifyUsers([req.user._id], { title: 'Test notification ✅', body: 'Notifications from the app are working.', url: '/organizer' });
+    const reached = await notifyUsers([req.user._id], { key: 'testPush', url: '/organizer' });
     if (!reached) throw httpError(400, 'No phone to send to: turn Notifications on in Me on this phone first');
     res.json({ ok: true });
 };

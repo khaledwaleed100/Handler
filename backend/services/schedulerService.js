@@ -16,7 +16,7 @@ import Match from '../models/Match.js';
 import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { getSettings } from '../models/Settings.js';
-import { formatKickoff, rsvpLists } from './matchService.js';
+import { rsvpLists } from './matchService.js';
 import { notifyEveryone, notifyPlayers, notifyUsers } from './pushService.js';
 import { broadcast } from './eventsService.js';
 import { sendDueReplyAlerts } from './activityService.js';
@@ -61,11 +61,7 @@ export const spawnRecurringMatches = async (now = new Date()) => {
             kickoff, repeatWeekly: true
         });
         created++;
-        notifyEveryone({
-            title: 'New match ⚽',
-            body: `${next.place} · ${formatKickoff(next.kickoff)}. Are you in?`,
-            url: `/matches/${next._id}`
-        }, null, { email: true }).catch(() => {});
+        notifyEveryone({ key: 'newMatch', vars: { place: next.place, kickoff: next.kickoff }, url: `/matches/${next._id}` }, null, { email: true }).catch(() => {});
     }
     return created;
 };
@@ -91,12 +87,12 @@ export const sendDueReminders = async (now = new Date()) => {
         const untilKickoff = match.kickoff - now;
         const lists = rsvpLists(match);
         const url = `/matches/${match._id}`;
-        const when = formatKickoff(match.kickoff);
+        const vars = { place: match.place, kickoff: match.kickoff, confirmed: lists.confirmed.length, capacity: match.capacity };
 
         if (untilKickoff <= 2 * HOUR) {
             // About two hours to go: only the people playing, on their phone.
             if (!lists.confirmed.length || !(await claimReminder(match, 'auto2', lists.confirmed.length))) continue;
-            await notifyPlayers(lists.confirmed, { title: `⏱ Kick-off soon: ${when}`, body: `${match.place}. Don't be late!`, url });
+            await notifyPlayers(lists.confirmed, { key: 'kickoffSoon', vars, url });
             sent++;
         } else if (untilKickoff > 3 * HOUR && now - match.createdAt > 2 * HOUR) {
             // The day before. Skipped for a match created moments ago: "New match" was just sent.
@@ -104,10 +100,9 @@ export const sendDueReminders = async (now = new Date()) => {
             const answered = new Set([...playing, ...lists.out]);
             const undecided = everyone.filter(id => !answered.has(id));
             if (!(await claimReminder(match, 'auto24', playing.length + undecided.length))) continue;
-            const title = `⚽ Reminder: ${match.place} · ${when}`;
-            await notifyPlayers(lists.confirmed, { title, body: "You're in. See you there!", url }, { email: true });
-            await notifyPlayers(lists.waitlist, { title, body: "You're on the waitlist. We'll tell you if a spot opens.", url }, { email: true });
-            await notifyPlayers(undecided, { title, body: `${lists.confirmed.length}/${match.capacity} in so far. Are you in? Tap to answer.`, url }, { email: true });
+            await notifyPlayers(lists.confirmed, { key: 'reminderIn', vars, url }, { email: true });
+            await notifyPlayers(lists.waitlist, { key: 'reminderWaitlist', vars, url }, { email: true });
+            await notifyPlayers(undecided, { key: 'reminderUndecided', vars, url }, { email: true });
             sent++;
         }
     }
@@ -125,7 +120,7 @@ export const sendVoteReminders = async (now = new Date()) => {
     for (const match of matches) {
         const waiting = (match.ratingAssignments || []).filter(a => !a.done).map(a => String(a.rater));
         if (!waiting.length || !(await claimReminder(match, 'votes12', waiting.length))) continue;
-        await notifyPlayers(waiting, { title: 'Your teammates are waiting for your votes', body: 'Voting closes soon. Your answers stay anonymous.', url: `/matches/${match._id}/rate` });
+        await notifyPlayers(waiting, { key: 'voteReminder', url: `/matches/${match._id}/rate` });
         sent++;
     }
     return sent;
@@ -146,11 +141,7 @@ export const sendResultReminders = async (now = new Date()) => {
         const first = match.notifications.find(n => n.kind === 'result1');
         const kind = !first ? 'result1' : now - new Date(first.at) >= 20 * HOUR ? 'result2' : null;
         if (!kind || !(await claimReminder(match, kind, organizers.length))) continue;
-        await notifyUsers(organizers, {
-            title: `📝 Enter the result: ${match.place}`,
-            body: `${formatKickoff(match.kickoff)}. Add the score so the history and ratings stay complete.`,
-            url: `/matches/${match._id}?tab=result`
-        }, { email: true });
+        await notifyUsers(organizers, { key: 'enterResult', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}?tab=result` }, { email: true });
         sent++;
     }
     return sent;

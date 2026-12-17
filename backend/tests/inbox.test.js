@@ -65,6 +65,16 @@ describe('the updates inbox', () => {
         expect((await inbox('seif')).items.map(n => n.title)).toContain('New pitch');
     });
 
+    it('writes each person their own language, by phone, inbox and the quiet inbox-only messages', async () => {
+        expect((await request(app).put('/api/me').set(auth('seif')).send({ lang: 'ar' })).status).toBe(200);
+        await push.notifyPlayers([people.omar.playerId, people.seif.playerId], { key: 'teamsOut', vars: { place: 'Pitch 4' }, url: '/matches' });
+        const users = (await mongoose.model('Player').find({ _id: { $in: [people.seif.playerId] } }).lean()).map(p => p.user);
+        await push.keepInInbox(users, { key: 'kudos', vars: { place: 'Pitch 4' }, url: '/matches' });
+        expect((await inbox('omar')).items[0].title).toBe('Teams are out 👕');
+        const seif = (await inbox('seif')).items.map(n => n.title);
+        expect(seif).toEqual(expect.arrayContaining(['جالك تقدير 👏', 'الفرق نزلت 👕']));
+    });
+
     it('needs a sign-in', async () => {
         expect((await request(app).get('/api/me/notifications')).status).toBe(401);
     });
