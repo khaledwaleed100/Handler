@@ -23,7 +23,7 @@ const TINY = 0.05;
  */
 export function matchTotals(e: ReportEntry) {
   if (!e.effects || e.from == null || e.to == null) return null;
-  const total = e.effects.result + e.effects.skills + e.effects.attendance + e.effects.adjustment;
+  const total = e.effects.result + e.effects.skills + e.effects.attendance + e.effects.adjustment + (e.effects.catchUp ?? 0);
   const shown = e.to - e.from;
   return { total, shown, rounded: !e.limited && Math.abs(shown - total) >= TINY };
 }
@@ -121,7 +121,7 @@ export class ReportPage implements OnInit {
     if (e.goals) lines.push(t('goals', { n: e.goals }));
     if (e.mvp) lines.push(t('mvp'));
     if (e.kind === 'earlier') return [...lines, t('earlier')];
-    const effects = e.effects ?? { result: e.resultEffect ?? 0, skills: 0, attendance: 0, adjustment: 0 };
+    const effects = e.effects ?? { result: e.resultEffect ?? 0, skills: 0, attendance: 0, adjustment: 0, catchUp: 0 };
     // Anything that rounds to 0.00 on the 0-10 scale isn't worth a line.
     const worth = (n: number) => Math.abs(n) >= 0.05;
     const moved = (key: string, n: number) => lines.push(t(key + (n > 0 ? 'Up' : 'Down'), { n: rating10(Math.abs(n), 2) }));
@@ -138,6 +138,7 @@ export class ReportPage implements OnInit {
     if (e.peer?.softened) lines.push(t('softened', { n: e.peer.softened }));
     if (worth(effects.attendance)) moved('attendance', effects.attendance);
     if (worth(effects.adjustment)) moved('adjustment', effects.adjustment);
+    if (worth(effects.catchUp ?? 0)) moved('catchUp', effects.catchUp!);
     if (e.limited) lines.push(t('capped'));
     const totals = matchTotals(e);
     if (totals) {

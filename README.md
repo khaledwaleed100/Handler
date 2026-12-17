@@ -12,17 +12,17 @@ A phone-first app for one friends' football group. Players join with an invite l
 
 | Source | How it's used |
 |---|---|
-| Self-rating | Starting point only. Pulled halfway to average; goalkeeping starts at 50 for everyone. |
+| Self-rating | Starting point only. Pulled halfway to average, never more than 1.0 away from it; goalkeeping starts at 50 for everyone. Until a player has been rated, the team-maker counts them as average. |
 | Teammates (bar votes) | After each match, everyone rates 4 teammates. For each of six skills they slide a bar up or down from where the player stands, with the best player of that skill shown as a marker. A bar left alone means "no different". |
 | Results (Elo) | Wins, losses and goal difference. Shared by the whole team, so it counts for 20% once a player has 5 matches. |
 
-**Each match counts only for itself.** A match moves the overall by its own effect (the result, that match's votes, attendance), and the rating report lists every part. If the limit holds part of it back, that part is dropped, not carried into the next match.
+**Each match counts only for itself.** A match moves the overall by its own effect (the result, that match's votes, attendance), and the rating report lists every part. If the limit holds part of it back, that part is dropped, not carried into the next match. One exception: a rating more than 0.3 away from what the skills say moves 0.1 closer each match, so it can't stay stuck far from its skills.
 
-A vote far from the others is softened, never thrown away. Fewer voters move a rating less, no skill moves more than 0.5 in a match, and the overall moves at most 0.3. Playing the group's recent matches adds a small attendance bonus. The organizer can lock a player to a level.
+With 4 or more votes, the middle vote decides, so one harsh or one friendly voter can't drag a rating; a vote far from the others is softened, never thrown away. A match with fewer than 3 votes about a player moves nothing, so a single vote can't be read off a rating. Fewer voters move a rating less, no skill moves more than 0.5 in a match, and the overall moves at most 0.3 in a match and at most 0.3 up or down in a week. Playing the group's recent matches adds a small attendance bonus. Someone marked as a no-show gets nothing from that match (no result, goals, Elo or attendance).
 
 **Votes are erased.** Once a match's rating round closes, the votes are turned into a summary that names nobody, and the votes themselves are deleted. The organizer doesn't see them: a rating report explains every change, match by match, including how many votes were softened.
 
-**Player of the Match** is the highest average rating of the match, from at least 3 voters, with goals breaking ties.
+**Player of the Match** goes to the player the voters moved up the most in that match (a bar left alone means "no different", so being rated highly overall isn't enough), from at least 3 voters, with goals breaking ties.
 
 **Kudos and badges.** After a match each player can give up to two positive stickers (Great spirit, Best pass, Hardest worker, Made us laugh); nobody sees who gave them. Badges are football crests earned by doing things (goals, wins, clean sheets, turning up, paying, each sticker and more), in six tiers from bronze to legend.
 
