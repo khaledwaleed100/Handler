@@ -22,9 +22,21 @@ export const GK_START = 50;
 /** Distinct raters needed before peer data is shown to the player (anonymity). */
 export const MIN_RATERS = 4;
 /** Raise this when the rules below change: everyone is recalculated once when the server starts. */
-export const RULES_VERSION = 8;
+export const RULES_VERSION = 9;
 /** Max rise of the overall per match, and max fall per week (however many matches were played). */
 export const MAX_STEP_PER_MATCH = 3;
+/**
+ * Max rise per week: the same as the fall, so playing several matches in a week can't climb faster than it can
+ * drop (with a higher limit, a player whose matches average out to nothing still drifted up by 5 to 8 points).
+ */
+export const MAX_RISE_PER_WEEK = 3;
+/** A rating this far from what the skills say moves one point per match towards it (see replayOverall). */
+export const CATCH_UP_GAP = 3;
+export const CATCH_UP_STEP = 1;
+/** A match's votes about one player move nothing below this many: fewer could be read as one person's vote. */
+export const MIN_VOTES_TO_MOVE = 3;
+/** With this many votes, a skill follows the middle vote, so one voter (or a friend) can't drag it. */
+export const MEDIAN_FROM_VOTES = 4;
 /** How far a skill moves towards what teammates said, per match. */
 export const LEARNING_RATE = 0.2;
 /**
@@ -159,9 +171,12 @@ export const raterWeights = (ratings) => {
     };
 };
 
-/** Where a new player's skills start: the self-rating pulled halfway to average; goalkeeping at 50. */
+/** How far a self-rating can pull a starting skill from average: 10 points, however high or low it was said. */
+export const SELF_PULL_MAX = 10;
+
+/** Where a new player's skills start: the self-rating pulled halfway to average (at most 10 away); goalkeeping at 50. */
 export const startSkills = (selfRating = {}) => {
-    const skills = Object.fromEntries(ATTRIBUTES.map(a => [a, NEUTRAL + ((selfRating[a] ?? NEUTRAL) - NEUTRAL) * 0.5]));
+    const skills = Object.fromEntries(ATTRIBUTES.map(a => [a, NEUTRAL + clamp(((selfRating[a] ?? NEUTRAL) - NEUTRAL) * 0.5, -SELF_PULL_MAX, SELF_PULL_MAX)]));
     skills.goalkeeping = GK_START;
     return skills;
 };
@@ -194,12 +209,15 @@ const mean = (values) => values.reduce((s, v) => s + v, 0) / values.length;
  * voters move a skill less: rate × n / (n + 2). `legacy` keeps the old maths, for matches rated
  * before these rules. `score` is the match rating: the average of the votes.
  */
-export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = () => 0, legacy = false } = {}) => {
+export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = () => 0, legacy = false, v3 = false } = {}) => {
     const bars = answers.filter(r => r.levels).length * 2 > answers.length;
     const base = bars ? BAR_LEARNING_RATE : LEARNING_RATE;
     const summary = { said: {}, rate: {}, cap: legacy ? null : MAX_SKILL_STEP, score: null, votes: answers.length, softened: 0, gkSum: 0, gkN: 0, noPlayAgain: 0 };
     const soft = new Set();
+    // Rules 3: too few votes move nothing and make no match rating; the counts below are still kept.
+    const few = v3 && answers.length < MIN_VOTES_TO_MOVE;
     for (const a of ATTRIBUTES) {
+        if (few) break;
         const given = answers.map((r, i) => {
             const v = answerValue(r, a);
             if (v === null) return null;
@@ -212,6 +230,14 @@ export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = (
             continue;
         }
         const current = skills[a] ?? NEUTRAL;
+        if (v3 && given.length >= MEDIAN_FROM_VOTES) {
+            // The middle vote decides, so one harsh or one friendly voter cannot move the skill.
+            const said = median(given.map(x => x.v));
+            summary.said[a] = said;
+            summary.rate[a] = base * given.length / (given.length + 2);
+            for (const x of given) if (Math.abs(x.v - said) > SOFT_GAP) soft.add(x.i);
+            continue;
+        }
         const weighted = given.map(x => {
             const s = softness(Math.abs(x.v - median([...given.filter(o => o !== x).map(o => o.v), current])));
             if (s < 1) soft.add(x.i);
@@ -223,8 +249,14 @@ export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = (
     summary.softened = soft.size;
     const perVote = [];
     for (const r of answers) {
-        const values = ATTRIBUTES.map(a => answerValue(r, a)).filter(v => v !== null);
-        if (values.length) perVote.push({ v: mean(values), w: weightOf(r.rater) });
+        // Rules 3: a vote's value is how far it moved the bars (a bar left alone is 0), not where they stand.
+        const values = ATTRIBUTES.map(a => {
+            const v = answerValue(r, a);
+            if (v === null) return null;
+            if (!v3) return v;
+            return Number.isFinite(r.from?.[a]) && r.levels ? v - r.from[a] : v - ANSWER.average;
+        }).filter(v => v !== null);
+        if (values.length && !few) perVote.push({ v: mean(values), w: weightOf(r.rater) });
         const gk = answerValue(r, 'goalkeeping');
         if (gk !== null) { summary.gkSum += gk; summary.gkN += 1; }
         if (r.playAgain === false) summary.noPlayAgain += 1;
@@ -234,7 +266,8 @@ export const summarizeVotes = (skills, answers, { weightOf = () => 1, biasOf = (
             const others = perVote.filter((_, j) => j !== i).map(o => o.v);
             return { v: x.v, w: x.w * (legacy || !others.length ? 1 : softness(Math.abs(x.v - median(others)))) };
         });
-        summary.score = weighted.reduce((t, x) => t + x.v * x.w, 0) / weighted.reduce((t, x) => t + x.w, 0);
+        const average = weighted.reduce((t, x) => t + x.v * x.w, 0) / weighted.reduce((t, x) => t + x.w, 0);
+        summary.score = v3 ? clamp(ANSWER.average + average, BAR_MIN, BAR_MAX) : average;
     }
     return summary;
 };
@@ -293,6 +326,9 @@ export const eloDeltas = ({ teamA, teamB, scoreA, scoreB, eloOf, matchesOf }) =>
 
     for (const id of teamA) deltas.set(String(id), k(id) * margin * (resultA - expectedA));
     for (const id of teamB) deltas.set(String(id), k(id) * margin * ((1 - resultA) - (1 - expectedA)));
+    // Every match sums to zero: uneven teams or different K would otherwise create or destroy Elo.
+    const shift = [...deltas.values()].reduce((t, d) => t + d, 0) / deltas.size;
+    for (const [id, d] of deltas) deltas.set(id, d - shift);
     return deltas;
 };
 
@@ -325,11 +361,23 @@ export const computeRatings = ({ skills = startSkills(), elo = ELO_START, matche
 
 /**
  * The visible overall after a match: it rises at most MAX_STEP_PER_MATCH per match, and falls
- * at most MAX_STEP_PER_MATCH per week however many matches were played that week.
+ * at most MAX_STEP_PER_MATCH per week however many matches were played that week (and rises at most
+ * MAX_RISE_PER_WEEK a week, so two or three matches in a week don't climb faster than they can fall).
  * base: where it stood before this match; weekBase: where it stood when the week began.
  */
 export const nextOverall = (base, weekBase, target) =>
-    Math.min(base + MAX_STEP_PER_MATCH, Math.max(target, base - MAX_STEP_PER_MATCH, weekBase - MAX_STEP_PER_MATCH));
+    Math.min(base + MAX_STEP_PER_MATCH, weekBase + MAX_RISE_PER_WEEK, Math.max(target, base - MAX_STEP_PER_MATCH, weekBase - MAX_STEP_PER_MATCH));
+
+/**
+ * The overall the skills, results and attendance point to right now, unrounded (what computeRatings
+ * rounds). A player who is far from it moves towards it, see replayOverall.
+ */
+export const targetOverall = ({ skills, elo = ELO_START, matches = 0, attendance = 0, adjustment = {} }) => {
+    const eloWeight = RESULTS_SHARE * clamp(matches / 5, 0, 1);
+    const base = (1 - eloWeight) * ATTRIBUTES.reduce((sum, a) => sum + (skills[a] ?? NEUTRAL), 0) / ATTRIBUTES.length + eloWeight * eloToSkill(elo);
+    const sinceAdjust = matches - (adjustment.matchesAtSet || 0);
+    return clamp(base + ATTENDANCE_BONUS * clamp(attendance, 0, 1) + (adjustment.value || 0) * clamp(1 - sinceAdjust / 5, 0, 1), 1, 99);
+};
 
 /** Weight of the results (Elo) part once a player has played `matches` matches: it grows to RESULTS_SHARE at 5. */
 export const resultsWeight = (matches) => RESULTS_SHARE * clamp(matches / 5, 0, 1);
@@ -367,7 +415,7 @@ export const matchEffect = ({ resultDelta = 0, matchesAfter, skillsBefore, skill
  * (see matchEffect), limited to MAX_STEP_PER_MATCH a match and to a fall of MAX_STEP_PER_MATCH a week.
  * What the limits held back is dropped, never carried into the next match.
  *
- * events, oldest first: { week, effects }, effects as returned by matchEffect. Only matches move it:
+ * events, oldest first: { week, effects, target? }, effects as returned by matchEffect, target as from targetOverall. Only matches move it:
  * levels are worked out from the overall (levelOf), nobody sets them by hand.
  * Returns { lines: [{ index, from, to, effects, limited }], overall } (unrounded; index is the event's position).
  */
@@ -376,9 +424,13 @@ export const replayOverall = (start, events) => {
     const lines = [];
     events.forEach((e, index) => {
         if (e.week !== week) { week = e.week; weekBase = current; }
-        const wanted = current + e.effects.total;
+        let wanted = current + e.effects.total;
+        // Far from what the skills say (the limits can hold a rating away for good): one point closer a match.
+        let catchUp = 0;
+        if (Number.isFinite(e.target) && Math.abs(e.target - wanted) > CATCH_UP_GAP) catchUp = Math.sign(e.target - wanted) * CATCH_UP_STEP;
+        wanted += catchUp;
         const to = nextOverall(current, weekBase, wanted);
-        lines.push({ index, from: current, to, effects: e.effects, limited: Math.abs(to - wanted) > 1e-9 });
+        lines.push({ index, from: current, to, effects: { ...e.effects, catchUp }, limited: Math.abs(to - wanted) > 1e-9 });
         current = to;
     });
     return { lines, overall: current };
