@@ -12,11 +12,11 @@ import Player from '../models/Player.js';
 import User from '../models/User.js';
 import { rsvpLists } from './matchService.js';
 import { notifyUsers } from './pushService.js';
+import { localize } from './messages.js';
 
 export const ALERT_GAP_MS = 15 * 60 * 1000;
 /** The Replies list keeps the last day; older replies drop off by themselves. */
 const RECENT_MS = 24 * 3600 * 1000;
-const LABELS = { confirmed: 'In', waitlist: 'Waitlist', out: "Can't make it" };
 
 /** The organizer accounts and their player ids (their own replies aren't news to them). */
 const organizerIds = async () => {
@@ -56,7 +56,7 @@ export const recentReplies = async (limit = 200) => {
 
 /**
  * Sends the organizer the replies they haven't been told about, unless the last alert for this
- * match was under 15 minutes ago. Returns the message sent, or null when there was nothing to send.
+ * match was under 15 minutes ago. Returns the message sent (in English), or null when there was nothing to send.
  */
 export const sendReplyAlert = async (matchId, now = new Date()) => {
     const match = await Match.findById(matchId);
@@ -74,20 +74,12 @@ export const sendReplyAlert = async (matchId, now = new Date()) => {
 
     const nameOf = await firstNames(fresh.map(r => r.player));
     const lists = rsvpLists(match);
-    const body = Object.entries(LABELS)
-        .map(([place, label]) => {
-            const names = fresh.filter(r => lists[place].includes(String(r.player))).map(r => nameOf(r.player));
-            return names.length ? `${label}: ${names.join(', ')}` : null;
-        })
-        .filter(Boolean)
-        .join(' · ');
-    const message = {
-        title: `⚽ ${lists.confirmed.length}/${match.capacity} in · ${match.place}`,
-        body,
-        url: `/matches/${match._id}`
-    };
+    const groups = ['confirmed', 'waitlist', 'out']
+        .map(list => ({ list, names: fresh.filter(r => lists[list].includes(String(r.player))).map(r => nameOf(r.player)) }))
+        .filter(g => g.names.length);
+    const message = { key: 'replyAlert', vars: { confirmed: lists.confirmed.length, capacity: match.capacity, place: match.place, groups }, url: `/matches/${match._id}` };
     await notifyUsers(userIds, message);
-    return message;
+    return localize(message, 'en');
 };
 
 /** Matches whose change was emailed lately: someone tapping back and forth sends one email, not ten. */
@@ -95,27 +87,28 @@ const emailedAt = new Map();
 
 /**
  * Tells the organizer at once that someone changed their answer and/or that players moved up from
- * the waitlist. Returns the message sent, or null when there was nothing to say.
+ * the waitlist. Returns the message sent (in English), or null when there was nothing to say.
  */
 export const sendChangeAlert = async (match, { playerId = null, from = null, to = null, promoted = [] }) => {
     const { userIds, playerIds } = await organizerIds();
     const changed = playerId && from && from !== to && !playerIds.has(String(playerId));
     if (!changed && !promoted.length) return null;
     const nameOf = await firstNames([playerId, ...promoted].filter(Boolean));
-    const lines = [];
-    if (changed) lines.push(`${nameOf(playerId)}: ${LABELS[from]} → ${LABELS[to] || 'No answer'}`);
-    if (promoted.length) lines.push(`Moved up from the waitlist: ${promoted.map(nameOf).join(', ')}`);
-    if (match.teamsPublished && (from === 'confirmed' || promoted.length)) lines.push('Check the teams');
     const message = {
-        title: `🔄 ${rsvpLists(match).confirmed.length}/${match.capacity} in · ${match.place}`,
-        body: lines.join(' · '),
+        key: 'changeAlert',
+        vars: {
+            confirmed: rsvpLists(match).confirmed.length, capacity: match.capacity, place: match.place,
+            change: changed ? { who: nameOf(playerId), from, to } : null,
+            promoted: promoted.map(nameOf),
+            checkTeams: !!(match.teamsPublished && (from === 'confirmed' || promoted.length))
+        },
         url: `/matches/${match._id}`
     };
     const key = String(match._id);
     const email = promoted.length > 0 || !(Date.now() - (emailedAt.get(key) || 0) < ALERT_GAP_MS);
     if (email) emailedAt.set(key, Date.now());
     await notifyUsers(userIds, message, { email });
-    return message;
+    return localize(message, 'en');
 };
 
 /** For the timer: sends the grouped alerts that became due. */

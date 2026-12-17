@@ -11,6 +11,7 @@ import Notification from '../models/Notification.js';
 import User from '../models/User.js';
 import Player from '../models/Player.js';
 import { emailConfigured, sendNotificationEmail } from './emailService.js';
+import { localize } from './messages.js';
 
 let configured = null;
 
@@ -38,9 +39,21 @@ const payload = ({ title, body, url = '/' }) => JSON.stringify({
     }
 });
 
+const langOf = (user) => user.preferences?.lang;
+
+/** Puts the message in each of these users' inbox, in their language. Never stops the sending if it fails. */
+const inboxFor = (users, message) => Notification.insertMany(users.map(user => {
+    const { title, body = '', url = '' } = localize(message, langOf(user));
+    return { user: user._id, title, body: body.slice(0, 2000), url };
+})).catch(err => console.error('Inbox:', err.message));
+
 /** Keeps a message in each person's updates inbox. Never stops the sending if it fails. */
-export const keepInInbox = (userIds, { title, body = '', url = '' }) => Notification.insertMany(userIds.map(user => ({ user, title, body: body.slice(0, 2000), url })))
-    .catch(err => console.error('Inbox:', err.message));
+export const keepInInbox = async (userIds, message) => {
+    const users = message.key
+        ? await User.find({ _id: { $in: userIds } }).select('preferences.lang').lean().catch(() => userIds.map(_id => ({ _id })))
+        : userIds.map(_id => ({ _id }));
+    return inboxFor(users, message);
+};
 
 /**
  * @param {object} options
@@ -52,14 +65,14 @@ export const notifyUsers = async (userIds, message, { email = false, push = true
     if (!userIds.length) return 0;
     const users = await User.find({ _id: { $in: userIds } }).select('+pushSubscriptions');
     // Kept whether or not their phone notifications are on. (An email-only follow-up isn't a new message.)
-    if (push) await keepInInbox(users.map(u => u._id), message);
+    if (push) await inboxFor(users, message);
     const reached = new Set();
 
     // Phone notifications first, all at once and marked urgent, so they arrive in seconds.
     // (They used to wait behind the emails, which could take minutes.)
     if (push && isConfigured()) {
-        const data = payload(message);
         await Promise.all(users.flatMap(user => user.pushSubscriptions.map(async sub => {
+            const data = payload(localize(message, langOf(user)));
             try {
                 await webpush.sendNotification(sub, data, { TTL: 6 * 3600, urgency: 'high' });
             } catch (err) {
@@ -80,7 +93,7 @@ export const notifyUsers = async (userIds, message, { email = false, push = true
         for (let i = 0; i < wanted.length; i += 5) {
             await Promise.all(wanted.slice(i, i + 5).map(async user => {
                 try {
-                    await sendNotificationEmail(user.email, user.name, message);
+                    await sendNotificationEmail(user.email, user.name, localize(message, langOf(user)), langOf(user));
                     reached.add(String(user._id));
                 } catch (err) {
                     console.error('Notification email failed:', err.message);

@@ -107,9 +107,9 @@ describe('Each match moves a rating only by its own effect', () => {
         expect(matches[0]).toMatchObject({ place: 'Once', result: 'L', score: '0-1', limited: false });
         expect(matches[0].resultEffect).toBeLessThan(0);
         for (const m of matches) {
-            expect(Object.keys(m.effects).sort()).toEqual(['adjustment', 'attendance', 'result', 'skills']);
+            expect(Object.keys(m.effects).sort()).toEqual(['adjustment', 'attendance', 'catchUp', 'result', 'skills']);
             // The parts add up to what the rating did (it is shown rounded to a whole point).
-            const total = m.effects.result + m.effects.skills + m.effects.attendance + m.effects.adjustment;
+            const total = m.effects.result + m.effects.skills + m.effects.attendance + m.effects.adjustment + m.effects.catchUp;
             expect(Math.abs(m.to - m.from - total)).toBeLessThanOrEqual(1);
         }
         expect(JSON.stringify(body)).not.toMatch(/rater"|"ratee"|playAgain/);

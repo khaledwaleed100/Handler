@@ -106,7 +106,8 @@ describe('a new match', () => {
         const saved = await Match.findById(match._id).select('+peerSummary').lean();
         expect(saved.ratingsFinalized).toBe(true);
         expect(saved.peerSummary).toHaveLength(1);
-        expect(saved.peerSummary[0]).toMatchObject({ votes: 1, score: 80 });
+        // One vote: counted, but it makes no match rating and moves nothing (it could be read off the result).
+        expect(saved.peerSummary[0]).toMatchObject({ votes: 1, score: null, said: {} });
     });
 
     it('never sends the summary to players', async () => {

@@ -4,18 +4,31 @@
  */
 import Match from '../models/Match.js';
 import Player from '../models/Player.js';
+import PeerRating from '../models/PeerRating.js';
 import { getSettings } from '../models/Settings.js';
 import { assignRatings } from './ratingService.js';
-import { recomputeStandings } from './standingsService.js';
+import { absentFrom, recomputeStandings } from './standingsService.js';
 import { keepInInbox, notifyPlayers } from './pushService.js';
+import { formatWhen } from './messages.js';
 import { broadcast } from './eventsService.js';
 
 const LATE_DROP_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** How a match's votes are summarised (see summarizeVotes): 3 = moves not levels, middle vote, 3+ votes to count;
+ *  4 = match rating from the share of room moved (4.5 to 9.5) and an award only when someone stood out. */
+const VOTE_RULES = 4;
+/** Each player is rated by this many teammates: with 5, most players still get 3 votes when a few don't vote. */
+const VOTERS_PER_PLAYER = 5;
+
+/** Someone marked as a no-show after the result: they leave the rating round, as a rater and as someone to rate. */
+const dropFromRatingRound = async (match, playerId) => {
+    match.ratingAssignments = match.ratingAssignments
+        .filter(a => String(a.rater) !== playerId)
+        .map(a => ({ rater: a.rater, ratees: a.ratees.filter(r => String(r) !== playerId), done: a.done }));
+    await PeerRating.deleteMany({ match: match._id, $or: [{ rater: playerId }, { ratee: playerId }] });
+};
 
 /** "Tue 17 Nov, 20:00" in the group's time zone, for notifications and emails. */
-export const formatKickoff = (d) => new Date(d).toLocaleString('en-GB', {
-    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: process.env.TZ_DISPLAY || 'Africa/Cairo'
-});
+export const formatKickoff = (d) => formatWhen(d, 'en');
 
 /**
  * Who is confirmed, waiting or out. "In" replies beyond capacity go on the waitlist
@@ -40,11 +53,7 @@ const placeOf = (lists, id) => ['confirmed', 'waitlist', 'out'].find(k => lists[
 export const tellPromoted = (match, before, exceptId = null) => {
     const promoted = rsvpLists(match).confirmed.filter(p => before.waitlist.includes(p) && p !== exceptId);
     if (promoted.length && match.status === 'upcoming' && !hasKickedOff(match)) {
-        notifyPlayers(promoted, {
-            title: "You're in! ⚽",
-            body: `A spot opened up for ${match.place}, ${formatKickoff(match.kickoff)}. You're off the waitlist.`,
-            url: `/matches/${match._id}`
-        }, { email: true }).catch(() => {});
+        notifyPlayers(promoted, { key: 'youreIn', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, { email: true }).catch(() => {});
     }
     return promoted;
 };
@@ -106,9 +115,9 @@ export const completeMatch = async (match, { score, stats }) => {
     if (firstTime) {
         match.completedAt = new Date();
         const played = [...match.teamA, ...match.teamB].map(String);
-        const noShows = new Set(match.attendance.filter(a => a.state === 'no_show').map(a => String(a.player)));
+        const noShows = absentFrom(match);
         const raters = played.filter(p => !noShows.has(p));
-        match.ratingAssignments = assignRatings(raters, 4).map(a => ({ ...a, done: false }));
+        match.ratingAssignments = assignRatings(raters, VOTERS_PER_PLAYER).map(a => ({ ...a, done: false }));
         match.ratingsClosesAt = new Date(Date.now() + settings.ratingWindowHours * 3600 * 1000);
         match.ratingsFinalized = raters.length < 2;
     }
@@ -117,23 +126,23 @@ export const completeMatch = async (match, { score, stats }) => {
     await recomputeStandings();
 
     if (firstTime && match.ratingAssignments.length) {
-        notifyPlayers(match.ratingAssignments.map(a => String(a.rater)), {
-            title: 'Rate your teammates',
-            body: 'Takes about 30 seconds. Your answers stay anonymous.',
-            url: `/matches/${match._id}/rate`
-        }).catch(() => {});
+        notifyPlayers(match.ratingAssignments.map(a => String(a.rater)), { key: 'rateTeammates', url: `/matches/${match._id}/rate` }).catch(() => {});
     }
     return match;
 };
 
-/** Puts each changed rating in that player's own inbox (no phone notification: it's not urgent). */
-const noteRatings = async (changes) => {
+/**
+ * Puts each risen rating in that player's own inbox (no phone notification: it's not urgent).
+ * Drops are left quiet: the player still sees their rating on their own page, without a message about it.
+ */
+const noteRatings = async (allChanges) => {
+    const changes = allChanges.filter(c => c.from === null || c.to > c.from);
     if (!changes.length) return;
     const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) } }).select('user').lean();
     const userOf = new Map(players.map(p => [String(p._id), p.user]));
     for (const c of changes) {
         if (!userOf.has(c.playerId)) continue;
-        await keepInInbox([userOf.get(c.playerId)], { title: `Your rating is now ${(c.to / 10).toFixed(1)}`, body: c.from === null ? '' : `It was ${(c.from / 10).toFixed(1)}.`, url: '/me' });
+        await keepInInbox([userOf.get(c.playerId)], { key: 'ratingUp', vars: { from: c.from, to: c.to }, url: '/me' });
     }
 };
 
@@ -141,18 +150,14 @@ const noteRatings = async (changes) => {
 const tellWinner = async (matchId, place) => {
     const { mvp } = await Match.findById(matchId).select('mvp').lean() || {};
     if (!mvp) return;
-    notifyPlayers([String(mvp)], {
-        title: "You're Player of the Match 🏅",
-        body: `Your teammates rated you the best at ${place}. Tap to see your card.`,
-        url: `/matches/${matchId}`
-    }, { email: true }).catch(() => {});
+    notifyPlayers([String(mvp)], { key: 'potm', vars: { place }, url: `/matches/${matchId}` }, { email: true }).catch(() => {});
 };
 
 /** Closes the rating round: feeds the ratings into everyone's numbers, which also decides Player of the Match. */
 export const finalizeRatings = async (match) => {
     if (match.ratingsFinalized) return match;
     match.ratingsFinalized = true;
-    match.voteRules = 2;
+    match.voteRules = VOTE_RULES;
     await match.save();
     await noteRatings(await recomputeStandings());
     await tellWinner(match._id, match.place);
@@ -170,7 +175,7 @@ export const finalizeDueMatches = async () => {
         ratingsClosesAt: { $lte: new Date() }
     });
     if (!due.length) return 0;
-    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: 2 } });
+    await Match.updateMany({ _id: { $in: due.map(m => m._id) } }, { $set: { ratingsFinalized: true, voteRules: VOTE_RULES } });
     await noteRatings(await recomputeStandings());
     for (const m of due) await tellWinner(m._id, m.place);
     broadcast('matches');
@@ -193,6 +198,7 @@ export const checkIn = async (match, playerId, state, arrivedAt = new Date()) =>
 
     if (state === 'no_show') {
         match.attendance.push({ player: id, state: 'no_show' });
+        if (match.status === 'completed' && !match.ratingsFinalized) await dropFromRatingRound(match, id);
     } else {
         const minutes = Math.round((arrivedAt - new Date(match.kickoff)) / 60000);
         const late = minutes > settings.lateGraceMinutes;

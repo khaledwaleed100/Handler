@@ -143,9 +143,7 @@
             <span class="block font-semibold">{{ 'me.ratings' | t }}</span>
             <span class="text-xs muted">{{ (rv.locked ? 'me.ratingsLocked' : 'me.ratingsHint') | t: { n: rv.left } }}</span>
           </span>
-          <button class="btn btn-sm" [ngClass]="rv.show ? 'btn-primary' : 'btn-ghost'" [disabled]="rv.locked || busy()" [attr.aria-pressed]="rv.show" (click)="toggleRatings()">
-            {{ (rv.show ? 'me.notifOn' : 'me.notifOff') | t }}
-          </button>
+          <input type="checkbox" role="switch" class="switch" [checked]="rv.show" [disabled]="rv.locked || busy()" [attr.aria-label]="'me.ratings' | t" (click)="$event.preventDefault(); toggleRatings()" />
         </div>
       }
       <div class="row-link">
@@ -157,9 +155,7 @@
           @case ('install') { <span class="max-w-[60%] text-end text-xs muted">{{ 'me.notifIos' | t }}</span> }
           @case ('blocked') { <span class="text-xs muted">{{ 'me.notifBlocked' | t }}</span> }
           @default {
-            <button class="btn btn-sm" [ngClass]="push.state() === 'on' ? 'btn-primary' : 'btn-ghost'" (click)="toggleNotifications()">
-              {{ (push.state() === 'on' ? 'me.notifOn' : 'me.notifOff') | t }}
-            </button>
+            <input type="checkbox" role="switch" class="switch" [checked]="push.state() === 'on'" [attr.aria-label]="'me.notifications' | t" (click)="$event.preventDefault(); toggleNotifications()" />
           }
         }
       </div>
@@ -169,9 +165,7 @@
           <span class="block font-semibold">{{ 'me.emails' | t }}</span>
           <span class="text-xs muted">{{ 'me.emailsHint' | t }}</span>
         </span>
-        <button class="btn btn-sm" [ngClass]="auth.user()?.preferences?.emailNotifications !== false ? 'btn-primary' : 'btn-ghost'" (click)="toggleEmails()">
-          {{ (auth.user()?.preferences?.emailNotifications !== false ? 'me.notifOn' : 'me.notifOff') | t }}
-        </button>
+        <input type="checkbox" role="switch" class="switch" [checked]="auth.user()?.preferences?.emailNotifications !== false" [disabled]="busy()" [attr.aria-label]="'me.emails' | t" (click)="$event.preventDefault(); toggleEmails()" />
       </div>
       @if (!pwa.installed()) {
         <button class="row-link w-full text-start" (click)="install()">

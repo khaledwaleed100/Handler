@@ -231,7 +231,7 @@ export const forgotPassword = async (req, res) => {
         user.resetAttempts = 0;
         await user.save();
         try {
-            await sendResetCode(user.email, user.name, code);
+            await sendResetCode(user.email, user.name, code, user.preferences?.lang);
         } catch (err) {
             console.error('Reset email failed:', err.message);
         }

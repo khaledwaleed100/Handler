@@ -271,8 +271,8 @@
           </div>
           <label class="field"><span>{{ 'org.ratingWindow' | t }}</span><input class="input num" type="number" name="window" min="12" max="168" [(ngModel)]="settings.ratingWindowHours" /></label>
           <label class="mb-4 flex items-start gap-3">
-            <input type="checkbox" name="autoReminders" [(ngModel)]="settings.autoReminders" class="mt-0.5 h-5 w-5 shrink-0" />
-            <span><span class="block text-sm font-semibold">{{ 'org.autoReminders' | t }}</span><span class="hint !mt-0.5 block">{{ 'org.autoRemindersHint' | t }}</span></span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{{ 'org.autoReminders' | t }}</span><span class="hint !mt-0.5 block">{{ 'org.autoRemindersHint' | t }}</span></span>
+            <input type="checkbox" role="switch" name="autoReminders" [(ngModel)]="settings.autoReminders" class="switch mt-1" />
           </label>
           <button class="btn btn-primary btn-block" [disabled]="busy()">{{ 'app.save' | t }}</button>
           <button type="button" class="btn btn-ghost btn-block mt-2" [disabled]="busy()" (click)="testEmail()"><app-icon name="mail" [size]="16" /> {{ 'org.testEmail' | t }}</button>

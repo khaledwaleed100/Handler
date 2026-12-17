@@ -90,7 +90,7 @@ export interface ReportEntry {
   mvp?: boolean;
   resultEffect?: number;
   /** Rating points (10 = 1.0) each part moved this match: they add up to the match's change, before the limit. */
-  effects?: { result: number; skills: number; attendance: number; adjustment: number };
+  effects?: { result: number; skills: number; attendance: number; adjustment: number; catchUp?: number };
   /** The per-match or weekly limit held part of the change back (the rest is not carried over). */
   limited?: boolean;
   peer?: { raters: number; softened: number; score: number | null; changes: { skill: Attribute; from: number | null; to: number }[] } | null;
