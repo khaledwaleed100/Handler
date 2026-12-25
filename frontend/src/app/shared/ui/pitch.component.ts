@@ -112,7 +112,7 @@ interface Slot { id: string; side: Side }
           <div class="pcard-top" [ngClass]="'pos-' + (p?.position || 'MID')">
             @if (p?.overall !== undefined && !sharing()) {
               <span class="pcard-ovr num">{{ p!.overall | r10 }}</span>
-            } @else { <span class="pcard-ovr">–</span> }
+            } @else { <span class="pcard-ovr"></span> }
             <span class="pcard-pos">{{ ('pos.short_' + (p?.position || 'MID')) | t }}</span>
             <span class="pcard-avatar">
               @if (p?.avatarUrl && !broken().has(p!.avatarUrl!)) { <img [src]="p!.avatarUrl" [alt]="p!.name" loading="lazy" crossorigin="anonymous" (error)="photoFailed(p!.avatarUrl!)" /> }

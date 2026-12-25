@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Location } from '@angular/common';
+import { goBack } from '../../core/util';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -66,7 +66,7 @@ const sinceSaturday = (d: Date) => (d.getDay() + 1) % 7;
               </span>
             </span>
             @if (m.score) { <span class="text-xl font-black num" dir="ltr">{{ m.score.a }}–{{ m.score.b }}</span> }
-            @else if (m.myPlace === 'confirmed') { <span class="chip chip-primary">{{ 'home.youreIn' | t }}</span> }
+            @else if (m.myPlace === 'confirmed') { <span class="chip chip-primary"><app-icon name="check" [size]="13" /> {{ 'home.youreIn' | t }}</span> }
             @else if (m.myPlace === 'waitlist') { <span class="chip chip-warn">{{ 'match.waitlist' | t }}</span> }
           </a>
         } @empty {
@@ -82,7 +82,6 @@ export class CalendarPage implements OnInit {
   private api = inject(Api);
   private ui = inject(Ui);
   private router = inject(Router);
-  private location = inject(Location);
   auth = inject(AuthService);
   i18n = inject(I18n);
 
@@ -155,8 +154,6 @@ export class CalendarPage implements OnInit {
   }
 
   back() {
-    const before = (history.state as { navigationId?: number } | null)?.navigationId ?? 1;
-    if (before > 1) this.location.back();
-    else this.router.navigate(['/matches']);
+    goBack(this.router, '/matches');
   }
 }

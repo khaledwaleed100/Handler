@@ -47,7 +47,6 @@ export const topicFor = (method, path) => {
     // Someone new joined: squad and organizer dashboard change.
     if (path === '/auth/register' || path === '/auth/google/complete') return { topic: 'players' };
     if (area === 'matches') return { topic: 'matches', ...(id && /^[a-f0-9]{24}$/i.test(id) ? { id } : {}) };
-    if (area === 'polls') return { topic: 'polls' };
     // New or removed announcements, and people seeing them (the organizer's counter fills live).
     if (area === 'announcements' || path.startsWith('/organizer/announcements')) return { topic: 'announcements' };
     if (area === 'organizer') return { topic: 'group' };

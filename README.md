@@ -6,7 +6,7 @@ A phone-first app for one friends' football group. Players join with an invite l
 
 **Joining.** The organizer shares an invite link (Organizer → Invite link). Players sign up (with Google or a password), pick a position, rate themselves honestly and agree to share their phone number with the organizer only.
 
-**Ratings out of 10.** Everyone has a rating from 0 to 10 with one decimal, as football apps show it. Each player can turn ratings off, which works both ways: they see nobody's rating and nobody sees theirs. The setting can be changed three times a month. (Inside, ratings are stored on a 1-99 scale.)
+**Ratings out of 10.** Everyone has a rating from 0 to 10 with one decimal, as football apps show it. Each player can turn **Ratings and voting** off (Me → Settings): they then see no ratings anywhere, not even their own, get no votes to give, and other players don't see their rating. Teammates still rate them, because the team-maker needs their level. The setting can be changed three times a month. (Inside, ratings are stored on a 1-99 scale.)
 
 **Ratings one vote can't wreck.** Each player's rating comes from three sources:
 
@@ -26,7 +26,7 @@ With 4 or more votes, the middle vote decides, so one harsh or one friendly vote
 
 **Kind by design.** A rise is put in the player's inbox; a drop isn't announced (it's still on their own page). Anyone can hide their numbers from other players.
 
-**Kudos and badges.** After a match each player can give up to two positive stickers (Great spirit, Best pass, Hardest worker, Made us laugh); nobody sees who gave them. Badges are football crests earned by doing things (goals, wins, clean sheets, turning up, paying, each sticker and more), in six tiers from bronze to legend.
+**Kudos and badges.** After a match each player can give four positive stickers, one of each (Great spirit, Best pass, Hardest worker, Made us laugh) and each to a different player, whether they have ratings on or off; nobody sees who gave them. Badges are football crests earned by doing things (goals, wins, clean sheets, turning up, paying, each sticker and more), in six tiers from bronze to legend.
 
 **Match day.** A line-up walk-out introduces both sides the first time a match with teams is opened. The organizer checks players in as on time or late and ticks who has paid. Players see their own punctuality and can tap "This is wrong" within 48 hours.
 
@@ -46,7 +46,7 @@ With 4 or more votes, the middle vote decides, so one harsh or one friendly vote
 
 - **Everyone sees:** name, photo, position, stats, form, badges, and ratings unless either side has turned them off.
 - **A player also sees:** their own punctuality, payment ticks, badge progress and a private "on the up" cheer.
-- **The organizer also sees:** every rating and level, rating reports, contact details (phone only if the player agreed), punctuality, payments and the concern flag.
+- **The organizer also sees:** (on the Organizer pages, even with their own ratings switched off) every rating and level, rating reports, contact details (phone only if the player agreed), punctuality, payments and the concern flag.
 - **Nobody ever sees:** who rated whom, who sent a sticker, or play-with / prefer-not picks.
 
 ## Running it locally

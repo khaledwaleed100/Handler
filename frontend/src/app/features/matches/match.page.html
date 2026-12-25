@@ -52,7 +52,7 @@
     @if (tabbed()) {
       <div class="seg mb-3" role="tablist">
         @for (t of viewTabs(); track t) {
-          <button type="button" role="tab" [class.on]="viewTab() === t" [attr.aria-selected]="viewTab() === t" (click)="viewTab.set(t)">{{ ('match.view_' + t) | t }}</button>
+          <button type="button" role="tab" [class.on]="shownView() === t" [attr.aria-selected]="shownView() === t" (click)="viewTab.set(t)">{{ 'match.view_' + t | t }}</button>
         }
       </div>
     }
@@ -60,16 +60,16 @@
     <!-- ── Completed: scoreboard ─────────────────── -->
     @if (m.status === 'completed' && m.score && show('score')) {
       <div class="card overflow-hidden">
-        <div class="relative overflow-hidden p-5 text-center text-white" style="background: linear-gradient(135deg, #0f172a, #1e293b)">
+        <div class="scoreboard">
           @if (fullTime()) { <span class="net-ripple" aria-hidden="true"></span> }
-          <div class="text-xs font-bold uppercase tracking-wider opacity-70">{{ 'match.completed' | t }} · {{ i18n.date(m.kickoff, { day: 'numeric', month: 'short' }) }}</div>
-          <div class="mt-2 flex items-center justify-center gap-5" dir="ltr">
-            <div class="flex-1 text-end"><div class="text-xs font-bold" style="color: var(--team-a)">{{ teamName('a') }}</div></div>
-            <div class="text-5xl font-black num pop"><span [countUp]="m.score.a"></span><span class="mx-2 opacity-50">–</span><span [countUp]="m.score.b"></span></div>
-            <div class="flex-1 text-start"><div class="text-xs font-bold" style="color: var(--team-b)">{{ teamName('b') }}</div></div>
+          <div class="text-xs font-bold uppercase tracking-wider muted">{{ 'match.completed' | t }} · {{ i18n.date(m.kickoff, { day: 'numeric', month: 'short' }) }}</div>
+          <div class="scoreboard-row" dir="ltr">
+            <div class="scoreboard-team" style="--side: var(--team-a)">{{ teamName('a') }}</div>
+            <div class="text-6xl font-black num pop"><span [class.beaten]="m.score.a < m.score.b" [countUp]="m.score.a"></span><span class="scoreboard-dash" aria-hidden="true"></span><span [class.beaten]="m.score.b < m.score.a" [countUp]="m.score.b"></span></div>
+            <div class="scoreboard-team" style="--side: var(--team-b)">{{ teamName('b') }}</div>
           </div>
-          @if (m.mvp) {
-            <div class="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-3 py-1 text-sm font-bold text-amber-300"><app-icon name="trophy" [size]="16" /> {{ 'match.mvp' | t }}: {{ name(m.mvp) }}</div>
+          @if (m.mvp && auth.ratingsOn()) {
+            <div class="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold" style="color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent)"><app-icon name="trophy" [size]="16" /> {{ 'match.mvp' | t }}: {{ name(m.mvp) }}</div>
           }
         </div>
         @if (m.ratings; as r) {
@@ -91,10 +91,10 @@
     }
 
     <!-- ── Player of the Match card (after the rating round) ── -->
-    @if (m.status === 'completed' && m.mvp && show('ratings')) {
+    @if (m.status === 'completed' && m.mvp && showAfterMatch()) {
       <div class="mt-4"><app-mvp-card [match]="m" [groupName]="groupName()" /></div>
     }
-    @if (m.status === 'completed' && show('ratings')) {
+    @if (m.status === 'completed' && showAfterMatch()) {
       @if (ratingRows().length) {
         <h2 class="section-title">{{ 'match.view_ratings' | t }}</h2>
         <div class="card">
@@ -106,14 +106,14 @@
             </a>
           }
         </div>
-      } @else if (tabbed()) {
+      } @else if (tabbed() && auth.ratingsOn()) {
         <p class="card card-pad mt-3 text-center text-sm muted">{{ 'match.noRatings' | t }}</p>
       }
     }
 
     <!-- ── Kudos: positive stickers after the match ── -->
-    @if (m.status === 'completed' && show('ratings')) {
-      <app-kudos-card [match]="m" [me]="me()" (changed)="match.set($event)" />
+    @if (m.status === 'completed' && showAfterMatch()) {
+      <app-kudos-card [match]="m" [me]="me()" [whenEmpty]="auth.ratingsOn() || m.mvp ? '' : 'kudos.none'" (changed)="match.set($event)" />
       @if (m.myPaid) { <p class="hint text-center"><app-icon name="check" [size]="14" /> {{ 'pay.youPaid' | t }}</p> }
     }
 
@@ -128,7 +128,7 @@
     <!-- ── The walk-out: again, whenever you like ── -->
     @if (walkout(); as w) {
       @if (show('lineup')) {
-        <button type="button" class="btn btn-soft btn-block mt-3" (click)="intro.set(true)"><app-icon name="users" [size]="18" /> {{ 'lineup.watch' | t }}</button>
+        <button type="button" class="btn btn-soft btn-block mt-3" (click)="intro.set(true)"><app-icon name="users" [size]="18" /> {{ (m.status === 'upcoming' && !w.b.length ? 'lineup.coming' : 'lineup.watch') | t }}</button>
       }
       @if (intro()) {
         <app-lineup-intro [teamA]="w.a" [teamB]="w.b" [players]="players()" [place]="m.place" (done)="intro.set(false)" />
@@ -417,7 +417,7 @@
               <a class="flex w-full flex-col items-center gap-1" [routerLink]="['/squad', id]">
                 <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="3.25" />
                 <span class="line-clamp-2 break-words text-xs font-bold leading-tight">@if (group.key === 'waitlist') { <span class="muted">{{ i + 1 }}.</span> } {{ name(id) }} @if (id === me()) { 👤 }</span>
-                <span class="text-[11px] muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : '' }}</span>
+                <span class="text-[11px] muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }}@if (players()[id]?.overall !== undefined) { · {{ players()[id].overall | r10 }} }</span>
               </a>
               @if (editable) {
                 <app-choice class="mt-auto w-full" [small]="true" [options]="statusOptions()" [value]="group.key === 'out' ? 'out' : 'in'" [title]="name(id)" (picked)="setStatus(id, $any($event))" />
@@ -433,7 +433,7 @@
             <app-avatar [url]="players()[id]?.avatarUrl" [name]="name(id)" [size]="2.25" />
             <a class="min-w-0 flex-1" [routerLink]="['/squad', id]">
               <span class="line-clamp-2 break-words font-semibold leading-tight">{{ name(id) }} @if (id === me()) { <span class="muted">·</span> 👤 }</span>
-              <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }} · {{ players()[id]?.overall !== undefined ? (players()[id].overall | r10) : '' }}</span>
+              <span class="text-xs muted">{{ ('pos.short_' + (players()[id]?.position || 'MID')) | t }}@if (players()[id]?.overall !== undefined) { · {{ players()[id].overall | r10 }} }</span>
             </a>
             @if (editable) {
               <app-choice class="shrink-0" [small]="true" [options]="statusOptions()" [value]="group.key === 'out' ? 'out' : 'in'" [title]="name(id)" (picked)="setStatus(id, $any($event))" />

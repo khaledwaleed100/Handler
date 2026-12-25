@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, Injectable, computed, inject, input, output, signal } from '@angular/core';
 import { TPipe } from '../../core/i18n/i18n.service';
+import { Sticker } from '../../core/models';
 import { SheetDirective } from '../../core/popup.service';
 import { AvatarComponent } from './avatar.component';
 import { IconComponent } from './icon.component';
+import { StickerMarkComponent } from './sticker-mark.component';
 
 /** One thing that can be picked. `avatar` (null for no photo) shows the person's picture beside it. */
 export interface Choice { value: string; label: string; avatar?: string | null; person?: boolean; group?: string; note?: string }
 export interface ChoiceRequest {
   title: string; options: Choice[]; value?: string; columns?: number; pick: (value: string) => void;
-  /** A grid of faces under a large emblem, grouped by `group`, in place of rows. */
-  faces?: { emblem: string; hint: string };
+  /** A grid of faces under a large kudos sticker, grouped by `group`, in place of rows. */
+  faces?: { emblem: Sticker; hint: string };
 }
 
 /** The app's own list to pick from, instead of the phone's dropdown: big rows in a sheet from below. */
@@ -24,7 +26,7 @@ export class ChoiceService {
 @Component({
   selector: 'app-choice-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent],
+  imports: [TPipe, SheetDirective, AvatarComponent, IconComponent, StickerMarkComponent],
   template: `
     @if (choices.shown(); as r) {
       <div class="sheet-backdrop choice-backdrop" appSheet (dismiss)="choices.close()" (click)="choices.close()">
@@ -32,7 +34,7 @@ export class ChoiceService {
           @if (r.faces; as f) {
             <header class="faces-head">
               <button type="button" class="icon-btn faces-close" [attr.aria-label]="'app.close' | t" (click)="choices.close()"><app-icon name="x" /></button>
-              <span class="faces-emblem" aria-hidden="true">{{ f.emblem }}</span>
+              <app-sticker class="faces-emblem" [name]="f.emblem" [size]="5.5" />
               <h2 class="display text-3xl">{{ r.title }}</h2>
               <p class="text-sm muted">{{ f.hint }}</p>
             </header>

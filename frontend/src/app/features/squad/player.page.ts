@@ -42,8 +42,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
         <div class="card">
           @for (r of recent.items(); track r.matchId) {
             <a class="row-link" [routerLink]="['/matches', r.matchId]">
-              <span class="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-black text-white"
-                    [ngClass]="r.result === 'W' ? 'bg-emerald-500' : r.result === 'D' ? 'bg-slate-400' : 'bg-rose-500'">{{ r.result }}</span>
+              <span class="fcard-result" [ngClass]="'f-' + r.result">{{ r.result }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-semibold">{{ r.place }}</span>
                 <span class="text-xs muted">{{ i18n.date(r.kickoff, { day: 'numeric', month: 'short' }) }}</span>

@@ -19,6 +19,7 @@ import { deferred, match, player } from '../../testing/fixtures';
 describe('MatchPage team-maker', () => {
   let fixture: ComponentFixture<MatchPage>;
   let page: MatchPage;
+  let ratingsOn = signal(true);
   let api: jasmine.SpyObj<Api> & { cached: { match: jasmine.Spy }; remember: { match: jasmine.Spy } };
   let ui: jasmine.SpyObj<Ui>;
   let liveReload: ((e: LiveEvent) => void) | undefined;
@@ -41,6 +42,7 @@ describe('MatchPage team-maker', () => {
   beforeEach(() => {
     localStorage.setItem('lang', 'en');
     liveReload = undefined;
+    ratingsOn = signal(true);
     api = Object.assign(
       jasmine.createSpyObj<Api>('Api', ['match', 'settings', 'players', 'favorites', 'suggestTeams', 'saveTeams', 'showNow']),
       { cached: { match: jasmine.createSpy('cached.match').and.returnValue(null) }, remember: { match: jasmine.createSpy('remember.match') } }
@@ -57,7 +59,7 @@ describe('MatchPage team-maker', () => {
         provideRouter([]),
         { provide: Api, useValue: api },
         { provide: Ui, useValue: ui },
-        { provide: AuthService, useValue: { player: signal({ _id: 'org' }), isOrganizer: signal(true) } },
+        { provide: AuthService, useValue: { player: signal({ _id: 'org' }), isOrganizer: signal(true), ratingsOn } },
         { provide: LiveService, useValue: { on: (_: string[], reload: (e: LiveEvent) => void) => { liveReload = reload; } } },
         { provide: ShareLinks, useValue: { load: () => {}, url: (p: string) => p } }
       ]
@@ -222,6 +224,19 @@ describe('MatchPage team-maker', () => {
       liveReload!({ topic: 'matches', id: 'other', n: 1 });
       expect(api.match).not.toHaveBeenCalled();
     });
+  });
+
+  it('drops the ratings tab when ratings are off, and shows what follows a match under the score', async () => {
+    await open(confirmed({ status: 'completed', score: { a: 2, b: 1 } }));
+    page.viewTab.set('ratings');
+    expect(page.viewTabs()).toContain('ratings');
+    expect(page.showAfterMatch()).toBeTrue();
+    ratingsOn.set(false); // switched off while that tab is open
+    expect(page.viewTabs()).not.toContain('ratings');
+    expect(page.shownView()).toBe('score');
+    expect(page.showAfterMatch()).toBeTrue();
+    page.viewTab.set('lineup');
+    expect(page.showAfterMatch()).toBeFalse();
   });
 
   describe('line-up walk-out', () => {

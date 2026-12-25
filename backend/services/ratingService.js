@@ -458,21 +458,30 @@ export const stepTowards = (current, target, max = MAX_STEP_PER_MATCH) =>
     current + clamp(target - current, -max, max);
 
 /**
- * Splits rating work after a match: each player rates `perRater` others,
- * and everyone receives the same number of ratings.
- * Circular assignment over a shuffled list.
+ * Splits rating work after a match: each of the `voters` (default: everyone) rates `perRater` of
+ * `playerIds`, never themselves, and everyone receives the same number of ratings (give or take one).
  */
-export const assignRatings = (playerIds, perRater = 4, random = Math.random) => {
+export const assignRatings = (playerIds, perRater = 4, { voters = playerIds, random = Math.random } = {}) => {
     const ids = [...playerIds].map(String);
     for (let i = ids.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
     }
     const k = Math.min(perRater, ids.length - 1);
-    return ids.map((rater, i) => ({
-        rater,
-        ratees: Array.from({ length: k }, (_, step) => ids[(i + step + 1) % ids.length])
-    }));
+    if (k < 1) return [];
+    const votes = new Set([...voters].map(String));
+    // Everyone votes: each player rates the next ones around the circle, which shares the ratings out exactly.
+    if (votes.size === ids.length) return ids.map((rater, i) => ({ rater, ratees: Array.from({ length: k }, (_, step) => ids[(i + step + 1) % ids.length]) }));
+    // Some don't: each voter takes the players rated least so far. On a tie, those who still have to vote go
+    // first: they can't rate themselves, so leaving them to the end would make it uneven.
+    const received = new Map(ids.map(id => [id, 0]));
+    const waiting = new Set(ids.filter(id => votes.has(id)));
+    return [...waiting].map(rater => {
+        waiting.delete(rater);
+        const ratees = ids.filter(id => id !== rater).sort((a, b) => received.get(a) - received.get(b) || waiting.has(b) - waiting.has(a)).slice(0, k);
+        for (const id of ratees) received.set(id, received.get(id) + 1);
+        return { rater, ratees };
+    });
 };
 
 export { OUTFIELD };

@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type InfoTopic = 'home' | 'matches' | 'match' | 'calendar' | 'squad' | 'player' | 'awards' | 'vote' | 'me' | 'rate' | 'organizer' | 'report';
+export type InfoTopic = 'home' | 'matches' | 'match' | 'calendar' | 'squad' | 'player' | 'awards' | 'me' | 'rate' | 'organizer' | 'report';
 
 /** Which explanation is open (shown by InfoSheetComponent at the app root). */
 @Injectable({ providedIn: 'root' })

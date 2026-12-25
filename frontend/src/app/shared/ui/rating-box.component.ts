@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { AuthService } from '../../core/auth.service';
 import { I18n } from '../../core/i18n/i18n.service';
 import { stillPlease } from '../../core/motion';
 import { rating10 } from '../../core/rating.pipe';
@@ -6,7 +7,7 @@ import { rating10 } from '../../core/rating.pipe';
 /**
  * A player's rating the way football apps show it: a coloured box with 0-10 to one decimal.
  * 8.0 and up is blue, 7.0 green, 6.0 amber, under 6.0 orange (nothing red: nobody is "bad").
- * A dash when the rating is hidden.
+ * A dash when that player's rating is hidden; nothing at all when you turned ratings off.
  *
  * With `remember` (your own card), a rating that went up since you last saw it rolls up from the
  * old number. A fall just shows: no drum roll for bad news.
@@ -15,9 +16,10 @@ import { rating10 } from '../../core/rating.pipe';
   selector: 'app-rating',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-flex shrink-0' },
-  template: `<span [class]="'rbox rbox-' + size() + ' ' + band()" [class.rbox-rise]="rolling() !== null" dir="ltr" role="img" [attr.aria-label]="label()">{{ text() }}</span>`
+  template: `@if (auth.ratingsOn() || value() !== undefined) { <span [class]="'rbox rbox-' + size() + ' ' + band()" [class.rbox-rise]="rolling() !== null" dir="ltr" role="img" [attr.aria-label]="label()">{{ text() }}</span> }`
 })
 export class RatingBoxComponent {
+  auth = inject(AuthService);
   private i18n = inject(I18n);
   /** The stored 1-99 value; undefined when the viewer may not see it. */
   value = input<number | null | undefined>();

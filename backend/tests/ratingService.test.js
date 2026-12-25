@@ -167,6 +167,22 @@ describe('assignRatings', () => {
         expect([...received.values()].every(n => n === 4)).toBe(true);
     });
 
+    it('only asks the voters, and still shares the ratings out evenly over everyone', () => {
+        const ids = Array.from({ length: 10 }, (_, i) => `p${i}`);
+        for (let round = 0; round < 50; round++) {
+            const tasks = assignRatings(ids, 5, { voters: ids.slice(0, 6) });
+            expect(tasks.map(t => t.rater).sort()).toEqual(ids.slice(0, 6));
+            const received = new Map(ids.map(id => [id, 0]));
+            for (const t of tasks) {
+                expect(new Set(t.ratees).size).toBe(5);
+                expect(t.ratees).not.toContain(t.rater);
+                for (const r of t.ratees) received.set(r, received.get(r) + 1);
+            }
+            expect(Math.max(...received.values()) - Math.min(...received.values())).toBeLessThanOrEqual(1);
+        }
+        expect(assignRatings(ids, 5, { voters: [] })).toEqual([]);
+    });
+
     it('handles tiny matches', () => {
         const tasks = assignRatings(['a', 'b', 'c'], 4);
         expect(tasks.every(t => t.ratees.length === 2)).toBe(true);

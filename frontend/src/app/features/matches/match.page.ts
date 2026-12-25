@@ -7,9 +7,9 @@ import { Rating10Pipe } from '../../core/rating.pipe';
 import { PagerComponent } from '../../shared/ui/pager.component';
 import { Paged } from '../../core/paged';
 import { InfoButtonComponent } from '../../shared/ui/info-button.component';
-import { publicName } from '../../core/util';
+import { goBack, publicName } from '../../core/util';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
-import { Location, NgClass, NgTemplateOutlet } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api.service';
@@ -42,7 +42,6 @@ const readPlayersGrid = () => {
 export class MatchPage implements OnInit {
   private api = inject(Api);
   private router = inject(Router);
-  private location = inject(Location);
   private links = inject(ShareLinks);
   groupName = signal('');
   ui = inject(Ui);
@@ -96,10 +95,16 @@ export class MatchPage implements OnInit {
     this.intro.set(true);
   }
   /** A finished match, for members: one of three views. The organizer keeps the full page with his tools. */
-  viewTabs = computed(() => (this.isOrg() ? ['score', 'lineup', 'ratings', 'manage'] : ['lineup', 'score', 'ratings']) as ('lineup' | 'score' | 'ratings' | 'manage')[]);
+  viewTabs = computed(() => ((this.isOrg() ? ['score', 'lineup', 'ratings', 'manage'] : ['lineup', 'score', 'ratings']) as ('lineup' | 'score' | 'ratings' | 'manage')[])
+    // With ratings off there's no such tab: what's left of it (kudos) sits right under the score.
+    .filter(t => t !== 'ratings' || this.auth.ratingsOn()));
   viewTab = signal<'lineup' | 'score' | 'ratings' | 'manage'>('score');
   tabbed = computed(() => this.match()?.status === 'completed');
-  show = (view: 'lineup' | 'score' | 'ratings' | 'manage') => !this.tabbed() || this.viewTab() === view;
+  /** The tab showing; ratings may be switched off while its tab is open. */
+  shownView = computed(() => (this.viewTabs().includes(this.viewTab()) ? this.viewTab() : 'score'));
+  show = (view: 'lineup' | 'score' | 'ratings' | 'manage') => !this.tabbed() || this.shownView() === view;
+  /** Player of the Match, ratings and kudos: their own tab, or under the score when ratings are off. */
+  showAfterMatch = () => this.show(this.auth.ratingsOn() ? 'ratings' : 'score');
   /** How many are checked in as here (on time or late). */
   arrivedCount = computed(() => (this.match()?.attendance || []).filter(a => a.state !== 'no_show').length);
   /** The net behind the score ripples, once per match. */
@@ -199,9 +204,7 @@ export class MatchPage implements OnInit {
 
   /** Back to where you came from (the same tab and page of Matches); opened from a link, to Matches. */
   back() {
-    const before = (history.state as { navigationId?: number } | null)?.navigationId ?? 1;
-    if (before > 1) this.location.back();
-    else this.router.navigate(['/matches']);
+    goBack(this.router, '/matches');
   }
 
   async ngOnInit() {

@@ -1,15 +1,14 @@
-import Notification from '../models/Notification.js';
 import Player from '../models/Player.js';
-import RatingHistory from '../models/RatingHistory.js';
 import { playerReport } from '../services/reportService.js';
 import User from '../models/User.js';
 import Match from '../models/Match.js';
 import Feedback from '../models/Feedback.js';
-import PeerRating from '../models/PeerRating.js';
-import Preference from '../models/Preference.js';
 import { getSettings, newInviteCode } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
+import { loadPlayer } from '../utils/load.js';
+import { viewerOf } from '../middlewares/authMiddleware.js';
+import { deleteMember } from '../services/memberService.js';
 import { matchView, organizerPlayer } from '../services/views.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { finalizeDueMatches } from '../services/matchService.js';
@@ -63,6 +62,7 @@ const usageStats = async (players, users) => {
             active7: userList.filter(u => u.lastActiveAt && now - u.lastActiveAt < 7 * DAY).length,
             active30: userList.filter(u => u.lastActiveAt && now - u.lastActiveAt < 30 * DAY).length,
             pushOn: userList.filter(u => u.pushSubscriptions?.length).length,
+            ratingsOn: players.filter(p => !p.ratingsHidden).length,
             emailOn: userList.filter(u => u.preferences?.emailNotifications !== false).length,
             // Whether the server can send at all (missing settings explain a zero).
             pushSetup: publicKey() !== null,
@@ -206,9 +206,7 @@ export const resetInvite = async (req, res) => {
 
 // @route GET /api/organizer/players/:id/report  — why this player went up or down
 export const getReport = async (req, res) => {
-    v.requireId(req.params.id, 'player');
-    const player = await Player.findById(req.params.id);
-    if (!player) throw httpError(404, 'Player not found');
+    const player = await loadPlayer(req.params.id);
     res.json(await playerReport(player));
 };
 
@@ -254,25 +252,11 @@ export const resolveDispute = async (req, res) => {
 
 // @route DELETE /api/organizer/players/:id  — remove a member from the group
 export const removeMember = async (req, res) => {
-    v.requireId(req.params.id, 'player');
-    const player = await Player.findById(req.params.id);
-    if (!player) throw httpError(404, 'Player not found');
+    const player = await loadPlayer(req.params.id);
     const user = await User.findById(player.user);
     if (user?.role === 'organizer') throw httpError(400, 'You cannot remove the organizer');
 
-    await Promise.all([
-        PeerRating.deleteMany({ $or: [{ rater: player._id }, { ratee: player._id }] }),
-        RatingHistory.deleteMany({ player: player._id }),
-        Preference.deleteOne({ player: player._id }),
-        Preference.updateMany({}, { $pull: { with: player._id, avoid: player._id } }),
-        Match.updateMany({ status: 'upcoming' }, { $pull: { rsvps: { player: player._id }, teamA: player._id, teamB: player._id } }),
-        Feedback.deleteMany({ userId: player.user }),
-        Notification.deleteMany({ user: player.user }),
-        User.updateMany({}, { $pull: { favoritePlayers: player._id } })
-    ]);
-    await player.deleteOne();
-    if (user) await user.deleteOne();
-    await recomputeStandings();
+    await deleteMember(player.user, player);
     res.json({ ok: true });
 };
 
@@ -280,7 +264,7 @@ export const removeMember = async (req, res) => {
 export const getLeaders = async (req, res) => {
     const period = req.query.period || 'season';
     if (!PERIODS.includes(period)) throw httpError(400, 'Invalid period');
-    res.json(await leaders(period, { isOrganizer: req.user.role === 'organizer', player: req.player }));
+    res.json(await leaders(period, viewerOf(req)));
 };
 
 // @route GET /api/home  — everything the Home tab needs in one request
@@ -292,7 +276,7 @@ export const home = async (req, res) => {
     runDueJobs(); // in the background: reminders and emails must never slow a screen down
 
     const me = req.player ? String(req.player._id) : null;
-    const viewer = { player: req.player, isOrganizer: req.user.role === 'organizer' };
+    const viewer = viewerOf(req);
 
     const next = await Match.findOne({ status: 'upcoming', kickoff: { $gt: new Date() } }).sort({ kickoff: 1 });
     if (next) await markSeen(next, req.player); // Home shows the next match, so it counts as seen.

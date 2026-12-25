@@ -22,7 +22,9 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # Node 24 brings npm 11, the version Dependabot writes the lock files with. With Node 22 (npm 10)
+          # `npm ci` refuses those files ("Missing: … from lock file") although nothing is wrong with them.
+          node-version: 24
           cache: npm
           cache-dependency-path: backend/package-lock.json
 

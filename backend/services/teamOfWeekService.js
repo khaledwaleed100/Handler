@@ -36,10 +36,14 @@ export const pickTeam = (candidates, size = TEAM_SIZE) => candidates
     .sort((a, b) => b.average - a.average || b.matches - a.matches || b.goals - a.goals || a.playerId.localeCompare(b.playerId))
     .slice(0, size);
 
+const weekRangeFilter = (week) => {
+    const { start, end } = weekRange(week);
+    return { kickoff: { $gte: start, $lt: end } };
+};
+
 /** Everyone who played in the week, with the ratings they had after each match. */
 export const weekCandidates = async (week) => {
-    const { start, end } = weekRange(week);
-    const matches = await Match.find({ status: 'completed', kickoff: { $gte: start, $lt: end } }).select('stats').lean();
+    const matches = await Match.find({ ...weekRangeFilter(week), status: 'completed' }).select('stats').lean();
     if (!matches.length) return [];
     const ids = matches.map(m => m._id);
     const goals = new Map();
@@ -49,6 +53,9 @@ export const weekCandidates = async (week) => {
     for (const r of rows) byPlayer.set(String(r.player), [...(byPlayer.get(String(r.player)) || []), r.to]);
     return [...byPlayer].map(([playerId, ratings]) => ({ playerId, ratings, matches: ratings.length, goals: goals.get(playerId) || 0 }));
 };
+
+/** The last saved weeks, newest first, for the History tab. */
+const savedWeeks = async () => (await Poll.find({ type: 'team', auto: true }).sort({ week: -1 }).limit(12).select('week').lean()).map(p => p.week);
 
 /** The team as the app shows it. Never carries a rating number. */
 export const teamOfWeek = async (week, viewer = null) => {
@@ -62,8 +69,7 @@ export const teamOfWeek = async (week, viewer = null) => {
         live: Date.now() < +end,
         final: false,
         players: team.map(c => cardOf(byId.get(c.playerId), viewer, { matches: c.matches, goals: c.goals })),
-        // Weeks before this one, newest first, for the History tab.
-        weeks: (await Poll.find({ type: 'team', auto: true }).sort({ week: -1 }).limit(12).select('week').lean()).map(p => p.week)
+        weeks: await savedWeeks()
     };
 };
 
@@ -83,13 +89,8 @@ export const teamOfPastWeek = async (week, viewer = null) => {
         // People who left the group since drop out of the picture.
         players: saved.winners.map(String).filter(id => byId.has(id))
             .map(id => cardOf(byId.get(id), viewer, { matches: stats.get(id)?.matches || 0, goals: stats.get(id)?.goals || 0 })),
-        weeks: (await Poll.find({ type: 'team', auto: true }).sort({ week: -1 }).limit(12).select('week').lean()).map(p => p.week)
+        weeks: await savedWeeks()
     };
-};
-
-const weekRangeFilter = (week) => {
-    const { start, end } = weekRange(week);
-    return { kickoff: { $gte: start, $lt: end } };
 };
 
 /**

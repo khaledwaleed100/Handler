@@ -21,7 +21,7 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
         </div>
       }
       <app-google-button (credential)="onGoogle($event)" />
-      <form (ngSubmit)="submit()" class="rise">
+      <form (ngSubmit)="submit()" class="card card-pad rise">
         <label class="field" [attr.data-error]="'field.email' | t">
           <span>{{ 'auth.email' | t }}</span>
           <input class="input" type="email" name="email" [(ngModel)]="email" required autocomplete="email" inputmode="email" />
@@ -38,8 +38,8 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
           {{ (busy() ? 'auth.signingIn' : 'auth.signIn') | t }}
         </button>
         <a routerLink="/forgot" class="mt-4 block text-center text-sm font-semibold" style="color: var(--primary-strong)">{{ 'auth.forgot' | t }}</a>
-        @if (!invite()) { <p class="mt-6 text-center text-sm muted">{{ 'auth.noAccount' | t }}</p> }
       </form>
+      @if (!invite()) { <p class="mt-6 text-center text-sm on-lights">{{ 'auth.noAccount' | t }}</p> }
     </app-auth-shell>`
 })
 export class LoginPage {
@@ -56,31 +56,31 @@ export class LoginPage {
   busy = signal(false);
   error = signal('');
 
-  async onGoogle(credential: string) {
-    this.busy.set(true);
-    this.error.set('');
-    try {
+  onGoogle(credential: string) {
+    return this.signIn(async () => {
       const pending = await this.auth.google(credential, this.invite());
       // A new person from a shared link, or the organizer's own email (no invite needed).
-      if (pending) { await this.router.navigate(['/join', this.invite() ?? 'organizer'], { queryParams: { returnUrl: this.returnUrl() } }); return; }
+      if (pending) await this.router.navigate(['/join', this.invite() ?? 'organizer'], { queryParams: { returnUrl: this.returnUrl() } });
+      else await this.goHome();
+    });
+  }
+
+  submit() {
+    return this.signIn(async () => {
+      await this.auth.login(this.email().trim(), this.password());
       await this.goHome();
-    } catch (err) {
-      this.error.set(errorMessage(err, this.i18n.t('app.error')));
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 
   private async goHome() {
     await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 
-  async submit() {
+  private async signIn(attempt: () => Promise<void>) {
     this.busy.set(true);
     this.error.set('');
     try {
-      await this.auth.login(this.email().trim(), this.password());
-      await this.goHome();
+      await attempt();
     } catch (err) {
       this.error.set(errorMessage(err, this.i18n.t('app.error')));
     } finally {

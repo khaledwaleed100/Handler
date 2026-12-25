@@ -38,6 +38,8 @@ export class AuthService {
   readonly token = signal<string | null>(null);
   readonly user = signal<User | null>(null);
   readonly ratingVisibility = signal<RatingVisibility | null>(null);
+  /** The "Ratings and voting" switch. Off: no ratings on any screen and no votes to give. */
+  readonly ratingsOn = computed(() => this.ratingVisibility()?.show !== false);
   readonly player = signal<SelfPlayer | null>(null);
   readonly pushKey = signal<string | null>(null);
   /** Showing last time's account while the server confirms the session. */
@@ -151,13 +153,18 @@ export class AuthService {
   applyMe(me: Me) {
     this.user.set(me.user);
     this.player.set(me.player);
-    if (me.ratingVisibility) this.ratingVisibility.set(me.ratingVisibility);
+    if (me.ratingVisibility) {
+      const before = this.ratingVisibility();
+      // Saved screens hold ratings as they were allowed before the switch: forget them.
+      if (before && before.show !== me.ratingVisibility.show) { this.cache.clear(); this.cache.useAccount(me.user._id); }
+      this.ratingVisibility.set(me.ratingVisibility);
+    }
     if (me.pushKey !== undefined) this.pushKey.set(me.pushKey ?? null);
     if (me.user?.preferences?.lang && me.user.preferences.lang !== this.i18n.lang()) {
       this.i18n.set(me.user.preferences.lang);
     }
     try {
-      localStorage.setItem(LAST_SESSION, JSON.stringify({ user: me.user, player: me.player }));
+      localStorage.setItem(LAST_SESSION, JSON.stringify({ user: me.user, player: me.player, ratingVisibility: this.ratingVisibility() ?? undefined }));
     } catch { /* storage blocked: the app just opens a little slower */ }
   }
 
@@ -173,6 +180,7 @@ export class AuthService {
     this.token.set(null);
     this.user.set(null);
     this.player.set(null);
+    this.ratingVisibility.set(null);
     this.provisional.set(false);
     this.cache.clear();
     try { localStorage.removeItem(LAST_SESSION); } catch { /* nothing saved */ }
