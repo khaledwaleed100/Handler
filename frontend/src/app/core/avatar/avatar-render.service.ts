@@ -69,7 +69,7 @@ export class AvatarRender {
   private load() {
     // The effects are a nice extra: if they fail to load, pictures are drawn without them.
     return (this.modules ??= Promise.all([import('three'), import('./figure-builder'), this.loadPost().catch(() => null)])
-      .then(([THREE, builder, post]) => ({ THREE, builder, post }))
+      .then(async ([THREE, builder, post]) => { await builder.loadModel(THREE); return { THREE, builder, post }; })
       .catch(() => null));
   }
 
@@ -108,14 +108,8 @@ export class AvatarRender {
       const fig = builder.buildFigure(THREE, mode === 'bust' ? { ...figure, pose: 'stand' } : figure, kit);
       fig.rotation.y = -0.2;
       scene.add(fig);
-      if (mode === 'bust') {
-        scene.getObjectByName('shadow')?.removeFromParent();
-        camera.position.set(0, 1.6, 1.58);
-        camera.lookAt(0, 1.55, 0);
-      } else {
-        camera.position.set(0, 1.0, 4.9);
-        camera.lookAt(0, 0.92, 0);
-      }
+      if (mode === 'bust') scene.getObjectByName('shadow')?.removeFromParent();
+      builder.frameFigure(THREE, camera, fig, mode);
       let url: string;
       if (this.composer) {
         // The effects draw into buffers without the canvas's own edge smoothing, so they draw at

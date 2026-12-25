@@ -16,7 +16,7 @@ import { backThroughSteps } from '../../core/popup.service';
     <app-auth-shell [title]="'auth.forgotTitle' | t" [subtitle]="step() === 'email' ? ('auth.forgotHint' | t) : ''">
       @switch (step()) {
         @case ('email') {
-          <form (ngSubmit)="send()" class="rise">
+          <form (ngSubmit)="send()" class="card card-pad rise">
             <label class="field" [attr.data-error]="'field.email' | t"><span>{{ 'auth.email' | t }}</span>
               <input class="input" type="email" name="email" [(ngModel)]="email" required autocomplete="email" inputmode="email" /></label>
             @if (error()) { <p class="error-text mb-3">{{ error() }}</p> }
@@ -24,8 +24,8 @@ import { backThroughSteps } from '../../core/popup.service';
           </form>
         }
         @case ('code') {
-          <form (ngSubmit)="reset()" class="rise">
-            <p class="card card-pad mb-4 text-sm">{{ 'auth.codeSent' | t }}</p>
+          <form (ngSubmit)="reset()" class="card card-pad rise">
+            <p class="mb-4 text-sm">{{ 'auth.codeSent' | t }}</p>
             <label class="field" [attr.data-error]="'field.code' | t"><span>{{ 'auth.code' | t }}</span>
               <input class="input text-center text-2xl font-black tracking-[0.5em] num" name="code" [(ngModel)]="code"
                      inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required dir="ltr" /></label>
@@ -40,7 +40,7 @@ import { backThroughSteps } from '../../core/popup.service';
           <p class="card card-pad text-center rise">{{ 'auth.resetDone' | t }}</p>
         }
       }
-      <a routerLink="/login" class="mt-6 block text-center text-sm font-semibold muted">{{ 'auth.backToLogin' | t }}</a>
+      <a routerLink="/login" class="mt-6 block text-center text-sm font-semibold on-lights">{{ 'auth.backToLogin' | t }}</a>
     </app-auth-shell>`
 })
 export class ForgotPage {

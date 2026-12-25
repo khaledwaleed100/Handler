@@ -27,6 +27,20 @@ const dropFromRatingRound = async (match, playerId) => {
     await PeerRating.deleteMany({ match: match._id, $or: [{ rater: playerId }, { ratee: playerId }] });
 };
 
+/**
+ * Someone turned ratings and voting off: the votes they still owe are dropped, so no round waits for them.
+ * Votes they already gave count, and teammates go on rating them. A round nobody else has to finish closes.
+ */
+export const leaveRatingRounds = async (playerId) => {
+    const waiting = { status: 'completed', ratingsFinalized: false, ratingAssignments: { $elemMatch: { rater: playerId, done: false } } };
+    const ids = (await Match.find(waiting).select('_id').lean()).map(m => m._id);
+    if (!ids.length) return;
+    await Match.updateMany({ _id: { $in: ids } }, { $pull: { ratingAssignments: { rater: playerId, done: false } } });
+    for (const match of await Match.find({ _id: { $in: ids }, ratingsFinalized: false })) {
+        if (match.ratingAssignments.every(a => a.done)) await finalizeRatings(match);
+    }
+};
+
 /** "Tue 17 Nov, 20:00" in the group's time zone, for notifications and emails. */
 export const formatKickoff = (d) => formatWhen(d, 'en');
 
@@ -116,10 +130,15 @@ export const completeMatch = async (match, { score, stats }) => {
         match.completedAt = new Date();
         const played = [...match.teamA, ...match.teamB].map(String);
         const noShows = absentFrom(match);
-        const raters = played.filter(p => !noShows.has(p));
-        match.ratingAssignments = assignRatings(raters, VOTERS_PER_PLAYER).map(a => ({ ...a, done: false }));
+        const present = played.filter(p => !noShows.has(p));
+        // Players who turned ratings and voting off are rated like everyone else, but aren't asked to vote.
+        const off = new Set((await Player.find({ _id: { $in: present }, ratingsHidden: true }).select('_id').lean()).map(p => String(p._id)));
+        const voters = present.filter(p => !off.has(p));
+        match.ratingAssignments = assignRatings(present, VOTERS_PER_PLAYER, { voters }).map(a => ({ ...a, done: false }));
         match.ratingsClosesAt = new Date(Date.now() + settings.ratingWindowHours * 3600 * 1000);
-        match.ratingsFinalized = raters.length < 2;
+        // Nobody to vote (a tiny match, or everyone turned voting off): there is no round to wait for.
+        match.ratingsFinalized = !match.ratingAssignments.length;
+        if (match.ratingsFinalized) match.voteRules = VOTE_RULES;
     }
 
     await match.save();
@@ -133,12 +152,12 @@ export const completeMatch = async (match, { score, stats }) => {
 
 /**
  * Puts each risen rating in that player's own inbox (no phone notification: it's not urgent).
- * Drops are left quiet: the player still sees their rating on their own page, without a message about it.
+ * Not for players who turned ratings off. Drops are left quiet: the player still sees their rating on their own page, without a message about it.
  */
 const noteRatings = async (allChanges) => {
     const changes = allChanges.filter(c => c.from === null || c.to > c.from);
     if (!changes.length) return;
-    const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) } }).select('user').lean();
+    const players = await Player.find({ _id: { $in: changes.map(c => c.playerId) }, ratingsHidden: { $ne: true } }).select('user').lean();
     const userOf = new Map(players.map(p => [String(p._id), p.user]));
     for (const c of changes) {
         if (!userOf.has(c.playerId)) continue;

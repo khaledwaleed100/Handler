@@ -33,11 +33,17 @@ import { IconComponent } from './icon.component';
             <span class="line-clamp-2 break-words font-bold leading-tight">{{ player().name }}</span>
             @if (player().provisional) { <span class="chip shrink-0 !px-1.5 !py-0 text-[10px]">{{ 'card.provisional' | t }}</span> }
           </div>
-          <!-- Goals, matches and a running streak as icons with numbers, so they always fit on one line. -->
-          <div class="mt-0.5 flex items-center gap-2.5 whitespace-nowrap text-xs font-semibold muted num">
+          <!-- Goals, matches and a running streak as icons with numbers. -->
+          <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 whitespace-nowrap text-xs font-semibold muted num">
             <span class="inline-flex items-center gap-1" [title]="'card.goals' | t"><app-icon name="ball" [size]="12" />{{ player().stats.goals }}</span>
             <span class="inline-flex items-center gap-1" [title]="'card.matches' | t"><app-icon name="calendar" [size]="12" />{{ player().stats.matches }}</span>
             @if ((player().streaks?.attendance || 0) >= 3) { <span class="streak-mini" [title]="'badge.streak' | t: { n: player().streaks!.attendance }"><span class="flame lit" [style.--flame]="1 + (player().streaks!.attendance > 20 ? 20 : player().streaks!.attendance) * 0.03"><app-icon name="flame" [size]="11" /></span>{{ player().streaks!.attendance }}</span> }
+            @if (player().form.length) {
+              <!-- The last results as letters, not only colours. -->
+              <span class="form-mini" role="img" [attr.aria-label]="('card.form' | t) + ': ' + player().form.slice(-5).join(' ')">
+                @for (r of player().form.slice(-5); track $index) { <i [class]="'f-' + r">{{ r }}</i> }
+              </span>
+            }
           </div>
         </div>
         <!-- The rating with the position under it. -->
@@ -45,16 +51,10 @@ import { IconComponent } from './icon.component';
           <app-rating [value]="player().overall" />
           <span class="text-[10px] font-black uppercase muted">{{ ('pos.short_' + player().position) | t }}</span>
         </div>
-        <!-- Room for five results even when there are fewer, so the ratings stay in one column. -->
-        <div class="flex w-12 shrink-0 justify-end gap-0.5">
-          @for (r of player().form.slice(-5); track $index) {
-            <span class="h-2 w-2 rounded-full" [ngClass]="r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-400' : 'bg-rose-500'"></span>
-          }
-        </div>
       </div>
     } @else {
       <article class="fcard" appTilt>
-        <header class="fcard-head">
+        <header class="fcard-head" [class.fcard-plain]="!showRating()">
           <div class="fcard-top">
             @if (player().figure; as fig) {
               <!-- Their 3D avatar; the photo stays as a small badge (tap it to see it big). -->
@@ -62,14 +62,16 @@ import { IconComponent } from './icon.component';
                 <app-figure-picture class="fcard-face" [figure]="fig" [px]="160" [alt]="player().name">
                   <app-avatar [url]="player().avatarUrl" [name]="player().name" [size]="5" />
                 </app-figure-picture>
-                <app-avatar class="fcard-badge" [url]="player().avatarUrl" [name]="player().name" [size]="2" [zoom]="true" />
+                @if (player().avatarUrl) { <app-avatar class="fcard-badge" [url]="player().avatarUrl" [name]="player().name" [size]="2" [zoom]="true" /> }
               </div>
             } @else {
               <app-avatar class="fcard-face" [url]="player().avatarUrl" [name]="player().name" [size]="5" [zoom]="true" />
             }
-            <div class="fcard-pennant" [attr.data-pos]="player().position">
-              <app-rating [value]="player().overall" size="lg" [remember]="own() ? player()._id : null" />
-            </div>
+            @if (showRating()) {
+              <div class="fcard-pennant" [attr.data-pos]="player().position">
+                <app-rating [value]="player().overall" size="lg" [remember]="own() ? player()._id : null" />
+              </div>
+            }
           </div>
           <h2 class="fcard-name display">{{ player().name }}</h2>
           @if (player().realName) { <div class="text-xs opacity-80">({{ player().realName }})</div> }
@@ -132,6 +134,8 @@ import { IconComponent } from './icon.component';
 export class PlayerCardComponent {
   private hints = inject(HintService);
   private auth = inject(AuthService);
+  /** With ratings off the ribbon goes, and the photo and name take the middle of the card. */
+  showRating = computed(() => this.auth.ratingsOn() || this.player().overall !== undefined);
   /** Your own card: a rating that went up since you last looked rolls up. */
   own = computed(() => this.auth.player()?._id === this.player()._id);
   private i18n = inject(I18n);

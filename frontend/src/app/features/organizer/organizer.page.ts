@@ -11,7 +11,7 @@ import { Api } from '../../core/api.service';
 import { I18n, TPipe } from '../../core/i18n/i18n.service';
 import { GroupSettings, MemberView, OrganizerHub, OrganizerOverview, OrganizerSection, OrganizerTab, WeeklySummary } from '../../core/models';
 import { Ui } from '../../core/ui.service';
-import { whatsappLink } from '../../core/util';
+import { goBack, oneAtATime, whatsappLink } from '../../core/util';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { AnnounceAdminComponent } from './announce.component';
@@ -65,6 +65,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   settings: Partial<GroupSettings> = {};
   open = signal<string | null>(null);
   busy = signal(false);
+  private run = oneAtATime(this.busy, this.ui);
   summary = signal<WeeklySummary | null>(null);
   private week = '';
 
@@ -113,6 +114,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
       { label: 'org.emailOn', value: of(s.emailOn) },
       { label: 'org.replyRate', value: pc(s.replyRate) },
       { label: 'org.seenRate', value: pc(s.seenRate) },
+      { label: 'org.ratingsOn', value: of(s.ratingsOn) },
       { label: 'org.ratingRate', value: pc(s.ratingRate) },
       { label: 'org.google', value: of(s.google) }
     ];
@@ -141,8 +143,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   }
 
   backToHub() {
-    if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
-    else this.router.navigate(['/organizer']);
+    goBack(this.router, '/organizer');
   }
   /** The Saturday this week started on (the summary opens on this week so far). */
   private lastSaturday() {
@@ -204,8 +205,7 @@ export class OrganizerPage implements OnInit, OnDestroy {
   }
 
   async saveSettings() {
-    this.busy.set(true);
-    try {
+    await this.run(async () => {
       const s = await this.api.updateSettings({
         groupName: this.settings.groupName,
         lateGraceMinutes: Number(this.settings.lateGraceMinutes),
@@ -215,34 +215,30 @@ export class OrganizerPage implements OnInit, OnDestroy {
       });
       this.data.update(d => ({ ...d, settings: s }));
       this.ui.toast(this.i18n.t('app.saved'));
-    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
+    });
   }
 
   async testPush() {
-    this.busy.set(true);
-    try {
+    await this.run(async () => {
       await this.api.testPush();
       this.ui.toast(this.i18n.t('org.testPushSent'));
-    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
+    });
   }
 
   async testEmail() {
-    this.busy.set(true);
-    try {
+    await this.run(async () => {
       const res = await this.api.testEmail();
       this.ui.toast(this.i18n.t('org.testEmailSent', { to: res.to }), 'ok', 6000);
-    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
+    });
   }
 
   // Disputes
   async decide(matchId: string, playerId: string, decision: 'accept' | 'reject') {
-    if (this.busy()) return; // a second tap would answer a dispute that is already settled
-    this.busy.set(true);
-    try {
+    await this.run(async () => {
       await this.api.resolveDispute(matchId, playerId, decision);
       this.data.update(d => ({ ...d, disputes: (d.disputes ?? []).filter(x => !(x.matchId === matchId && x.playerId === playerId)), counts: { disputes: Math.max(0, (d.counts?.disputes ?? 1) - 1) } }));
       this.ui.haptic();
-    } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
+    });
   }
 
   // Members

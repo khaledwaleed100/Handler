@@ -6,7 +6,8 @@ import Preference from '../models/Preference.js';
 import { getSettings } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { isOrganizer } from '../middlewares/authMiddleware.js';
+import { isOrganizer, viewerOf } from '../middlewares/authMiddleware.js';
+import { loadMatch } from '../utils/load.js';
 import { matchListView, matchView, publicPlayer } from '../services/views.js';
 import {
     checkIn, completeMatch, finalizeDueMatches, finalizeRatings, hasKickedOff, playersByIds, recentTeams, rsvpLists, setRsvp, tellPromoted
@@ -20,15 +21,6 @@ import { BAR_MAX, BAR_MIN, NEUTRAL } from '../services/ratingService.js';
 import { barOf, benchmarksView } from '../services/benchmarkService.js';
 import { recomputeStandings } from '../services/standingsService.js';
 import { listTrash, restoreMatch, trashMatch } from '../services/trashService.js';
-
-const viewer = (req) => ({ player: req.player, isOrganizer: isOrganizer(req) });
-
-const loadMatch = async (id) => {
-    v.requireId(id, 'match');
-    const match = await Match.findById(id);
-    if (!match) throw httpError(404, 'Match not found');
-    return match;
-};
 
 const requireUpcoming = (match) => {
     if (match.status !== 'upcoming') throw httpError(400, 'This match is not upcoming');
@@ -69,14 +61,14 @@ export const listMatches = async (req, res) => {
     const page = Math.min(pages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
     const order = past ? -1 : 1;
     const matches = await Match.find(filter).sort({ kickoff: order, _id: order }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE);
-    res.json({ ...(await matchListView(matches, viewer(req))), page, pages });
+    res.json({ ...(await matchListView(matches, viewerOf(req))), page, pages });
 };
 
 // @route GET /api/matches/:id
 export const getMatch = async (req, res) => {
     const match = await loadMatch(req.params.id);
     await markSeen(match, req.player);
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 /** Remembers that this player opened the match (organizer's "seen" list). */
@@ -141,7 +133,7 @@ export const notifyGroup = async (req, res) => {
     // Sent in the background: the organizer doesn't wait for every phone and email.
     notifyPlayers(targets, { key: NOTIFY_KEYS[kind], vars, url: `/matches/${match._id}` }, { email: true })
         .catch(err => console.error('Notify failed:', err.message));
-    res.json({ recipients: targets.length, match: await matchView(match, viewer(req)) });
+    res.json({ recipients: targets.length, match: await matchView(match, viewerOf(req)) });
 };
 
 const readMatchFields = (b, { partial }) => {
@@ -168,7 +160,7 @@ export const createMatch = async (req, res) => {
     });
     await Venue.remember(match.place, match.mapUrl);
     notifyEveryone({ key: 'newMatch', vars: { place: match.place, kickoff: match.kickoff }, url: `/matches/${match._id}` }, req.user._id, { email: true }).catch(() => {}); // email too, for those without phone notifications
-    res.status(201).json(await matchView(match, viewer(req)));
+    res.status(201).json(await matchView(match, viewerOf(req)));
 };
 
 // @route PUT /api/matches/:id  (organizer)  { place, mapUrl, kickoff, capacity, repeatWeekly, cancelled, tell }
@@ -199,7 +191,7 @@ export const updateMatch = async (req, res) => {
     }
     // A bigger match lets people in from the waitlist.
     alertOrganizer(sendChangeAlert(match, { promoted: tellPromoted(match, before) }));
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 // @route DELETE /api/matches/:id  (organizer)
@@ -235,7 +227,7 @@ export const rsvp = async (req, res) => {
     const change = await setRsvp(match, req.player._id, req.body.status);
     alertOrganizer(sendChangeAlert(match, { playerId: req.player._id, ...change }));
     alertOrganizer(sendReplyAlert(match._id));
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 // @route POST /api/matches/:id/roster  (organizer)  { playerId, status }
@@ -259,7 +251,7 @@ export const setRosterStatus = async (req, res) => {
         const { promoted } = await setRsvp(match, playerId, status, { byOrganizer: playerId !== String(req.player?._id) });
         alertOrganizer(sendChangeAlert(match, { promoted })); // the organizer knows about the change itself
     }
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 // @route POST /api/matches/:id/teams/suggest  (organizer)
@@ -311,7 +303,7 @@ export const saveTeams = async (req, res) => {
             notifyPlayers(moved, { key: 'teamChanged', vars: { place: match.place }, url: `/matches/${match._id}` }).catch(() => {});
         }
     }
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 /** "Arrived" uses the current time only during the match; after that the organizer gives the minutes. */
@@ -338,7 +330,7 @@ export const checkInPlayer = async (req, res) => {
     if (!inMatch) throw httpError(400, 'That player is not in this match');
 
     await checkIn(match, playerId, state, arrivedAt);
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 // @route POST /api/matches/:id/result  (organizer)  { score: {a,b}, stats: [{player, goals}] }
@@ -364,13 +356,14 @@ export const saveResult = async (req, res) => {
     }).filter(s => s.goals);
 
     await completeMatch(match, { score, stats });
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };
 
 // @route GET /api/matches/:id/rating-task  — who I should rate, plus everyone for the MVP vote
 export const getRatingTask = async (req, res) => {
     const match = await loadMatch(req.params.id);
     if (match.status !== 'completed') throw httpError(400, 'The match has not finished');
+    if (req.player?.ratingsHidden) throw httpError(403, 'You turned ratings and voting off. You can turn them on in Me → Settings.');
     const me = String(req.player?._id);
     const task = match.ratingAssignments.find(a => String(a.rater) === me);
     if (!task) throw httpError(404, 'You have nothing to rate for this match');
@@ -457,5 +450,5 @@ export const closeRatings = async (req, res) => {
     const match = await loadMatch(req.params.id);
     if (match.status !== 'completed') throw httpError(400, 'The match has not finished');
     await finalizeRatings(match);
-    res.json(await matchView(match, viewer(req)));
+    res.json(await matchView(match, viewerOf(req)));
 };

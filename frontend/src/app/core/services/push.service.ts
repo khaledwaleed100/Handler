@@ -70,13 +70,17 @@ export class PushService {
     this.state.set('off');
   }
 
-  /** Signing out: this phone stops receiving this person's notifications. */
-  async detach() {
-    try {
-      if (!this.swPush.isEnabled) return;
+  /**
+   * Signing out: this phone stops receiving this person's notifications. Without a working service
+   * worker the subscription never answers, so this gives up after `limit` ms rather than block signing out.
+   */
+  async detach(limit = 2000) {
+    if (!this.swPush.isEnabled) return;
+    const remove = async () => {
       const sub = await firstValueFrom(this.swPush.subscription);
       if (sub) await this.api.removePush(sub.endpoint);
-    } catch { /* signing out matters more */ }
+    };
+    await Promise.race([remove().catch(() => { /* signing out matters more */ }), new Promise<void>(done => setTimeout(done, limit))]);
   }
 
   /**

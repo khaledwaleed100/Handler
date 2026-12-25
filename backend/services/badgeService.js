@@ -49,7 +49,6 @@ export const SECTIONS = {
     spirit: ['duo', 'kudos', 'kudosSpirit', 'kudosPass', 'kudosWorker', 'kudosJoker', 'quick', 'paid'],
     form: ['potm', 'rated7']
 };
-export const TIER_NAMES = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Legend'];
 /** Raise this when the thresholds change: medals are then counted afresh, without notifications. */
 export const MEDALS_VERSION = 2;
 /** A month counts for "every match of the month" only with at least this many matches. */

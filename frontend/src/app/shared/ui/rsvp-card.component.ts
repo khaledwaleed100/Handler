@@ -12,7 +12,8 @@ import { googleCalendarLink, mapLink } from '../../core/util';
 import { IconComponent } from './icon.component';
 import { kickBall } from '../../core/motion';
 
-/** The "next match" card: when, where, weather, how many are in, and big In (or Join waitlist) / Out buttons. */
+/** The "next match" card: when, where, weather, how many are in, and your answer: big In (or Join waitlist) / Out
+ * buttons until you reply, then what you said with a small "Change". */
 @Component({
   selector: 'app-rsvp-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,22 +54,26 @@ import { kickBall } from '../../core/motion';
         <div class="progress mb-4" [class.bump]="bump()"><div [style.width.%]="(m.rsvp.confirmed.length / m.capacity) * 100"></div></div>
 
         @if (m.status === 'upcoming') {
-          @if (m.myRsvp) {
-          <div class="mb-3 text-center text-sm font-bold" [ngClass]="m.myPlace === 'confirmed' ? 'text-emerald-500' : 'muted'">
-            @switch (true) {
-              @case (m.myPlace === 'confirmed') { {{ 'home.youreIn' | t }} }
-              @case (m.myPlace === 'waitlist') { {{ 'home.waitlist' | t: { n: waitPos() } }} }
-              @case (m.myRsvp === 'out') { {{ 'home.youreOut' | t }} }
-            }
-          </div>
+          @if (m.myRsvp && !changing()) {
+            <!-- Answered: a statement, not a button. "Change" brings the two answers back. -->
+            <div class="rsvp-state" [ngClass]="m.myPlace === 'confirmed' ? 'is-in' : m.myPlace === 'waitlist' ? 'is-waiting' : 'is-out'">
+              <span class="rsvp-mark"><app-icon [name]="m.myPlace === 'confirmed' ? 'check' : m.myPlace === 'waitlist' ? 'clock' : 'x'" [size]="16" /></span>
+              <span class="min-w-0 flex-1" role="status">
+                @if (m.myPlace === 'confirmed') { {{ 'home.youreIn' | t }} }
+                @else if (m.myPlace === 'waitlist') { {{ 'home.waitlist' | t: { n: waitPos() } }} }
+                @else { {{ 'home.youreOut' | t }} }
+              </span>
+              <button type="button" class="rsvp-change" [disabled]="busy()" (click)="changing.set(true)">{{ 'home.change' | t }}</button>
+            </div>
+          } @else {
+            <div class="grid grid-cols-2 gap-2">
+              <button class="btn !px-2 text-sm" [disabled]="busy()" [attr.aria-pressed]="m.myRsvp === 'in'"
+                      [ngClass]="m.myRsvp === 'out' ? 'btn-ghost' : 'btn-primary'"
+                      (click)="reply('in', $event)">{{ (m.myPlace === 'waitlist' ? 'home.onWaitlist' : full() && m.myPlace !== 'confirmed' ? 'home.joinWaitlist' : 'home.in') | t }}</button>
+              <button class="btn !px-2 text-sm" [disabled]="busy()" [attr.aria-pressed]="m.myRsvp === 'out'" [ngClass]="m.myRsvp === 'out' ? 'btn-danger' : 'btn-ghost'"
+                      (click)="reply('out', $event)">{{ 'home.out' | t }}</button>
+            </div>
           }
-          <div class="grid grid-cols-2 gap-2">
-            <button class="btn !px-2 text-sm" [disabled]="busy()"
-                    [ngClass]="m.myPlace === 'confirmed' ? 'btn-primary' : m.myPlace === 'waitlist' ? 'btn-soft' : 'btn-ghost'"
-                    (click)="reply('in', $event)">{{ (m.myPlace === 'waitlist' ? 'home.onWaitlist' : full() && m.myPlace !== 'confirmed' ? 'home.joinWaitlist' : 'home.in') | t }}</button>
-            <button class="btn !px-2 text-sm" [disabled]="busy()" [ngClass]="m.myRsvp === 'out' ? 'btn-danger' : 'btn-ghost'"
-                    (click)="reply('out', $event)">{{ 'home.out' | t }}</button>
-          </div>
         }
 
         <div class="mt-2 grid grid-cols-2 gap-2">
@@ -97,6 +102,8 @@ export class RsvpCardComponent implements OnInit {
   changed = output<MatchWithPlayers>();
 
   busy = signal(false);
+  /** "Change" was tapped: the two answers are showing again. */
+  changing = signal(false);
   /** Someone just joined: the bar and the count bounce once. */
   bump = signal(false);
   weather = signal<Forecast | null>(null);
@@ -137,6 +144,7 @@ export class RsvpCardComponent implements OnInit {
 
   async reply(status: RsvpStatus, event?: Event) {
     const before = this.match();
+    this.changing.set(false);
     if (before.myRsvp === status) return;
     this.busy.set(true);
     this.ui.haptic();

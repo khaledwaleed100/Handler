@@ -585,8 +585,11 @@ describe('Usage stats and Google sign-in', () => {
 
 describe('Account deletion', () => {
     it('deletes an account and everything personal about it', async () => {
+        // The organizer starred them: a deleted account must not stay in that list.
+        await request(app).put(`/api/organizer/players/${people.p9.playerId}/favorite`).set(auth('boss')).send({ favorite: true });
         expect((await request(app).delete('/api/me').set(auth('p9')).send({ password: 'wrong' })).status).toBe(400);
         expect((await request(app).delete('/api/me').set(auth('p9')).send({ password: PASSWORD })).status).toBe(200);
+        expect((await request(app).get('/api/organizer/favorites').set(auth('boss'))).body).not.toContain(people.p9.playerId);
         expect((await request(app).get('/api/players').set(auth('p1'))).body.some(p => p._id === people.p9.playerId)).toBe(false);
         expect((await request(app).post('/api/auth/login').send({ email: 'p9@test.dev', password: PASSWORD })).status).toBe(401);
     });

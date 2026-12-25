@@ -1,5 +1,5 @@
 /** Bottom-bar tabs, left to right (an organizer has Organizer where a player has Me). */
-export const TABS = ['home', 'matches', 'squad', 'vote', 'me', 'organizer'];
+export const TABS = ['home', 'matches', 'squad', 'me', 'organizer'];
 
 /**
  * Which way the next screen slides in: deeper is forward, shallower is back, and between tabs it

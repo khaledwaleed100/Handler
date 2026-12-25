@@ -28,9 +28,10 @@ export const sameFigure = (a: Figure | null | undefined, b: Figure | null | unde
   template: `
     @if (me(); as p) {
       <div class="card avatar-stage">
-        <app-figure-live [figure]="draft()" [label]="'avatar.title' | t">
+        <app-figure-live #live [figure]="draft()" [label]="'avatar.title' | t">
           <app-avatar [url]="p.avatarUrl" [name]="p.name" [size]="8" />
         </app-figure-live>
+        <button type="button" class="avatar-play" [attr.aria-label]="'avatar.play' | t" [title]="'avatar.play' | t" (click)="live.play()"><app-icon name="play" [size]="18" /></button>
         <p class="avatar-drag">{{ 'avatar.drag' | t }}</p>
       </div>
 

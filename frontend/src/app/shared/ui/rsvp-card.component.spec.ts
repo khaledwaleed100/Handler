@@ -28,6 +28,7 @@ describe('RsvpCardComponent (In / Out / waitlist)', () => {
   const buttons = () => Array.from(fixture.nativeElement.querySelectorAll('.grid.grid-cols-2 > button')) as HTMLButtonElement[];
   const inButton = () => buttons()[0];
   const outButton = () => buttons()[1];
+  const change = () => { (fixture.nativeElement.querySelector('.rsvp-change') as HTMLButtonElement).click(); fixture.detectChanges(); };
   const text = () => (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
   const last = () => emitted[emitted.length - 1];
 
@@ -70,20 +71,32 @@ describe('RsvpCardComponent (In / Out / waitlist)', () => {
 
     it('says "You\'re in" when you are confirmed, even if the match is full', () => {
       render(match({ capacity: 4, rsvp: { confirmed: [...others(3), ME], waitlist: [], out: [] }, myRsvp: 'in', myPlace: 'confirmed' }));
-      expect(text()).toContain("You're in ✅");
-      expect(inButton().textContent!.trim()).toBe("I'm in");
-      expect(inButton().classList).toContain('btn-primary');
+      expect(text()).toContain("You're in");
+      expect(buttons().length).withContext('no answer buttons left to press').toBe(0);
+    });
+
+    it('brings the two answers back with "Change", and puts them away after an answer', async () => {
+      render(match({ rsvp: { confirmed: [ME], waitlist: [], out: [] }, myRsvp: 'in', myPlace: 'confirmed' }));
+      change();
+      expect(inButton().getAttribute('aria-pressed')).toBe('true');
+      expect(outButton().textContent!.trim()).toBe("Can't make it");
+      inButton().click(); // the same answer: nothing is sent, it just closes
+      fixture.detectChanges();
+      expect(buttons().length).toBe(0);
+      expect(api.rsvp).not.toHaveBeenCalled();
     });
 
     it('shows your place on the waitlist', () => {
       render(match({ capacity: 2, rsvp: { confirmed: others(2), waitlist: ['w1', ME], out: [] }, myRsvp: 'in', myPlace: 'waitlist' }));
       expect(text()).toContain("You're on the waitlist (#2)");
+      change();
       expect(inButton().textContent!.trim()).toBe('On the waitlist');
     });
 
     it('says "You\'re out" and highlights Out after declining', () => {
       render(match({ rsvp: { confirmed: [], waitlist: [], out: [ME] }, myRsvp: 'out' }));
       expect(text()).toContain("You're out");
+      change();
       expect(outButton().classList).toContain('btn-danger');
     });
 

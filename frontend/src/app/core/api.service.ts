@@ -7,7 +7,7 @@ import { CacheService, Cached } from './cache.service';
 import { AuthService } from './auth.service';
 import {
   AwardPeriod, Leaders, PlayerReport, AttendanceRecord, Attributes, GroupSettings, Home, Match, MatchList, MatchWithPlayers, Me,
-  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, MemberView, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TeamOfWeek, TrashItem } from './models';
+  Announcement, Venue, InboxItem, AnnouncementSeen, Attribute, Benchmark, OrganizerAnnouncement, CalendarMatch, NotifyKind, OrganizerOverview, OrganizerTab, Progress, WeeklySummary, PlayerProfile, Position, Preferences, PublicPlayer, RatingTask, RsvpStatus, TeamOption, TeamOfWeek, TrashItem } from './models';
 
 /** Changes that don't affect what any screen shows, so they keep the saved screens. */
 const NO_SCREEN_CHANGE = /^\/(me\/(push|feedback|preferences)|announcements\/)/;

@@ -52,11 +52,12 @@ afterAll(async () => {
 });
 
 describe('kudos', () => {
-    it('lets a player give up to two positive stickers, never to themselves', async () => {
+    it('lets a player give one of each of the four stickers, never to themselves', async () => {
         expect((await kudos('omar', [{ to: id('seif'), sticker: 'spirit' }, { to: id('ali'), sticker: 'pass' }])).status).toBe(200);
         expect((await kudos('omar', [{ to: id('omar'), sticker: 'spirit' }])).status).toBe(400);
         expect((await kudos('omar', [{ to: id('seif'), sticker: 'rubbish' }])).status).toBe(400);
-        expect((await kudos('omar', [{ to: id('seif'), sticker: 'spirit' }, { to: id('ali'), sticker: 'pass' }, { to: id('boss'), sticker: 'joker' }])).status).toBe(400);
+        expect((await kudos('omar', [{ to: id('seif'), sticker: 'spirit' }, { to: id('ali'), sticker: 'spirit' }])).status).toBe(400); // the same sticker twice
+        expect((await kudos('omar', [{ to: id('seif'), sticker: 'spirit' }, { to: id('seif'), sticker: 'pass' }])).status).toBe(400); // one player, two stickers
         expect((await kudos('hana', [{ to: id('seif'), sticker: 'spirit' }])).status).toBe(403); // didn't play
     });
 

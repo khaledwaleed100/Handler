@@ -11,6 +11,7 @@ describe('Theme switch', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const theme = TestBed.inject(ThemeService);
     const root = document.documentElement;
+    TestBed.tick(); // the starting theme (this computer's own setting) is on the page before we switch
     const was = theme.theme();
     theme.set(was === 'dark' ? 'light' : 'dark');
     TestBed.tick();

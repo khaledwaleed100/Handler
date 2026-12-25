@@ -3,8 +3,8 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 
-/** Everyone sees ratings; turning them off works both ways, at most 3 changes a month. */
-let mongoServer, app, inviteCode, Match, User;
+/** Ratings and voting are one switch: off means no ratings anywhere and no votes to give, at most 3 changes a month. */
+let mongoServer, app, inviteCode, Match, Player, User;
 const people = {};
 const auth = (key) => ({ Authorization: `Bearer ${people[key].token}` });
 const all = (n) => ({ pace: n, attack: n, passing: n, defence: n, physical: n, goalkeeping: n });
@@ -35,6 +35,7 @@ beforeAll(async () => {
     await mongoose.connection.asPromise();
     ({ default: Match } = await import('../models/Match.js'));
     ({ default: User } = await import('../models/User.js'));
+    ({ default: Player } = await import('../models/Player.js'));
     await signUp('boss', { inviteCode: undefined, setupCode: 'setup-code-1234' });
     inviteCode = (await request(app).get('/api/organizer/invite').set(auth('boss'))).body.inviteCode;
     for (const key of ['omar', 'seif', 'ali']) await signUp(key);
@@ -57,12 +58,17 @@ describe('seeing ratings', () => {
         const res = await set('seif', false);
         expect(res.status).toBe(200);
         expect(res.body.ratingVisibility).toEqual({ show: false, used: 1, left: 2, locked: false });
-        // Seif sees nobody's, nobody sees Seif's, but Seif still sees their own.
+        // Seif sees nobody's, not even their own, and nobody sees Seif's.
         expect((await card('seif', 'omar')).overall).toBeUndefined();
         expect((await card('omar', 'seif')).overall).toBeUndefined();
         expect((await card('omar', 'seif')).attrs).toBeUndefined();
         expect((await card('omar', 'ali')).overall).toEqual(expect.any(Number));
-        expect((await me('seif')).player.overall).toEqual(expect.any(Number));
+        const own = (await me('seif')).player;
+        expect(own.overall).toBeUndefined();
+        expect(own.attrs).toBeUndefined();
+        expect(own.medals.some(m => m.key === 'rated7')).toBe(false);
+        expect((await me('omar')).player.medals.some(m => m.key === 'rated7')).toBe(true);
+        expect((await request(app).get('/api/me/progress').set(auth('seif'))).body.trend).toEqual([]);
     });
 
     it('hides them in every list', async () => {
@@ -92,7 +98,74 @@ describe('seeing ratings', () => {
         expect((await set('seif', true)).status).toBe(200);
     });
 
+    it('hides them from the organizer too when they turn it off, except on the Organizer pages', async () => {
+        await set('boss', false);
+        expect((await card('boss', 'omar')).overall).toBeUndefined();
+        const { members } = (await request(app).get('/api/organizer/overview?part=players').set(auth('boss'))).body;
+        for (const m of members) expect(m.overall).toEqual(expect.any(Number));
+        await set('boss', true);
+    });
+
     it('needs a yes or no', async () => {
         expect((await request(app).put('/api/me/ratings-visibility').set(auth('omar')).send({ show: 'maybe' })).status).toBe(400);
+    });
+});
+
+describe('voting', () => {
+    const open = async () => {
+        const boss = await User.findOne({ email: 'boss@test.dev' });
+        return Match.create({ createdBy: boss._id, place: 'Vote pitch', kickoff: new Date(Date.now() - 7200000), status: 'upcoming', teamA: [id('omar'), id('seif')], teamB: [id('ali'), id('boss')] });
+    };
+    const result = (m) => request(app).post(`/api/matches/${m._id}/result`).set(auth('boss')).send({ score: { a: 2, b: 1 } });
+    const raters = async (m) => (await Match.findById(m._id)).ratingAssignments.map(a => String(a.rater));
+    const setRaw = (key, hidden) => Player.updateOne({ _id: id(key) }, { $set: { ratingsHidden: hidden } });
+
+    it('never asks someone who turned it off, but the others still rate them', async () => {
+        await setRaw('seif', true);
+        const m = await open();
+        expect((await result(m)).status).toBe(200);
+        expect((await raters(m)).sort()).toEqual([id('omar'), id('ali'), id('boss')].sort());
+        const { ratingAssignments } = await Match.findById(m._id);
+        expect(ratingAssignments.flatMap(a => a.ratees.map(String)).filter(x => x === id('seif'))).toHaveLength(3);
+
+        const seen = (await request(app).get(`/api/matches/${m._id}`).set(auth('seif'))).body;
+        expect(seen.ratings).toBeNull();
+        expect(seen.playerRatings).toEqual([]);
+        expect((await request(app).get('/api/home').set(auth('seif'))).body.todo.rate).toEqual([]);
+        expect((await request(app).get(`/api/matches/${m._id}/rating-task`).set(auth('seif'))).status).toBe(403);
+        // Kudos have nothing to do with ratings: still open.
+        const kudos = [{ to: id('omar'), sticker: 'spirit' }];
+        expect((await request(app).put(`/api/matches/${m._id}/kudos`).set(auth('seif')).send({ kudos })).status).toBe(200);
+        await setRaw('seif', false);
+    });
+
+    it('drops the votes still owed when it is turned off, and closes a round that waited only for them', async () => {
+        const m = await open();
+        await result(m);
+        await User.updateMany({}, { $set: { 'ratingToggles.month': '2000-01' } });
+        await Match.updateOne({ _id: m._id }, { $set: { 'ratingAssignments.$[a].done': true } }, { arrayFilters: [{ 'a.rater': { $ne: new mongoose.Types.ObjectId(id('ali')) } }] });
+        expect((await set('ali', false)).status).toBe(200);
+        expect(await raters(m)).not.toContain(id('ali'));
+        expect((await Match.findById(m._id)).ratingsFinalized).toBe(true);
+        await setRaw('ali', false);
+    });
+
+    it('names the Player of the Match, but not who came second and third', async () => {
+        const m = await open();
+        await Match.updateOne({ _id: m._id }, { $set: { status: 'completed', ratingsFinalized: true, mvp: id('omar'), mvpTop: [id('omar'), id('ali'), id('boss')] } });
+        const top = async (key) => (await request(app).get(`/api/matches/${m._id}`).set(auth(key))).body.mvpTop.map(t => t.player);
+        expect(await top('seif')).toEqual([id('omar'), id('ali'), id('boss')]);
+        await setRaw('seif', true);
+        expect(await top('seif')).toEqual([id('omar')]);
+        await setRaw('seif', false);
+    });
+
+    it('has no round at all when everyone turned it off', async () => {
+        await Player.updateMany({}, { $set: { ratingsHidden: true } });
+        const m = await open();
+        expect((await result(m)).status).toBe(200);
+        expect(await raters(m)).toEqual([]);
+        expect((await Match.findById(m._id)).ratingsFinalized).toBe(true);
+        await Player.updateMany({}, { $set: { ratingsHidden: false } });
     });
 });

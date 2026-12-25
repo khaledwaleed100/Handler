@@ -417,6 +417,8 @@ export interface UsageStats {
   replyRate: number | null;
   seenRate: number | null;
   ratingRate: number | null;
+  /** Members with "Ratings and voting" on: a match needs 3 votes about a player to move their rating. */
+  ratingsOn: number;
   matchesCounted: number;
 }
 

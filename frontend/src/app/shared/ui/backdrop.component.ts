@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 /**
- * Very faint football things drifting behind every signed-in screen (placed once, in the app shell):
+ * Very faint football things drifting behind every screen, sign-in too (placed once, in the app shell):
  * a ball, a goal net, the referee's whistle and cards, a boot and a cone.
  * Three soft lights drift behind them too (two in the CSS corners, one along the bottom): gold in
  * light mode, emerald in dark mode, tinting the glass cards and the tab bar.

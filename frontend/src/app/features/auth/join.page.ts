@@ -108,7 +108,7 @@ import { GoogleButtonComponent } from '../../shared/ui/google-button.component';
               </button>
             </div>
           </form>
-          <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" class="mt-6 block text-center text-sm font-semibold muted">{{ 'auth.haveAccount' | t }}</a>
+          <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" class="mt-6 block text-center text-sm font-semibold on-lights">{{ 'auth.haveAccount' | t }}</a>
         }
       }
     </app-auth-shell>`

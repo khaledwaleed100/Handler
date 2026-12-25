@@ -23,7 +23,7 @@ const AIM = { x: 0, y: 0.98, z: 0 };
 
 /**
  * One live 3D avatar: it breathes and blinks, sways slowly, and turns with a finger or mouse drag
- * (with a little momentum), with a small pinch or wheel zoom towards the head.
+ * (with a little momentum), with a small pinch or wheel zoom towards the head. A tap plays its emote.
  * Meant for the few places where the avatar is the star (the editor). Everywhere else avatars are
  * pictures (see AvatarRender). It draws only while it is on screen and the app is in front, stays
  * still for people who turned animations off (dragging still turns it), and frees its 3D memory
@@ -64,6 +64,8 @@ export class FigureLiveComponent {
   private shown: { figure: Figure; kit: Kit } | null = null;
   /** A pose change in progress: where the figure was when it started. */
   private blend: { from: PoseSnapshot; start: number } | null = null;
+  /** An emote being played, and when it began. */
+  private emote: { clip: import('../../core/avatar/figure-builder').Clip; start: number } | null = null;
   /** Where the view settles back to after a pinch or a turn up or down. */
   private home = { distance: 0, polar: 0 };
   private settle = 0;
@@ -108,6 +110,7 @@ export class FigureLiveComponent {
         const [THREE, builder, controls] = await Promise.all([
           import('three'), import('../../core/avatar/figure-builder'), import('camera-controls')
         ]);
+        await builder.loadModel(THREE);
         if (this.destroyed) return;
         controls.default.install({ THREE });
         this.three = THREE;
@@ -141,6 +144,7 @@ export class FigureLiveComponent {
       }
       // Only the pose changed: keep the figure and move it into the new pose.
       const was = this.shown;
+      this.emote = null;
       if (this.root && this.rig && was && onlyPose(was.figure, figure, was.kit, kit) && builder.blendable(was.figure.pose, figure.pose)) {
         this.shown = { figure, kit };
         if (!this.still) this.blend = { from: builder.snapshotPose(this.rig), start: performance.now() };
@@ -192,10 +196,24 @@ export class FigureLiveComponent {
     c.addEventListener('controlend', () => { this.held = false; this.settleLater(); });
     canvas.addEventListener('wheel', () => this.settleLater(), { passive: true });
     // With animations off there is no loop: each drag or wheel step is applied and drawn at once.
+    // A quick tap (not a drag) plays the emote.
+    let down: { x: number; y: number; at: number } | null = null;
+    canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, at: performance.now() }; });
+    canvas.addEventListener('pointerup', e => {
+      if (down && performance.now() - down.at < 350 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) this.play();
+      down = null;
+    });
     const step = () => { if (this.still && this.controls) { this.controls.update(1); this.draw(0); } };
     c.addEventListener('control', step);
     canvas.addEventListener('wheel', step, { passive: true });
     return c;
+  }
+
+  /** Plays the emote of the figure's pose once: a wave, a kick, a save or a celebration. */
+  play() {
+    if (this.still || this.emote || !this.rig || !this.builder) return;
+    this.blend = { from: this.builder.snapshotPose(this.rig), start: performance.now() };
+    this.emote = { clip: this.builder.EMOTE[this.rig.pose], start: performance.now() };
   }
 
   /** A while after the last touch, ease back to the whole figure (keeping the way it was turned). */
@@ -226,7 +244,14 @@ export class FigureLiveComponent {
   /** Draws the figure at time `t` seconds. */
   private draw(t: number) {
     if (!this.renderer || !this.scene || !this.camera || !this.root || !this.builder || !this.rig) return;
-    this.builder.animate(this.rig, 'idle', t);
+    const playing = this.emote && (performance.now() - this.emote.start) / 1000;
+    if (this.emote && playing! >= this.builder.CLIP_LENGTH[this.emote.clip]) {
+      // Over: ease back from wherever the emote ended.
+      this.blend = { from: this.builder.snapshotPose(this.rig), start: performance.now() };
+      this.emote = null;
+    }
+    if (this.emote) this.builder.animate(this.rig, this.emote.clip, playing!);
+    else this.builder.animate(this.rig, 'idle', t);
     if (this.blend) {
       const k = Math.min(1, (performance.now() - this.blend.start) / BLEND_MS);
       if (k >= 1) this.blend = null;

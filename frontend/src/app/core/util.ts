@@ -1,3 +1,6 @@
+import type { WritableSignal } from '@angular/core';
+import type { Router } from '@angular/router';
+import type { Ui } from './ui.service';
 import { Match } from './models';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -39,5 +42,16 @@ export const todayInput = () => {
 /** A player's own name, for anything shared with other people (not your private nickname). */
 export const publicName = (p: { name: string; realName?: string }) => p.realName ?? p.name;
 
-export const ratingTier = (overall: number) =>
-  overall >= 80 ? 'elite' : overall >= 70 ? 'gold' : overall >= 60 ? 'silver' : 'bronze';
+/** Back to where you came from; for a page opened straight from a link, to `fallback`. */
+export const goBack = (router: Router, fallback: string) => {
+  const before = (history.state as { navigationId?: number } | null)?.navigationId ?? 1;
+  if (before > 1) history.back();
+  else router.navigate([fallback]);
+};
+
+/** Runs one job at a time for a screen: a second tap while the first is still sending does nothing; errors are shown. */
+export const oneAtATime = (busy: WritableSignal<boolean>, ui: Ui) => async (work: () => Promise<unknown>) => {
+  if (busy()) return;
+  busy.set(true);
+  try { await work(); } catch (err) { ui.error(err); } finally { busy.set(false); }
+};

@@ -7,6 +7,7 @@
 import Match from '../models/Match.js';
 import RatingHistory from '../models/RatingHistory.js';
 import { levelOf } from './ratingService.js';
+import { resultLine } from './views.js';
 
 /** Peer averages are shown only once enough people have rated that nobody can be singled out. */
 const peerChanges = (peer) => {
@@ -26,16 +27,6 @@ export const playerReport = async (player) => {
         RatingHistory.find({ player: player._id }).sort({ at: -1 }).lean()
     ]);
 
-    const details = (m) => {
-        const onA = m.teamA.some(x => String(x) === id);
-        const [us, them] = onA ? [m.score.a, m.score.b] : [m.score.b, m.score.a];
-        return {
-            matchId: String(m._id), place: m.place, kickoff: m.kickoff,
-            result: us > them ? 'W' : us === them ? 'D' : 'L', score: `${us}-${them}`,
-            goals: m.stats.find(s => String(s.player) === id)?.goals || 0,
-            mvp: m.ratingsFinalized && String(m.mvp) === id
-        };
-    };
     const byMatch = new Map(matches.map(m => [String(m._id), m]));
     const recorded = new Set();
     const entries = [];
@@ -47,10 +38,10 @@ export const playerReport = async (player) => {
         recorded.add(String(h.match));
         entries.push({ kind: 'match', at: m.kickoff, from: h.from, to: h.to, resultEffect: h.resultEffect,
             effects: { result: h.resultEffect || 0, skills: h.skillsEffect || 0, attendance: h.attendanceEffect || 0, adjustment: h.adjustmentEffect || 0, catchUp: h.catchUpEffect || 0 },
-            limited: !!h.limited, peer: peerChanges(h.peer), ...details(m) });
+            limited: !!h.limited, peer: peerChanges(h.peer), ...resultLine(m, id) });
     }
     // Matches played before changes were recorded.
-    for (const m of matches) if (!recorded.has(String(m._id))) entries.push({ kind: 'earlier', at: m.kickoff, ...details(m) });
+    for (const m of matches) if (!recorded.has(String(m._id))) entries.push({ kind: 'earlier', at: m.kickoff, ...resultLine(m, id) });
     entries.sort((a, b) => new Date(b.at) - new Date(a.at));
 
     return {

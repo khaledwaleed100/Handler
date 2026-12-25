@@ -8,8 +8,7 @@ import { getSettings } from '../models/Settings.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
 import { meView } from '../services/views.js';
-import { recomputeStandings } from '../services/standingsService.js';
-import { GK_START } from '../services/ratingService.js';
+import { createMember, readSignUp } from '../services/memberService.js';
 import { emailConfigured, sendResetCode } from '../services/emailService.js';
 
 const ACCESS_TTL = '15m';
@@ -90,6 +89,13 @@ export const checkInvite = async (req, res) => {
     res.json({ valid: true, groupName: settings.groupName });
 };
 
+/** Creates the account and profile, then signs the new member in. */
+const signUp = async (res, user, profile, extra) => {
+    const player = await createMember(user, profile, extra);
+    const accessToken = await startSession(res, user);
+    res.status(201).json({ accessToken, ...(await meView(user, player)) });
+};
+
 // @route POST /api/auth/register
 // Sign-up needs the group's invite code. The one exception is ORGANIZER_EMAIL
 // (set on the server), which creates the organizer account.
@@ -111,37 +117,14 @@ export const register = async (req, res) => {
             throw httpError(403, 'You need an invite link from the organizer to join');
         }
     }
-    if (b.consent !== true) throw httpError(400, 'Please agree to share your contact details with the organizer');
-
-    const name = v.str(b.name, { min: 2, max: 40, field: 'Name', required: true });
+    const profile = readSignUp(b);
     const pass = v.password(b.password);
-    const phone = v.phone(b.phone, true);
-    const position = v.position(b.position, true);
-    const selfRating = v.selfRating(b.selfRating ?? {});
 
     if (await User.exists({ email })) throw httpError(409, 'An account with this email already exists');
 
-    const user = new User({
-        email,
-        name,
-        phone,
-        role: organizer ? 'organizer' : 'member',
-        contactConsentAt: new Date(),
-        preferences: { lang: b.lang === 'ar' ? 'ar' : 'en' }
-    });
+    const user = new User({ email, role: organizer ? 'organizer' : 'member' });
     await user.setPassword(pass);
-    await user.save();
-
-    try {
-        await Player.create({ user: user._id, name, position, selfRating, attrs: { ...selfRating, goalkeeping: GK_START } });
-    } catch (err) {
-        await user.deleteOne();
-        throw err;
-    }
-    await recomputeStandings();
-
-    const accessToken = await startSession(res, user);
-    res.status(201).json({ accessToken, ...(await meView(user, await Player.findOne({ user: user._id }))) });
+    await signUp(res, user, profile);
 };
 
 // @route POST /api/auth/login
@@ -350,33 +333,15 @@ export const googleComplete = async (req, res) => {
     } catch {
         throw httpError(400, 'Sign-up took too long. Please continue with Google again.');
     }
-    const b = req.body || {};
-    if (b.consent !== true) throw httpError(400, 'Please agree to share your contact details with the organizer');
-    const name = v.str(b.name, { min: 2, max: 40, field: 'Name' }) || g.name;
-    const phone = v.phone(b.phone, true);
-    const position = v.position(b.position, true);
-    const selfRating = v.selfRating(b.selfRating ?? {});
+    const profile = readSignUp(req.body || {}, { nameRequired: false });
 
     if (await User.exists({ email: g.email })) throw httpError(409, 'This account already exists. Sign in instead.');
 
-    const user = await User.create({
+    const user = new User({
         email: g.email,
         googleId: g.sub,
         emailVerified: true,
-        name,
-        phone,
-        role: g.organizer && isOrganizerEmail(g.email) ? 'organizer' : 'member',
-        contactConsentAt: new Date(),
-        preferences: { lang: b.lang === 'ar' ? 'ar' : 'en' }
+        role: g.organizer && isOrganizerEmail(g.email) ? 'organizer' : 'member'
     });
-    try {
-        await Player.create({ user: user._id, name, position, selfRating, attrs: { ...selfRating, goalkeeping: GK_START }, avatarUrl: g.picture });
-    } catch (err) {
-        await user.deleteOne();
-        throw err;
-    }
-    await recomputeStandings();
-
-    const accessToken = await startSession(res, user);
-    res.status(201).json({ accessToken, ...(await meView(user, await Player.findOne({ user: user._id }))) });
+    await signUp(res, user, { ...profile, name: profile.name || g.name }, { avatarUrl: g.picture });
 };

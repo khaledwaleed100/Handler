@@ -47,9 +47,9 @@ export const hidesNav = (url: string) => /^\/(?:login|join|forgot)(?:[/?#]|$)/.t
         </div>
       </nav>
     }
-    <!-- Faint footballs and crests drifting behind every signed-in screen. It lives here, not in each
+    <!-- Faint footballs and soft lights drifting behind every screen, sign-in too. It lives here, not in each
          page, so it keeps floating smoothly from one screen to the next instead of starting over. -->
-    @if (showNav()) { <app-backdrop /> }
+    @if (showBackdrop()) { <app-backdrop /> }
     <main class="md:pt-[var(--tabbar-top-space)]" [pullToRefresh]="reopen">
       <!-- Pulling down on a screen without its own refresh opens it again, which loads it fresh. -->
       @if (outlet()) { <router-outlet /> }
@@ -70,6 +70,8 @@ export class AppComponent {
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
 
   showNav = computed(() => this.auth.isLoggedIn() && !hidesNav(this.url()));
+  /** Everywhere but the rating screen, which stays plain so nothing distracts from the answers. */
+  showBackdrop = computed(() => this.showNav() || /^\/(?:login|join|forgot)(?:[/?#]|$)/.test(this.url()));
 
   outlet = signal(true);
   /** Opens the current screen again (not the whole app), unless someone is typing in it. */

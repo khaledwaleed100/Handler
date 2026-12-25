@@ -16,6 +16,7 @@ import { Ui } from '../../core/ui.service';
 import { ThemeService, Theme } from '../../core/theme.service';
 import { PushService, isIos } from '../../core/services/push.service';
 import { LiveService } from '../../core/services/live.service';
+import { goBack, oneAtATime } from '../../core/util';
 import { shrinkPhoto } from '../../core/image';
 import { InstallGuideComponent } from '../../shared/ui/install-guide.component';
 import { AvatarEditorComponent } from './avatar-editor.component';
@@ -50,8 +51,7 @@ export class MePage implements OnInit {
   section = computed(() => this.tiles.find(t => t.key === this.tabParam() && t.key !== 'progress')?.key ?? 'hub');
   title = computed(() => this.tiles.find(t => t.key === this.section())?.label ?? 'me.title');
   back() {
-    if ((history.state as { navigationId?: number } | null)?.navigationId && history.length > 1) history.back();
-    else this.router.navigate(['/me']);
+    goBack(this.router, '/me');
   }
 
   attendance = signal<AttendanceRecord[]>([]);
@@ -63,6 +63,7 @@ export class MePage implements OnInit {
   /** Shortest feedback or punctuality note the server accepts. */
   readonly minText = 10;
   busy = signal(false);
+  private run = oneAtATime(this.busy, this.ui);
   uploading = signal(false);
   pickerFor = signal<'with' | 'avoid' | null>(null);
 
@@ -146,16 +147,10 @@ export class MePage implements OnInit {
 
   // ── Profile ─────────────────────────────────────────
   async saveProfile() {
-    this.busy.set(true);
-    try {
-      const me = await this.api.updateMe({ name: this.name().trim(), phone: this.phone().trim(), position: this.position() });
-      this.auth.applyMe(me);
+    await this.run(async () => {
+      this.auth.applyMe(await this.api.updateMe({ name: this.name().trim(), phone: this.phone().trim(), position: this.position() }));
       this.ui.toast(this.i18n.t('app.saved'));
-    } catch (err) {
-      this.ui.error(err);
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 
   async onPhoto(e: Event) {
@@ -206,13 +201,6 @@ export class MePage implements OnInit {
   async toggleEmails() {
     const on = this.auth.user()?.preferences?.emailNotifications !== false;
     await this.run(async () => this.auth.applyMe(await this.api.updateMe({ emailNotifications: !on })));
-  }
-
-  /** One change at a time: a second tap while the first is still sending does nothing. */
-  private async run(work: () => Promise<unknown>) {
-    if (this.busy()) return;
-    this.busy.set(true);
-    try { await work(); } catch (err) { this.ui.error(err); } finally { this.busy.set(false); }
   }
 
   async toggleNotifications() {

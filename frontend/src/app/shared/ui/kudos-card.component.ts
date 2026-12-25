@@ -6,19 +6,18 @@ import { Ui } from '../../core/ui.service';
 import { AvatarComponent } from './avatar.component';
 import { ChoiceService } from './choice.component';
 import { IconComponent } from './icon.component';
+import { StickerMarkComponent } from './sticker-mark.component';
 
-const MARK: Record<Sticker, string> = { spirit: '💛', pass: '🎯', worker: '💪', joker: '😄' };
-const LIMIT = 2;
 const OPEN_DAYS = 7;
 
 /**
- * Positive stickers after a match: what everyone got, and (if you played) your own two to give.
- * Tap a sticker, pick who it's for; tap it again to take it back.
+ * Positive stickers after a match: what everyone got, and (if you played) your own to give: one of each sticker,
+ * each to a different player. Tap a sticker, pick who it's for; tap it again to take it back.
  */
 @Component({
   selector: 'app-kudos-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TPipe, AvatarComponent, IconComponent],
+  imports: [TPipe, AvatarComponent, IconComponent, StickerMarkComponent],
   template: `
     @if (canGive() || received().length) {
       <h2 class="section-title">{{ 'kudos.title' | t }}</h2>
@@ -31,7 +30,7 @@ const OPEN_DAYS = 7;
               <b>{{ name(r.player) }}</b>
               <ul>
                 @for (s of r.stickers; track s.sticker) {
-                  <li><span aria-hidden="true">{{ mark[s.sticker] }}</span>{{ ('kudos.' + s.sticker) | t }}@if (s.n > 1) { <i class="num">×{{ s.n }}</i> }</li>
+                  <li><app-sticker [name]="s.sticker" [size]="1.4" />{{ ('kudos.' + s.sticker) | t }}@if (s.n > 1) { <i class="num">×{{ s.n }}</i> }</li>
                 }
               </ul>
             </article>
@@ -46,7 +45,7 @@ const OPEN_DAYS = 7;
             @for (s of stickers; track s) {
               @let to = picks()[s];
               <button type="button" class="kudo-tile" [class.on]="!!to" [attr.aria-pressed]="!!to" (click)="tap(s)">
-                <span class="kudo-mark" aria-hidden="true">{{ mark[s] }}</span>
+                <app-sticker class="kudo-mark" [name]="s" [size]="3.5" />
                 <span class="kudo-name">{{ ('kudos.' + s) | t }}</span>
                 @if (to) {
                   <span class="kudo-who">
@@ -63,6 +62,8 @@ const OPEN_DAYS = 7;
           <button type="button" class="btn btn-primary btn-block mt-3" [disabled]="busy() || !changed_()" (click)="send()">{{ 'kudos.send' | t }}</button>
         </div>
       }
+    } @else if (whenEmpty()) {
+      <p class="card card-pad mt-3 text-center text-sm muted">{{ whenEmpty() | t }}</p>
     }`
 })
 export class KudosCardComponent {
@@ -72,9 +73,10 @@ export class KudosCardComponent {
   private choices = inject(ChoiceService);
   match = input.required<MatchWithPlayers>();
   me = input('');
+  /** Text key to show when there is nothing here (left out: the card just isn't there). */
+  whenEmpty = input('');
   changed = output<MatchWithPlayers>();
   readonly stickers = STICKERS;
-  readonly mark = MARK;
   busy = signal(false);
   /** Which player each sticker is for, as picked here (not sent yet). */
   picks = signal<Partial<Record<Sticker, string>>>({});
@@ -106,7 +108,6 @@ export class KudosCardComponent {
   tap(sticker: Sticker) {
     const picks = this.picks();
     if (picks[sticker]) { this.picks.set({ ...picks, [sticker]: undefined }); return; }
-    if (Object.values(picks).filter(Boolean).length >= LIMIT) { this.ui.toast(this.i18n.t('kudos.limit'), 'info'); return; }
     const taken = new Set(Object.values(picks));
     const m = this.match();
     const mine = m.teamA.includes(this.me()) ? 'a' : 'b';
@@ -116,7 +117,7 @@ export class KudosCardComponent {
     }));
     this.choices.show({
       title: this.i18n.t('kudos.' + sticker),
-      faces: { emblem: MARK[sticker], hint: this.i18n.t('kudos.who') },
+      faces: { emblem: sticker, hint: this.i18n.t('kudos.who') },
       options: sides.flatMap(side => side.ids.filter(id => id !== this.me() && !taken.has(id)).map(id => ({
         value: id, label: this.name(id), avatar: m.players[id]?.avatarUrl, group: side.team,
         note: m.players[id] ? this.i18n.t('pos.' + m.players[id].position) : ''

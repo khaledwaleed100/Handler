@@ -33,3 +33,6 @@ export const organizerOnly = (req, res, next) => {
 };
 
 export const isOrganizer = (req) => req.user?.role === 'organizer';
+
+/** Who is asking, as the privacy rules in services/views.js expect it. */
+export const viewerOf = (req) => ({ player: req.player, isOrganizer: isOrganizer(req) });

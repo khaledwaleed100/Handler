@@ -1,22 +1,20 @@
 import Notification from '../models/Notification.js';
-import { medalProgress } from '../services/badgeService.js';
-import RatingHistory from '../models/RatingHistory.js';
 import { AVATAR_UPLOAD } from '../services/photoService.js';
-import { isOrganizer } from '../middlewares/authMiddleware.js';
+import { isOrganizer, viewerOf } from '../middlewares/authMiddleware.js';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import User from '../models/User.js';
 import Player from '../models/Player.js';
 import Match from '../models/Match.js';
-import PeerRating from '../models/PeerRating.js';
 import Preference, { MAX_AVOID, MAX_WITH } from '../models/Preference.js';
 import Feedback from '../models/Feedback.js';
 import { httpError } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
-import { RATING_CHANGES_PER_MONTH, meView, publicPlayer, thisMonth , seesNumbers } from '../services/views.js';
+import { loadPlayer } from '../utils/load.js';
+import { leaveRatingRounds } from '../services/matchService.js';
+import { deleteMember } from '../services/memberService.js';
+import { RATING_CHANGES_PER_MONTH, meView, ownMedals, publicPlayer, resultLine, seesNumbers, thisMonth } from '../services/views.js';
 import { DUO_MIN_TOGETHER, pairs } from '../services/leadersService.js';
-import { recomputeStandings } from '../services/standingsService.js';
-import { publicKey } from '../services/pushService.js';
 
 cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -50,7 +48,7 @@ const requirePlayer = (req) => {
 
 // @route GET /api/me
 export const getMe = async (req, res) => {
-    res.json({ ...(await meView(req.user, req.player)), pushKey: publicKey() });
+    res.json(await meView(req.user, req.player));
 };
 
 // @route PUT /api/me  { name, phone, position, selfRating, lang, theme }
@@ -96,6 +94,8 @@ export const setFigure = async (req, res) => {
 };
 
 // @route PUT /api/me/ratings-visibility  { show: boolean }
+// Ratings and voting, together: off means no ratings on any screen and no votes to give. Teammates still
+// rate this player, because the team-maker needs their level.
 export const setRatingVisibility = async (req, res) => {
     const player = requirePlayer(req);
     const show = v.bool(req.body?.show, 'Show ratings');
@@ -108,6 +108,7 @@ export const setRatingVisibility = async (req, res) => {
             if (!fresh.modifiedCount) throw httpError(403, 'You used your 3 changes this month. You can change it again next month.');
         }
         await Player.updateOne({ _id: player._id }, { $set: { ratingsHidden: !show } });
+        if (!show) await leaveRatingRounds(player._id);
     }
     res.json(await meView(await User.findById(req.user._id), await Player.findById(player._id)));
 };
@@ -288,22 +289,7 @@ export const deleteMe = async (req, res) => {
         : String(req.body?.password || '').trim().toLowerCase() === user.email;
     if (!confirmed) throw httpError(400, user.hasPassword ? 'Password is wrong' : 'Type your email exactly to confirm');
 
-    const player = req.player;
-    if (player) {
-        if (player.avatarPublicId) cloudinary.uploader.destroy(player.avatarPublicId).catch(() => {});
-        await Promise.all([
-            PeerRating.deleteMany({ $or: [{ rater: player._id }, { ratee: player._id }] }),
-            RatingHistory.deleteMany({ player: player._id }),
-            Preference.deleteOne({ player: player._id }),
-            Preference.updateMany({}, { $pull: { with: player._id, avoid: player._id } }),
-            Match.updateMany({ status: 'upcoming' }, { $pull: { rsvps: { player: player._id }, teamA: player._id, teamB: player._id } })
-        ]);
-        await player.deleteOne();
-    }
-    await Feedback.deleteMany({ userId: user._id });
-    await Notification.deleteMany({ user: user._id });
-    await user.deleteOne();
-    await recomputeStandings();
+    await deleteMember(user._id, req.player);
 
     res.clearCookie('refreshToken', { path: '/api/auth' });
     res.json({ ok: true });
@@ -313,7 +299,7 @@ export const deleteMe = async (req, res) => {
 export const listPlayers = async (req, res) => {
     // Members get names in alphabetical order (the app sorts the ratings it may see): a sorted list would give hidden ratings away.
     const players = await Player.find().collation({ locale: 'en' }).sort(isOrganizer(req) ? { overall: -1, name: 1 } : { name: 1 });
-    const viewer = { isOrganizer: isOrganizer(req), player: req.player };
+    const viewer = viewerOf(req);
     res.json(players.map(p => publicPlayer(p, { viewer })));
 };
 
@@ -326,32 +312,17 @@ const trendOf = (matches, playerId) => matches
 
 // @route GET /api/players/:id  — one public card plus recent matches
 export const getPlayer = async (req, res) => {
-    v.requireId(req.params.id, 'player');
-    const player = await Player.findById(req.params.id);
-    if (!player) throw httpError(404, 'Player not found');
+    const player = await loadPlayer(req.params.id);
 
     const recent = await Match.find({ status: 'completed', $or: [{ teamA: player._id }, { teamB: player._id }] })
         .sort({ kickoff: -1 }).limit(300).select('place kickoff teamA teamB score stats mvp ratingsFinalized playerRatings').lean();
 
-    const forViewer = { isOrganizer: isOrganizer(req), player: req.player };
+    const viewer = viewerOf(req);
     res.json({
         // Match ratings, oldest first, for the form chart (hidden works both ways).
-        trend: seesNumbers(player, forViewer) ? trendOf(recent, player._id) : [],
-        player: publicPlayer(player, { viewer: { isOrganizer: isOrganizer(req), player: req.player } }),
-        recent: recent.map(m => {
-            const onA = m.teamA.some(id => String(id) === String(player._id));
-            const mine = m.stats.find(s => String(s.player) === String(player._id));
-            const [us, them] = onA ? [m.score.a, m.score.b] : [m.score.b, m.score.a];
-            return {
-                matchId: String(m._id),
-                place: m.place,
-                kickoff: m.kickoff,
-                result: us > them ? 'W' : us === them ? 'D' : 'L',
-                score: `${us}-${them}`,
-                goals: mine?.goals || 0,
-                mvp: m.ratingsFinalized && String(m.mvp) === String(player._id)
-            };
-        })
+        trend: seesNumbers(player, viewer) ? trendOf(recent, player._id) : [],
+        player: publicPlayer(player, { viewer }),
+        recent: recent.map(m => resultLine(m, player._id))
     });
 };
 
@@ -368,10 +339,10 @@ export const getProgress = async (req, res) => {
     const partnerDoc = partnerId ? await Player.findById(partnerId) : null;
     const playedThisYear = matches.filter(m => [...m.teamA, ...m.teamB].some(x => String(x) === me)).length;
     res.json({
-        medals: medalProgress(player),
-        trend: trendOf(matches, player._id),
+        medals: ownMedals(player),
+        trend: player.ratingsHidden ? [] : trendOf(matches, player._id),
         streaks: player.streaks || {},
         season: { played: playedThisYear, ofTotal: matches.length, mvp: matches.filter(m => m.ratingsFinalized && String(m.mvp) === me).length },
-        partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: { isOrganizer: isOrganizer(req), player } }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
+        partner: partnerDoc ? { player: publicPlayer(partnerDoc, { viewer: viewerOf(req) }), together: partner.together, wins: partner.wins, isDuo: partner.together >= DUO_MIN_TOGETHER } : null
     });
 };

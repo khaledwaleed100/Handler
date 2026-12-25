@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
-import { computeRatings, levelOf, weekOf, LEVEL_OVERALL } from '../services/ratingService.js';
+import { weekOf } from '../services/ratingService.js';
 
 /** Who may vote and how much it counts, the automatic Team of the Week, and the best duo. */
 let mongoServer;
