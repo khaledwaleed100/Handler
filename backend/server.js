@@ -76,7 +76,8 @@ app.use(helmet({
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     crossOriginResourcePolicy: { policy: 'same-site' }
 }));
-app.use(compression());
+// The avatar model (.bin) shrinks well too, but its type is not on the usual list.
+app.use(compression({ filter: (req, res) => req.path.endsWith('.bin') || compression.filter(req, res) }));
 app.use(express.json({ limit: '100kb' }));
 app.use(sanitizeBody);
 
